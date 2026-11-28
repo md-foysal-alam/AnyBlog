@@ -1,4 +1,3 @@
-// src/controllers/auth/auth.forgotpass.ts
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
 
@@ -31,9 +30,7 @@ class ForgotPassword {
             .where(eq(accounts.email, email))
             .limit(1);
 
-        // FIX: identical response (body AND timing) whether or not the account exists.
-        // Work is done in the background; cooldown (429) is swallowed silently;
-        // maskedEmail is no longer returned.
+        // identical response whether or not the account exists; work happens in background
         if (account) {
             void (async () => {
                 try {

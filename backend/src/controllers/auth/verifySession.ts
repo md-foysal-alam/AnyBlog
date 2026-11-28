@@ -1,4 +1,3 @@
-// src/controllers/auth/verifySession.ts
 import crypto from "crypto";
 import type { Request, Response, NextFunction } from "express";
 import { and, eq, gt } from "drizzle-orm";
@@ -10,8 +9,7 @@ import { accounts, sessions } from "../../models/schema.ts";
 const hashToken = (raw: string) =>
     crypto.createHash("sha256").update(raw).digest("hex");
 
-// FIX: Bearer header ONLY. The old code checked a `sessionToken` cookie first,
-// so a stale cookie overrode your valid Bearer token and caused 401 on /me.
+// Bearer header ONLY (a stale cookie used to override the valid token)
 const extractToken = (req: Request): string | null => {
     const header = req.headers.authorization;
     if (typeof header === "string" && header.startsWith("Bearer ")) {
@@ -56,7 +54,6 @@ async function resolve(req: Request) {
     return account ? { account, sessionId: session.id } : null;
 }
 
-/** Hard auth: 401 if no valid token */
 const verify = async (req: Request, _res: Response, next: NextFunction) => {
     try {
         const result = await resolve(req);
@@ -69,7 +66,6 @@ const verify = async (req: Request, _res: Response, next: NextFunction) => {
     }
 };
 
-/** Soft auth: sets req.account if token valid, else continues anonymous */
 export const optionalSession = async (req: Request, _res: Response, next: NextFunction) => {
     try {
         const result = await resolve(req);

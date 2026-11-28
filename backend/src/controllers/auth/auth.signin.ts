@@ -1,4 +1,3 @@
-// src/controllers/auth/auth.signin.ts
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
@@ -12,8 +11,7 @@ import Mailer, { maskEmail } from "../../utils/mailer.ts";
 
 const MAX_PASSWORD_LEN = 128;
 
-// FIX: compare against a dummy hash when the account doesn't exist,
-// so response time doesn't reveal whether an account exists.
+// compare against a dummy hash when the account doesn't exist (no timing leak)
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
 class Signin {
@@ -58,8 +56,7 @@ class Signin {
                 expiresAt : issued.expiresAt,
             });
         } catch (err) {
-            // Log the real reason. Don't revoke the code: the email may still have
-            // been delivered, and the user can use "Resend" after 60s if not.
+            // log the real reason; user can use "Resend" after 60s if nothing arrives
             console.error("Failed to send signin OTP:", err);
         }
 

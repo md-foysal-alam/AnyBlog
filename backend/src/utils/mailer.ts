@@ -1,15 +1,8 @@
-// src/utils/mailer.ts
 import "dotenv/config";
-import { Resend } from "resend";
 
-const resend  = new Resend(process.env.RESEND_API_KEY);
 const appName = () => process.env.APP_NAME || "anyBlog";
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
-// NOTE: onboarding@resend.dev only delivers to YOUR Resend account email.
-// Verify a domain in Resend and set MAIL_FROM=you@yourdomain.com for real users.
-const fromAddress = () => `${appName()} <${process.env.MAIL_FROM || "onboarding@resend.dev"}>`;
-
-// FIX: escape user-controlled text before putting it in HTML
 const escapeHtml = (s: string) =>
   String(s)
     .replace(/&/g, "&amp;")
@@ -24,22 +17,30 @@ export const maskEmail = (email: string) => {
 };
 
 class Mailer {
-  // FIX: Resend returns { data, error } and does NOT throw. Check it.
   private async send(to: string, subject: string, html: string) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const { data, error } = await resend.emails.send({ from: fromAddress(), to, subject, html });
+    const apiKey = process.env.BREVO_API_KEY;
+    const sender = process.env.MAIL_SENDER_EMAIL; // must be a VERIFIED sender in Brevo
+    if (!apiKey || !sender) throw new Error("BREVO_API_KEY and MAIL_SENDER_EMAIL must be set.");
 
-      if (!error) return data;
+    const res = await fetch(BREVO_URL, {
+      method  : "POST",
+      headers : {
+        "api-key"      : apiKey,
+        "Content-Type" : "application/json",
+        accept         : "application/json",
+      },
+      body: JSON.stringify({
+        sender      : { name: appName(), email: sender },
+        to          : [{ email: to }],
+        subject,
+        htmlContent : html,
+      }),
+    });
 
-      // full details in your server log so you can see the REAL reason
-      console.error(`[mailer] Resend error (attempt ${attempt}):`, JSON.stringify(error));
-
-      const rateLimited = (error as any).statusCode === 429 || error.name === "rate_limit_exceeded";
-      if (attempt === 1 && rateLimited) {
-        await new Promise((r) => setTimeout(r, 1100)); // free plan: 2 req/sec
-        continue;
-      }
-      throw new Error(`Resend error: ${error.name} - ${error.message}`);
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      console.error(`[mailer] Brevo error ${res.status}:`, body);
+      throw new Error(`Brevo error ${res.status}`);
     }
   }
 

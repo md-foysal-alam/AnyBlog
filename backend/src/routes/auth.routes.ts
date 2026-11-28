@@ -1,5 +1,3 @@
-// src/routes/auth.routes.ts
-// Adjust the import paths/filenames to match your project.
 import { Router } from "express";
 
 import verifySession from "../controllers/auth/verifySession.ts";
@@ -16,7 +14,6 @@ import Me from "../controllers/auth/me.ts";
 
 const router = Router();
 
-// public
 router.post("/signup",            authLimiter,   Signup.Signup);
 router.post("/signin",            authLimiter,   Signin.Signin);
 router.post("/signin/verify-otp", otpLimiter,    VerifySigninOtp.VerifySigninOtp);
@@ -25,23 +22,19 @@ router.post("/reset-password",    otpLimiter,    ResetPassword.ResetPassword);
 router.post("/verify-email",      VerifyEmail.VerifyEmail);
 router.get ("/verify-email",      VerifyEmail.VerifyEmail);
 
-// FIX: /me MUST run verifySession first, otherwise req.account is undefined => 401
+// /me MUST run verifySession first, otherwise req.account is undefined => 401
 router.get ("/me",     verifySession, Me.Me);
-router.post("/logout", Logout.Logout); // reads the Bearer token itself
+router.post("/logout", Logout.Logout);
 
 export default router;
 
-/* ------------------------------------------------------------------
- * In your app/server file (CORS must allow the Authorization header):
- *
- *   import cors from "cors";
- *
+/* In your app file:
  *   app.set("trust proxy", 1);
  *   app.use(cors({
- *     origin: process.env.CLIENT_URL || "http://localhost:5173",
- *     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
- *     allowedHeaders: ["Content-Type", "Authorization"],
+ *     origin: process.env.CLIENT_URL,
+ *     methods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
+ *     allowedHeaders: ["Content-Type","Authorization"],
  *   }));
  *   app.use(express.json());
- *   app.use("/anyblog", authRoutes);   // => http://localhost:5000/anyblog/me
- * ------------------------------------------------------------------ */
+ *   app.use("/anyblog", authRoutes);
+ */

@@ -1,4 +1,3 @@
-// src/controllers/auth/auth.verifySigninOtp.ts
 import crypto from "crypto";
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
@@ -57,7 +56,6 @@ class VerifySigninOtp {
                 createdAt : now,
             });
 
-            // FIX: a valid signin OTP proves inbox access, so the email is verified
             if (!account.emailVerified) {
                 await tx
                     .update(accounts)

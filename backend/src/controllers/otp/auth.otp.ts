@@ -1,4 +1,3 @@
-// src/controllers/otp/auth.otp.ts
 import crypto from "crypto";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 
@@ -12,7 +11,6 @@ const OTP_TTL_MS      = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 60 * 1000;
 const MAX_ATTEMPTS    = 5;
 
-// FIX: validate at import time (boot), not per request.
 const SECRET = process.env.OTP_SECRET;
 if (!SECRET) throw new Error("OTP_SECRET must be set.");
 
@@ -59,10 +57,7 @@ class AuthOtp {
             .where(and(eq(otpCodes.accountId, accountId), eq(otpCodes.purpose, purpose)));
     }
 
-    /**
-     * FIX: the attempt counter is incremented ATOMICALLY in the same statement
-     * that checks it. Parallel guesses can no longer all read attempts = 0.
-     */
+    // Attempts are incremented atomically in the same statement that checks them.
     public async verifyAndConsume(accountId: string, purpose: OtpPurpose, otp: string): Promise<void> {
         const normalizedOtp = String(otp ?? "").trim();
         if (!/^\d{6}$/.test(normalizedOtp))
@@ -81,7 +76,6 @@ class AuthOtp {
             )
             .returning();
 
-        // no row => none issued, expired, or attempts exhausted
         if (!row) throw new appError("Invalid or expired code.", 401);
 
         const given    = Buffer.from(this.hashCode(accountId, purpose, normalizedOtp));
@@ -89,7 +83,6 @@ class AuthOtp {
         const matches  = given.length === expected.length && crypto.timingSafeEqual(given, expected);
 
         if (!matches) {
-            // row.attempts is the value AFTER the increment
             if (row.attempts >= MAX_ATTEMPTS) {
                 await this.revoke(accountId, purpose);
                 throw new appError("Too many wrong attempts. Please request a new code.", 429);
@@ -97,7 +90,6 @@ class AuthOtp {
             throw new appError("Invalid or expired code.", 401);
         }
 
-        // single-use: only one concurrent request can delete the row
         const consumed = await db
             .delete(otpCodes)
             .where(and(eq(otpCodes.id, row.id), eq(otpCodes.codeHash, row.codeHash)))

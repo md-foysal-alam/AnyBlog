@@ -1,4 +1,3 @@
-// src/controllers/auth/auth.resetpass.ts
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
@@ -33,13 +32,11 @@ class ResetPassword {
 
         if (!account) throw new appError("Invalid or expired code.", 401);
 
-        // throws if invalid / expired / too many attempts; deletes the code on success
         await AuthOtp.verifyAndConsume(account.id, "password_reset", otp);
 
         const passwordHash = await bcrypt.hash(newPassword, 12);
         const now          = new Date();
 
-        // FIX: password update + session wipe + verified flag are one atomic unit
         await db.transaction(async (tx) => {
             const updated = await tx
                 .update(credentials)
@@ -50,10 +47,8 @@ class ResetPassword {
             if (updated.length === 0)
                 throw new appError("Account has no password credentials.", 400);
 
-            // log out of all devices
             await tx.delete(sessions).where(eq(sessions.accountId, account.id));
 
-            // successfully receiving the code proves inbox ownership
             await tx
                 .update(accounts)
                 .set({ emailVerified: true, updatedAt: now })
