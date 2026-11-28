@@ -1,29 +1,47 @@
 // src/routes/auth.routes.ts
+// Adjust the import paths/filenames to match your project.
 import { Router } from "express";
 
-import Signup            from "../controllers/auth/auth.signup.ts";
-import Signin            from "../controllers/auth/auth.signin.ts";
-import VerifySigninOtp   from "../controllers/auth/auth.verifySigninOtp.ts";
-import Logout            from "../controllers/auth/auth.logout.ts";
-import VerifyEmail       from "../controllers/auth/auth.verifyEmail.ts";
-import ForgotPassword    from "../controllers/auth/auth.forgotpass.ts";
-import ResetPassword     from "../controllers/auth/auth.resetpass.ts";
-import Me                from "../controllers/auth/auth.me.ts";
-import VerifySession     from "../controllers/auth/auth.verifySession.ts";
+import verifySession from "../controllers/auth/verifySession.ts";
+import { authLimiter, otpLimiter, forgotLimiter } from "../middlewares/rateLimit.ts";
+
+import Signup from "../controllers/auth/signup.ts";
+import Signin from "../controllers/auth/auth.signin.ts";
+import VerifySigninOtp from "../controllers/auth/auth.verifySigninOtp.ts";
+import ForgotPassword from "../controllers/auth/auth.forgotpass.ts";
+import ResetPassword from "../controllers/auth/auth.resetpass.ts";
+import VerifyEmail from "../controllers/auth/verifyEmail.ts";
+import Logout from "../controllers/auth/logout.ts";
+import Me from "../controllers/auth/me.ts";
 
 const router = Router();
 
-// Public
-router.post("/signup",           Signup.AuthSignup);
-router.post("/signin",           Signin.Signin);               // Step 1
-router.post("/signin/verify",    VerifySigninOtp.VerifySigninOtp); // Step 2
-router.post("/logout",           Logout.AuthLogout);
-router.get ("/verify-email",     VerifyEmail.AuthVerifyEmail);
-router.post("/verify-email",     VerifyEmail.AuthVerifyEmail);
-router.post("/forgot-password",  ForgotPassword.ForgotPassword);
-router.post("/reset-password",   ResetPassword.ResetPassword);
+// public
+router.post("/signup",            authLimiter,   Signup.Signup);
+router.post("/signin",            authLimiter,   Signin.Signin);
+router.post("/signin/verify-otp", otpLimiter,    VerifySigninOtp.VerifySigninOtp);
+router.post("/forgot-password",   forgotLimiter, ForgotPassword.ForgotPassword);
+router.post("/reset-password",    otpLimiter,    ResetPassword.ResetPassword);
+router.post("/verify-email",      VerifyEmail.VerifyEmail);
+router.get ("/verify-email",      VerifyEmail.VerifyEmail);
 
-// Protected
-router.get ("/me", VerifySession.AuthVerifySession, Me.AuthMe);
+// FIX: /me MUST run verifySession first, otherwise req.account is undefined => 401
+router.get ("/me",     verifySession, Me.Me);
+router.post("/logout", Logout.Logout); // reads the Bearer token itself
 
 export default router;
+
+/* ------------------------------------------------------------------
+ * In your app/server file (CORS must allow the Authorization header):
+ *
+ *   import cors from "cors";
+ *
+ *   app.set("trust proxy", 1);
+ *   app.use(cors({
+ *     origin: process.env.CLIENT_URL || "http://localhost:5173",
+ *     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+ *     allowedHeaders: ["Content-Type", "Authorization"],
+ *   }));
+ *   app.use(express.json());
+ *   app.use("/anyblog", authRoutes);   // => http://localhost:5000/anyblog/me
+ * ------------------------------------------------------------------ */
