@@ -279,7 +279,8 @@ function ConfirmDeleteModal({ post, onClose, onConfirm, busy, error }) {
  * Dashboard page
  * ===================================================================== */
 export default function Dashboard() {
-  const { account, stats, myPosts, token, signOut, refreshAccount } = useAuth();
+  // 👈 Added `loading` here
+  const { account, stats, myPosts, token, signOut, refreshAccount, loading } = useAuth();
   const nav = useNavigate();
 
   const [filter,  setFilter]  = useState("all");      // all | published | draft
@@ -288,7 +289,23 @@ export default function Dashboard() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  if (!account) return null;
+  // 👈 Show loading while AuthContext is fetching
+  if (loading) {
+    return <div className="center">Loading your profile...</div>;
+  }
+
+  // 👈 Show error if not logged in, instead of a blank screen
+  if (!account) {
+    return (
+      <div className="center">
+        <h2>Session expired</h2>
+        <p className="muted">Please sign in again to access your dashboard.</p>
+        <Link to="/signin" className="btn btn-primary" style={{ marginTop: 16 }}>
+          Go to Sign In
+        </Link>
+      </div>
+    );
+  }
 
   const logout = async () => {
     await signOut();
