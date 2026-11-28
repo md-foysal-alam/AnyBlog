@@ -1,3 +1,4 @@
+import "dotenv/config"; // loads .env locally before OTP_SECRET is read
 import crypto from "crypto";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 
@@ -11,14 +12,18 @@ const OTP_TTL_MS      = 10 * 60 * 1000;
 const RESEND_AFTER_MS = 60 * 1000;
 const MAX_ATTEMPTS    = 5;
 
-const SECRET = process.env.OTP_SECRET;
-if (!SECRET) throw new Error("OTP_SECRET must be set.");
+// Read lazily so a missing variable gives a clear error instead of a boot crash
+const getSecret = (): string => {
+    const secret = process.env.OTP_SECRET;
+    if (!secret) throw new appError("Server misconfigured: OTP_SECRET is not set.", 500);
+    return secret;
+};
 
 class AuthOtp {
 
     private hashCode(accountId: string, purpose: OtpPurpose, otp: string): string {
         return crypto
-            .createHmac("sha256", SECRET as string)
+            .createHmac("sha256", getSecret())
             .update(`${accountId}:${purpose}:${otp}`)
             .digest("hex");
     }

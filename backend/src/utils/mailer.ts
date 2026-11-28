@@ -16,10 +16,13 @@ export const maskEmail = (email: string) => {
   return `${local.slice(0, 1)}***@${domain}`;
 };
 
+// accepts "me@gmail.com" or "anyBlog <me@gmail.com>" and returns just the address
+const senderEmail = (raw: string) => (raw.match(/<(.+)>/)?.[1] ?? raw).replace(/"/g, "").trim();
+
 class Mailer {
   private async send(to: string, subject: string, html: string) {
     const apiKey = process.env.BREVO_API_KEY;
-    const sender = process.env.MAIL_SENDER_EMAIL; // must be a VERIFIED sender in Brevo
+    const sender = process.env.MAIL_SENDER_EMAIL;
     if (!apiKey || !sender) throw new Error("BREVO_API_KEY and MAIL_SENDER_EMAIL must be set.");
 
     const res = await fetch(BREVO_URL, {
@@ -30,7 +33,7 @@ class Mailer {
         accept         : "application/json",
       },
       body: JSON.stringify({
-        sender      : { name: appName(), email: sender },
+        sender      : { name: appName(), email: senderEmail(sender) },
         to          : [{ email: to }],
         subject,
         htmlContent : html,
