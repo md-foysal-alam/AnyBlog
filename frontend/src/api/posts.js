@@ -27,10 +27,16 @@ async function request(path, { method = "GET", body, token } = {}) {
 }
 
 export const postApi = {
-  getFeed:   (token)       => request("/posts",                { token }),
-  getPost:   (id, token)   => request(`/posts/${id}`,          { token }),
+  getFeed:   (token)       => request("/posts",         { token }),
+  getPost:   (id, token)   => request(`/posts/${id}`,   { token }),
   createPost:(payload, token) =>
     request("/posts", { method: "POST", body: payload, token }),
+
+  updatePost: (id, payload, token) =>
+    request(`/posts/${id}`, { method: "PATCH", body: payload, token }),
+
+  deletePost: (id, token) =>
+    request(`/posts/${id}`, { method: "DELETE", token }),
 
   getComments: (postId)    => request(`/posts/${postId}/comments`),
   addComment: (postId, content, parentId, token) =>

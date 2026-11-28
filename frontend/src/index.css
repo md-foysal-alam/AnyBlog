@@ -2066,3 +2066,190 @@ textarea { resize: vertical; }
   font-size: 13px;
   color: var(--muted);
 }
+
+/* ============================================================
+ * MODALS  (edit post + confirm delete)
+ * ============================================================ */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(23, 20, 15, 0.55);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  padding: 20px;
+  animation: modalFade .15s ease;
+}
+
+@keyframes modalFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 680px;
+  max-height: calc(100vh - 40px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalSlide .18s ease;
+}
+
+@keyframes modalSlide {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+
+.modal-sm { max-width: 440px; }
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+.modal-head h3 { margin: 0; font-size: 20px; }
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background .15s ease, color .15s ease;
+}
+.modal-close:hover:not(:disabled) {
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-foot {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+
+/* edit modal — cover image area */
+.edit-cover-preview {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.edit-cover-preview img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+}
+.edit-cover-remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 5px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(23, 20, 15, 0.75);
+  color: var(--card);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background .15s ease;
+}
+.edit-cover-remove:hover:not(:disabled) { background: var(--danger); }
+
+.edit-cover-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 16px;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  transition: border-color .18s ease, color .18s ease, background .18s ease;
+}
+.edit-cover-drop:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.edit-cover-replace {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0;
+}
+.edit-cover-replace:hover { color: var(--primary-hover); }
+
+/* danger buttons */
+.btn-danger {
+  background: var(--danger);
+  color: var(--card);
+  border-color: var(--danger);
+  box-shadow: 0 2px 10px -2px rgba(150, 38, 26, 0.4);
+}
+.btn-danger:hover:not(:disabled) {
+  background: #b03a2b;
+  border-color: #b03a2b;
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* mobile */
+@media (max-width: 640px) {
+  .modal-overlay { padding: 12px; }
+  .modal {
+    max-height: calc(100vh - 24px);
+    border-radius: 14px;
+  }
+  .modal-head { padding: 16px 18px; }
+  .modal-body { padding: 16px 18px; }
+  .modal-foot { padding: 12px 18px; flex-direction: column-reverse; }
+  .modal-foot .btn { width: 100%; }
+  .dash-post-actions { flex-wrap: wrap; }
+  .dash-post-actions .btn { flex: 1 1 auto; }
+}
