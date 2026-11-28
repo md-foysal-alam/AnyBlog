@@ -10,8 +10,7 @@ export default function VerifyEmail() {
   const [status, setStatus] = useState("loading"); // loading | success | error
   const [message, setMessage] = useState("");
 
-  // FIX: React.StrictMode runs effects twice in dev. The token is single-use,
-  // so the 2nd call would fail and overwrite the success state.
+  // StrictMode runs effects twice in dev; the token is single-use
   const ranFor = useRef(null);
 
   useEffect(() => {

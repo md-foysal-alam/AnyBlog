@@ -25,8 +25,6 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
   }
 
-  // FIX: token exists but the account failed to load (network glitch).
-  // Don't render pages that assume `account`; offer a retry instead of logging out.
   if (!account) {
     return (
       <div className="center">
@@ -48,7 +46,6 @@ function GuestRoute({ children }) {
 
   if (loading) return <Splash />;
 
-  // FIX: honour the "from" the user was sent here with (e.g. /post/123 or /write)
   if (token && account) {
     return <Navigate to={location.state?.from || "/dashboard"} replace />;
   }

@@ -11,10 +11,8 @@ export function AuthProvider({ children }) {
   const [stats, setStats] = useState(EMPTY_STATS);
   const [myPosts, setMyPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  // FIX: lets the UI show a "couldn't load, retry" screen when token exists but account failed to load
   const [loadError, setLoadError] = useState(null);
 
-  // FIX: one place to wipe everything so no data leaks between users
   const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
@@ -35,7 +33,7 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.error("Auth load failed:", err.message);
       if (err.status === 401) {
-        clearSession(); // only log out when the server explicitly says so
+        clearSession();
       } else {
         setLoadError(err.message || "Couldn't load your account.");
       }

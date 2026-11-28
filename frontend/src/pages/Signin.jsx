@@ -14,7 +14,6 @@ export default function Signin() {
   const [maskedEmail, setMaskedEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  // FIX: show the message passed from ForgotPassword (and similar)
   const [info, setInfo] = useState(location.state?.message || "");
   const [countdown, setCountdown] = useState(0);
 
@@ -24,8 +23,7 @@ export default function Signin() {
     return () => clearTimeout(timer);
   }, [countdown]);
 
-  // NOTE: redirect after login is handled by <GuestRoute> in App.jsx
-  // (it reads location.state.from), so no navigate() effect is needed here.
+  // redirect after login is handled by <GuestRoute> in App.jsx
 
   const requestCode = async () => {
     const res = await api.signin({ identifier, password });
@@ -48,7 +46,6 @@ export default function Signin() {
     }
   };
 
-  // FIX: a real "resend" that stays on the OTP step
   const resend = async () => {
     setError(""); setInfo("");
     setLoading(true);
@@ -70,7 +67,6 @@ export default function Signin() {
     try {
       const res = await api.verifySigninOtp({ identifier, otp });
       signIn(res.data.token, res.data.account);
-      // GuestRoute redirects once token + account are set
     } catch (err) {
       setError(err.message);
       setLoading(false);
