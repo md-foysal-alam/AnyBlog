@@ -3,46 +3,55 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api/auth.js";
 
 export default function VerifyEmail() {
-  const [params] = useSearchParams();
-  const token = params.get("token") || "";
-  const [state, setState] = useState("loading");
+  const [searchParams] = useSearchParams();
+  const token = searchParams.get("token");
+
+  const [status, setStatus] = useState("loading"); // loading | success | error
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     if (!token) {
-      setState("error");
+      setStatus("error");
       setMessage("Missing verification token.");
       return;
     }
-    let cancelled = false;
+
     api.verifyEmail(token)
-      .then(() => { if (!cancelled) setState("ok"); })
+      .then(() => {
+        setStatus("success");
+        setMessage("Your email has been verified successfully!");
+      })
       .catch((err) => {
-        if (cancelled) return;
-        setState("error");
-        setMessage(err.message);
+        setStatus("error");
+        setMessage(err.message || "Invalid or expired verification link.");
       });
-    return () => { cancelled = true; };
   }, [token]);
 
   return (
     <div className="center">
       <div className="card center-text">
-        {state === "loading" && <h2>Verifying your email…</h2>}
-
-        {state === "ok" && (
+        {status === "loading" && (
           <>
-            <h2>Email verified ✅</h2>
-            <p className="muted">Your account is ready. Sign in to continue.</p>
-            <Link to="/signin" className="btn btn-primary block">Go to Signin</Link>
+            <h2>Verifying email…</h2>
+            <p className="muted">Please wait a moment.</p>
           </>
         )}
 
-        {state === "error" && (
+        {status === "success" && (
           <>
-            <h2>Verification failed</h2>
-            <p className="muted">{message}</p>
-            <Link to="/signin" className="btn btn-ghost block">Go to Signin</Link>
+            <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
+            <h2>Email Verified!</h2>
+            <p className="muted" style={{ marginBottom: 24 }}>{message}</p>
+            <Link to="/signin" className="btn btn-primary block">Sign in to your account</Link>
+          </>
+        )}
+
+        {status === "error" && (
+          <>
+            <div style={{ fontSize: 40, marginBottom: 10 }}>⚠️</div>
+            <h2>Verification Failed</h2>
+            <div className="alert alert-error" style={{ marginBottom: 24 }}>{message}</div>
+            <Link to="/signin" className="btn btn-ghost block">Back to sign in</Link>
           </>
         )}
       </div>

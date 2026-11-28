@@ -45,7 +45,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem(TOKEN_KEY, newToken);
     setToken(newToken);
     if (accountData) setAccount(accountData);
-    loadUser(newToken);
+    loadUser(newToken); // Fetch stats immediately in background
   }, [loadUser]);
 
   const signOut = useCallback(async () => {

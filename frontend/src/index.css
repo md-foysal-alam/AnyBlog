@@ -2253,3 +2253,38 @@ textarea { resize: vertical; }
   .dash-post-actions { flex-wrap: wrap; }
   .dash-post-actions .btn { flex: 1 1 auto; }
 }
+
+/* Auth Pages */
+.auth-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13.5px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.link-btn:hover {
+  color: var(--primary-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.alert-success {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border: 1px solid #c8e6c9;
+}

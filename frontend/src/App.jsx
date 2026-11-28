@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext.jsx";
+
 import Signup from "./pages/Signup.jsx";
 import Signin from "./pages/Signin.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
@@ -10,41 +11,61 @@ import WritePost from "./pages/WritePost.jsx";
 import PostDetail from "./pages/PostDetail.jsx";
 import Profile from "./pages/Profile.jsx";
 
-
-function Splash() { return <div className="center">Loading…</div>; }
+function Splash() {
+  return <div className="center">Loading…</div>;
+}
 
 function ProtectedRoute({ children }) {
   const { token, loading } = useAuth();
+  const location = useLocation();
+
   if (loading) return <Splash />;
-  if (!token) return <Navigate to="/signin" replace />;
+  
+  // Pass the current URL to state, so Signin knows where to redirect after success
+  if (!token) return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
+  
   return children;
 }
 
 function GuestRoute({ children }) {
   const { token, loading } = useAuth();
+  
   if (loading) return <Splash />;
   if (token) return <Navigate to="/dashboard" replace />;
+  
   return children;
 }
 
 export default function App() {
   return (
     <Routes>
-      {/* Make the Feed the homepage */}
+      {/* Public Routes */}
       <Route path="/" element={<Feed />} />
       <Route path="/post/:id" element={<PostDetail />} />
       
+      {/* Auth Routes (Only for guests) */}
       <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
       <Route path="/signin" element={<GuestRoute><Signin /></GuestRoute>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
       
+      {/* Protected Routes (Only for logged-in users) */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-      
       <Route path="/write" element={<ProtectedRoute><WritePost /></ProtectedRoute>} />
       
-      <Route path="*" element={<div className="center">Page not found. <a href="/">Go home</a></div>} />
+      {/* 404 Fallback */}
+      <Route 
+        path="*" 
+        element={
+          <div className="center">
+            <h2>Page not found</h2>
+            <Link to="/" className="btn btn-primary" style={{ marginTop: 16 }}>
+              Go to Home
+            </Link>
+          </div>
+        } 
+      />
     </Routes>
   );
 }

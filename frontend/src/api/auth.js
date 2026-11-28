@@ -1,3 +1,5 @@
+import { ApiError } from "./auth.js"; // Wait, this is the file itself. Just export ApiError.
+
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
 
 export class ApiError extends Error {
@@ -32,27 +34,29 @@ async function request(path, { method = "GET", body, token } = {}) {
 }
 
 export const api = {
-  signup: (payload) =>
+  signup: (payload) => 
     request("/signup", { method: "POST", body: payload }),
 
-  signin: (payload) =>
+  // Step 1: Password
+  signin: (payload) => 
     request("/signin", { method: "POST", body: payload }),
 
-  verifySigninOtp: (payload) =>
+  // Step 2: OTP
+  verifySigninOtp: (payload) => 
     request("/signin/verify", { method: "POST", body: payload }),
 
-  logout: (token) =>
+  logout: (token) => 
     request("/logout", { method: "POST", token }),
 
-  requestPasswordReset: (email) =>
+  requestPasswordReset: (email) => 
     request("/forgot-password", { method: "POST", body: { email } }),
 
-  resetPassword: (payload) =>
-    request("/forgot-password", { method: "POST", body: payload }),
+  resetPassword: (payload) => 
+    request("/reset-password", { method: "POST", body: payload }),
 
-  verifyEmail: (token) =>
+  verifyEmail: (token) => 
     request("/verify-email", { method: "POST", body: { token } }),
 
-  me: (token) =>
+  me: (token) => 
     request("/me", { method: "GET", token }),
 };
