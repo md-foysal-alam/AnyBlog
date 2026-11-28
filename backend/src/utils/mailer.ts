@@ -26,8 +26,21 @@ export const maskEmail = (email: string) => {
 class Mailer {
   // FIX: Resend returns { data, error } and does NOT throw. Check it.
   private async send(to: string, subject: string, html: string) {
-    const { error } = await resend.emails.send({ from: fromAddress(), to, subject, html });
-    if (error) throw new Error(`Resend error: ${error.name} - ${error.message}`);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const { data, error } = await resend.emails.send({ from: fromAddress(), to, subject, html });
+
+      if (!error) return data;
+
+      // full details in your server log so you can see the REAL reason
+      console.error(`[mailer] Resend error (attempt ${attempt}):`, JSON.stringify(error));
+
+      const rateLimited = (error as any).statusCode === 429 || error.name === "rate_limit_exceeded";
+      if (attempt === 1 && rateLimited) {
+        await new Promise((r) => setTimeout(r, 1100)); // free plan: 2 req/sec
+        continue;
+      }
+      throw new Error(`Resend error: ${error.name} - ${error.message}`);
+    }
   }
 
   public async sendSigninOtp(to: string, data: { name: string; otp: string; expiresAt: Date }) {

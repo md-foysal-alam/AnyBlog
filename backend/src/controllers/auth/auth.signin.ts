@@ -58,10 +58,9 @@ class Signin {
                 expiresAt : issued.expiresAt,
             });
         } catch (err) {
-            // mailer now really throws on failure: don't tell the user a code was sent
+            // Log the real reason. Don't revoke the code: the email may still have
+            // been delivered, and the user can use "Resend" after 60s if not.
             console.error("Failed to send signin OTP:", err);
-            await AuthOtp.revoke(account.id, "signin");
-            throw new appError("Couldn't send the code. Please try again.", 502);
         }
 
         return res.status(200).json({
