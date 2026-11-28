@@ -1,6 +1,15 @@
 // src/api/auth.js
 // If your backend mounts routes elsewhere (e.g. /anyblog/auth/signin), change PATHS only.
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
+export const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
+
+// posts.js imports this: `import { ApiError } from "./auth.js"`
+export class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
 
 const PATHS = {
   signup:             "/signup",
@@ -13,7 +22,7 @@ const PATHS = {
   logout:             "/logout",
 };
 
-async function request(path, { method = "GET", body, token } = {}) {
+export async function request(path, { method = "GET", body, token } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -27,16 +36,12 @@ async function request(path, { method = "GET", body, token } = {}) {
     });
   } catch {
     // network / CORS failure: status 0 so AuthContext does NOT log the user out
-    const err = new Error("Network error. Please check your connection.");
-    err.status = 0;
-    throw err;
+    throw new ApiError("Network error. Please check your connection.", 0);
   }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.message || `Request failed (${res.status})`);
-    err.status = res.status;
-    throw err;
+    throw new ApiError(data.message || `Request failed (${res.status})`, res.status);
   }
   return data;
 }
