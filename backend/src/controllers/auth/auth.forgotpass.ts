@@ -7,13 +7,18 @@ import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
 import { accounts } from "../../models/schema.ts";
 import AuthOtp from "../otp/auth.otp.ts";
-import Mailer, { maskEmail } from "../../utils/mailer.ts";
+import Mailer from "../../utils/mailer.ts";
+
+const GENERIC_RESPONSE = {
+    success : true,
+    message : "If that email exists, a reset code has been sent.",
+};
 
 class ForgotPassword {
     public ForgotPassword = asyncHandler(async (req: Request, res: Response) => {
         const email = String(req.body?.email ?? "").trim().toLowerCase();
 
-        if (!email) throw new appError("email is required.", 400);
+        if (!email || email.length > 254) throw new appError("email is required.", 400);
 
         const [account] = await db
             .select({
@@ -26,34 +31,26 @@ class ForgotPassword {
             .where(eq(accounts.email, email))
             .limit(1);
 
-        // Don't reveal if email exists
-        if (!account) {
-            return res.status(200).json({
-                success : true,
-                message : "If that email exists, a reset code has been sent.",
-            });
+        // FIX: identical response (body AND timing) whether or not the account exists.
+        // Work is done in the background; cooldown (429) is swallowed silently;
+        // maskedEmail is no longer returned.
+        if (account) {
+            void (async () => {
+                try {
+                    const issued = await AuthOtp.issue(account.id, "password_reset");
+                    if (!issued) return; // cooldown: silently ignore
+                    await Mailer.sendPasswordReset(account.email, {
+                        name      : account.displayName || account.username,
+                        otp       : issued.otp,
+                        expiresAt : issued.expiresAt,
+                    });
+                } catch (err) {
+                    console.error("Failed to send password reset OTP:", err);
+                }
+            })();
         }
 
-        const issued = await AuthOtp.issue(account.id, "password_reset");
-        if (!issued) {
-            throw new appError("Please wait a minute before requesting a new code.", 429);
-        }
-
-        try {
-            await Mailer.sendPasswordReset(account.email, {
-                name: account.displayName || account.username,
-                otp: issued.otp,
-                expiresAt: issued.expiresAt,
-            });
-        } catch (err) {
-            console.error("Failed to send password reset OTP:", err);
-        }
-
-        return res.status(200).json({
-            success : true,
-            message : "If that email exists, a reset code has been sent.",
-            data    : { maskedEmail: maskEmail(account.email) },
-        });
+        return res.status(200).json(GENERIC_RESPONSE);
     });
 }
 
