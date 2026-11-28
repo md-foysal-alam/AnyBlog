@@ -1,24 +1,19 @@
-import bcrypt    from "bcrypt";
-import { eq }    from "drizzle-orm";
+// src/controllers/auth/auth.forgotpass.ts
+import type { Request, Response } from "express";
+import { eq } from "drizzle-orm";
 
+import asyncHandler from "../../utils/asyncHandler.ts";
 import appError from "../../utils/appError.ts";
-import mailer   from "../../utils/mailer.ts";
-
 import { db } from "../../db/db.ts";
-import { accounts, credentials, sessions } from "../../models/schema.ts";
-import type { ForgotPasswordOtpInput } from "../../types/types.ts";
+import { accounts } from "../../models/schema.ts";
 import AuthOtp from "../otp/auth.otp.ts";
+import Mailer, { maskEmail } from "../../utils/mailer.ts";
 
-class AuthForgotPassword {
+class ForgotPassword {
+    public ForgotPassword = asyncHandler(async (req: Request, res: Response) => {
+        const email = String(req.body?.email ?? "").trim().toLowerCase();
 
-    public async AuthForgotPassword(input: ForgotPasswordOtpInput) {
-
-        const email       = String(input.email ?? "").trim().toLowerCase();
-        const otp         = String(input.otp ?? "").trim();
-        const newPassword = String(input.newPassword ?? "");
-
-        if (!email)
-        throw new appError("email is required.", 400);
+        if (!email) throw new appError("email is required.", 400);
 
         const [account] = await db
             .select({
@@ -31,78 +26,35 @@ class AuthForgotPassword {
             .where(eq(accounts.email, email))
             .limit(1);
 
-        // ---- Step 1: request a code ----
-        if (!otp && !newPassword) {
-
-            if (account) {
-                const issued = await AuthOtp.issue(account.id, "password_reset");
-
-                if (issued) {
-                    mailer
-                        .sendPasswordReset(account.email, {
-                            name      : account.displayName || account.username,
-                            otp       : issued.otp,
-                            expiresAt : issued.expiresAt,
-                        })
-                        .catch((error: any) =>
-                            console.error("Reset OTP mail failed:", {
-                                message : error?.message,
-                                code    : error?.code,
-                            })
-                        );
-                }
-            } else {
-                // burn comparable time so response is indistinguishable
-                await db.select({ id: accounts.id }).from(accounts).limit(1);
-            }
-
-            return { otpSent: true };
+        // Don't reveal if email exists
+        if (!account) {
+            return res.status(200).json({
+                success : true,
+                message : "If that email exists, a reset code has been sent.",
+            });
         }
 
-        // ---- Step 2: code + new password ----
-        if (!otp || newPassword.length < 8)
-        throw new appError("otp and newPassword (min 8 chars) are required.", 400);
-
-        if (!account)
-        throw new appError("Invalid or expired code.", 401);
-
-        await AuthOtp.verifyAndConsume(account.id, "password_reset", otp);
-
-        const passwordHash = await bcrypt.hash(newPassword, 12);
-        const now          = new Date();
+        const issued = await AuthOtp.issue(account.id, "password_reset");
+        if (!issued) {
+            throw new appError("Please wait a minute before requesting a new code.", 429);
+        }
 
         try {
-
-            await db.transaction(async (tx) => {
-                await tx
-                    .update(credentials)
-                    .set({ passwordHash, updatedAt: now })
-                    .where(eq(credentials.accountId, account.id));
-
-                await tx
-                    .update(accounts)
-                    .set({ emailVerified: true, updatedAt: now })
-                    .where(eq(accounts.id, account.id));
-
-                await tx.delete(sessions).where(eq(sessions.accountId, account.id));
+            await Mailer.sendPasswordReset(account.email, {
+                name: account.displayName || account.username,
+                otp: issued.otp,
+                expiresAt: issued.expiresAt,
             });
-
-        } catch (error: any) {
-
-            console.error("Password reset failed:", { message: error?.message, code: error?.code });
-            throw new appError("Failed to update password.", 500);
-
+        } catch (err) {
+            console.error("Failed to send password reset OTP:", err);
         }
 
-        mailer
-            .sendPasswordChanged(account.email, account.displayName || account.username)
-            .catch((error: any) =>
-                console.error("Password-changed mail failed:", { message: error?.message })
-            );
-
-        return { passwordUpdated: true };
-    }
-
+        return res.status(200).json({
+            success : true,
+            message : "If that email exists, a reset code has been sent.",
+            data    : { maskedEmail: maskEmail(account.email) },
+        });
+    });
 }
 
-export default new AuthForgotPassword();
+export default new ForgotPassword();

@@ -32,6 +32,11 @@ export type SigninInput = {
     password   : string;
 };
 
+export type VerifySigninOtpInput = {
+    identifier : string;
+    otp        : string;
+};
+
 // Backward-compatible alias
 export type LoginInput = SigninInput;
 
@@ -58,7 +63,7 @@ export type RequestPasswordResetInput = {
 export type ResetPasswordInput = {
     email       : string;
     newPassword : string;
-    // otp      : string;   // 👈 add when OTP is implemented
+    otp      : string;   
 };
 
 /* =========================================================================

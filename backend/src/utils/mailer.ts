@@ -1,3 +1,4 @@
+// src/utils/mailer.ts
 import "dotenv/config";
 import { Resend } from "resend";
 
@@ -12,7 +13,7 @@ export const maskEmail = (email: string) => {
 class Mailer {
   public async sendSigninOtp(to: string, data: { name: string; otp: string; expiresAt: Date }) {
     await resend.emails.send({
-      from: `${appName()} <onboarding@resend.dev>`, // MUST BE onboarding@resend.dev
+      from: `${appName()} <onboarding@resend.dev>`,
       to,
       subject: `${appName()} login code`,
       html: `<h1>Your login code</h1><p>Hi ${data.name}, your code is: <strong style="font-size:24px">${data.otp}</strong></p>`,
@@ -35,15 +36,6 @@ class Mailer {
       to,
       subject: `Verify your ${appName()} email`,
       html: `<h1>Verify your email</h1><p>Hi ${data.name}, click <a href="${url}">here to verify your email</a>.</p>`,
-    });
-  }
-
-  public async sendPasswordChanged(to: string, name: string) {
-    await resend.emails.send({
-      from: `${appName()} <onboarding@resend.dev>`,
-      to,
-      subject: `Your ${appName()} password was changed`,
-      html: `<h1>Password Changed</h1><p>Hi ${name}, your password was just changed.</p>`,
     });
   }
 }
