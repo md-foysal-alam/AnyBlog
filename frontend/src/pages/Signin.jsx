@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 export default function Signin() {
   const nav = useNavigate();
   const location = useLocation();
-  const { signIn } = useAuth();
+  const { signIn, token, account } = useAuth(); // 👈 Grab token and account
 
   const [step, setStep] = useState(1);
   const [identifier, setIdentifier] = useState("");
@@ -25,6 +25,13 @@ export default function Signin() {
     }
   }, [countdown]);
 
+  // 👈 If login is successful, navigate safely AFTER state has updated
+  useEffect(() => {
+    if (token && account) {
+      nav(location.state?.from || "/", { replace: true });
+    }
+  }, [token, account, nav, location]);
+
   const submitPassword = async (e) => {
     e.preventDefault();
     setError("");
@@ -32,9 +39,9 @@ export default function Signin() {
     try {
       const res = await api.signin({ identifier, password });
       setMaskedEmail(res.data.maskedEmail);
-      setIdentifier(res.data.identifier); // Use canonical identifier (username)
+      setIdentifier(res.data.identifier);
       setStep(2);
-      setCountdown(60); // Start 60s cooldown
+      setCountdown(60);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -49,11 +56,10 @@ export default function Signin() {
     try {
       const res = await api.verifySigninOtp({ identifier, otp });
       signIn(res.data.token, res.data.account);
-      nav(location.state?.from || "/", { replace: true });
+      // 👈 Do NOT call nav() here. The useEffect above will catch it.
     } catch (err) {
       setError(err.message);
-    } finally {
-      setLoading(false);
+      setLoading(false); // Only stop loading if there's an error
     }
   };
 

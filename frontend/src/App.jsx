@@ -21,7 +21,6 @@ function ProtectedRoute({ children }) {
 
   if (loading) return <Splash />;
   
-  // 👈 Check BOTH token and account. If account failed to load, they are a guest.
   if (!token || !account) {
     return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
   }
@@ -34,9 +33,9 @@ function GuestRoute({ children }) {
   
   if (loading) return <Splash />;
   
-  // 👈 Only redirect if BOTH token and account exist
+  // 👈 If logged in, send to Feed page, not Dashboard
   if (token && account) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/" replace />;
   }
   
   return children;
@@ -45,26 +44,21 @@ function GuestRoute({ children }) {
 export default function App() {
   return (
     <Routes>
-      {/* Public Routes */}
       <Route path="/" element={<Feed />} />
       <Route path="/post/:id" element={<PostDetail />} />
       
-      {/* Auth Routes (Only for guests) */}
       <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
       <Route path="/signin" element={<GuestRoute><Signin /></GuestRoute>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       
-      {/* Verify Email Routes */}
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/verify/:token" element={<VerifyEmail />} />
       
-      {/* Protected Routes (Only for logged-in users) */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
       <Route path="/write" element={<ProtectedRoute><WritePost /></ProtectedRoute>} />
       
-      {/* 404 Fallback */}
       <Route 
         path="*" 
         element={
