@@ -1,16 +1,21 @@
 // src/api/auth.js
-
+// If your backend mounts routes elsewhere (e.g. /anyblog/auth/signin), change PATHS only.
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
 
-export class ApiError extends Error {
-  constructor(message, status) {
-    super(message);
-    this.status = status;
-  }
-}
+const PATHS = {
+  signup:             "/signup",
+  signin:             "/signin",
+  verifySigninOtp:    "/signin/verify-otp",
+  forgotPassword:     "/forgot-password",
+  resetPassword:      "/reset-password",
+  verifyEmail:        "/verify-email",
+  me:                 "/me",
+  logout:             "/logout",
+};
 
 async function request(path, { method = "GET", body, token } = {}) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
 
   let res;
@@ -18,45 +23,31 @@ async function request(path, { method = "GET", body, token } = {}) {
     res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Network error. Is the backend running?", 0);
+    // network / CORS failure: status 0 so AuthContext does NOT log the user out
+    const err = new Error("Network error. Please check your connection.");
+    err.status = 0;
+    throw err;
   }
 
-  let data = null;
-  try { data = await res.json(); } catch { /* ignore */ }
-
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new ApiError(data?.message || `Request failed (${res.status})`, res.status);
+    const err = new Error(data.message || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
   }
   return data;
 }
 
 export const api = {
-  signup: (payload) => 
-    request("/signup", { method: "POST", body: payload }),
-
-  // Step 1: Password
-  signin: (payload) => 
-    request("/signin", { method: "POST", body: payload }),
-
-  // Step 2: OTP
-  verifySigninOtp: (payload) => 
-    request("/signin/verify", { method: "POST", body: payload }),
-
-  logout: (token) => 
-    request("/logout", { method: "POST", token }),
-
-  requestPasswordReset: (email) => 
-    request("/forgot-password", { method: "POST", body: { email } }),
-
-  resetPassword: (payload) => 
-    request("/reset-password", { method: "POST", body: payload }),
-
-  verifyEmail: (token) => 
-    request("/verify-email", { method: "POST", body: { token } }),
-
-  me: (token) => 
-    request("/me", { method: "GET", token }),
+  signup:               (payload)  => request(PATHS.signup,          { method: "POST", body: payload }),
+  signin:               (payload)  => request(PATHS.signin,          { method: "POST", body: payload }),
+  verifySigninOtp:      (payload)  => request(PATHS.verifySigninOtp, { method: "POST", body: payload }),
+  requestPasswordReset: (email)    => request(PATHS.forgotPassword,  { method: "POST", body: { email } }),
+  resetPassword:        (payload)  => request(PATHS.resetPassword,   { method: "POST", body: payload }),
+  verifyEmail:          (token)    => request(`${PATHS.verifyEmail}?token=${encodeURIComponent(token)}`),
+  me:                   (token)    => request(PATHS.me,              { token }),
+  logout:               (token)    => request(PATHS.logout,          { method: "POST", token }),
 };

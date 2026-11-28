@@ -50,7 +50,7 @@ function GuestRoute({ children }) {
 
   // FIX: honour the "from" the user was sent here with (e.g. /post/123 or /write)
   if (token && account) {
-    return <Navigate to={location.state?.from || "/"} replace />;
+    return <Navigate to={location.state?.from || "/dashboard"} replace />;
   }
 
   return children;
