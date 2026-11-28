@@ -1,15 +1,28 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { api } from "../api/auth.js";
 
 const AuthContext = createContext(null);
 const TOKEN_KEY = "anyblog_token";
+const EMPTY_STATS = { totalPosts: 0, publishedPosts: 0, draftPosts: 0 };
 
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY));
   const [account, setAccount] = useState(null);
-  const [stats, setStats] = useState({ totalPosts: 0, publishedPosts: 0, draftPosts: 0 });
+  const [stats, setStats] = useState(EMPTY_STATS);
   const [myPosts, setMyPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  // FIX: lets the UI show a "couldn't load, retry" screen when token exists but account failed to load
+  const [loadError, setLoadError] = useState(null);
+
+  // FIX: one place to wipe everything so no data leaks between users
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setAccount(null);
+    setStats(EMPTY_STATS);
+    setMyPosts([]);
+    setLoadError(null);
+  }, []);
 
   const loadUser = useCallback(async (authToken) => {
     try {
@@ -17,18 +30,17 @@ export function AuthProvider({ children }) {
       setAccount(res.data.account);
       setStats(res.data.stats);
       setMyPosts(res.data.posts);
+      setLoadError(null);
       return res.data;
     } catch (err) {
       console.error("Auth load failed:", err.message);
-      // 👈 ONLY wipe token if server explicitly says Unauthorized (401)
-      // If it's a CORS error or network error (status 0), DO NOT log out!
       if (err.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
-        setToken(null);
-        setAccount(null);
+        clearSession(); // only log out when the server explicitly says so
+      } else {
+        setLoadError(err.message || "Couldn't load your account.");
       }
     }
-  }, []);
+  }, [clearSession]);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,18 +66,17 @@ export function AuthProvider({ children }) {
     try {
       if (token) await api.logout(token);
     } catch { /* ignore */ }
-    localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setAccount(null);
-  }, [token]);
+    clearSession();
+  }, [token, clearSession]);
 
-  return (
-    <AuthContext.Provider
-      value={{ token, account, stats, myPosts, loading, signIn, signOut, refreshAccount: () => loadUser(token) }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const refreshAccount = useCallback(() => loadUser(token), [loadUser, token]);
+
+  const value = useMemo(
+    () => ({ token, account, stats, myPosts, loading, loadError, signIn, signOut, refreshAccount }),
+    [token, account, stats, myPosts, loading, loadError, signIn, signOut, refreshAccount]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

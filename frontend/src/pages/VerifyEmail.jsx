@@ -1,16 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams, useParams } from "react-router-dom";
 import { api } from "../api/auth.js";
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
-  const { token: paramToken } = useParams(); // Grabs token from /verify-email/:token
-
-  // Use the URL parameter if it exists, otherwise fallback to the query string
+  const { token: paramToken } = useParams();
   const token = paramToken || searchParams.get("token");
 
   const [status, setStatus] = useState("loading"); // loading | success | error
   const [message, setMessage] = useState("");
+
+  // FIX: React.StrictMode runs effects twice in dev. The token is single-use,
+  // so the 2nd call would fail and overwrite the success state.
+  const ranFor = useRef(null);
 
   useEffect(() => {
     if (!token) {
@@ -18,6 +20,8 @@ export default function VerifyEmail() {
       setMessage("Missing verification token.");
       return;
     }
+    if (ranFor.current === token) return;
+    ranFor.current = token;
 
     api.verifyEmail(token)
       .then(() => {
