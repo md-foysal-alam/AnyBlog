@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useParams } from "react-router-dom";
 import { api } from "../api/auth.js";
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
-  const token = searchParams.get("token");
+  const { token: paramToken } = useParams(); // Grabs token from /verify-email/:token
+
+  // Use the URL parameter if it exists, otherwise fallback to the query string
+  const token = paramToken || searchParams.get("token");
 
   const [status, setStatus] = useState("loading"); // loading | success | error
   const [message, setMessage] = useState("");
@@ -42,7 +45,9 @@ export default function VerifyEmail() {
             <div style={{ fontSize: 40, marginBottom: 10 }}>✅</div>
             <h2>Email Verified!</h2>
             <p className="muted" style={{ marginBottom: 24 }}>{message}</p>
-            <Link to="/signin" className="btn btn-primary block">Sign in to your account</Link>
+            <Link to="/signin" className="btn btn-primary block">
+              Sign in to your account
+            </Link>
           </>
         )}
 
@@ -50,8 +55,12 @@ export default function VerifyEmail() {
           <>
             <div style={{ fontSize: 40, marginBottom: 10 }}>⚠️</div>
             <h2>Verification Failed</h2>
-            <div className="alert alert-error" style={{ marginBottom: 24 }}>{message}</div>
-            <Link to="/signin" className="btn btn-ghost block">Back to sign in</Link>
+            <div className="alert alert-error" style={{ marginBottom: 24 }}>
+              {message}
+            </div>
+            <Link to="/signin" className="btn btn-ghost block">
+              Back to sign in
+            </Link>
           </>
         )}
       </div>

@@ -47,7 +47,11 @@ export default function App() {
       <Route path="/signup" element={<GuestRoute><Signup /></GuestRoute>} />
       <Route path="/signin" element={<GuestRoute><Signin /></GuestRoute>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
+      
+      {/* Verify Email Routes (Handles both Query Params and URL Params) */}
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/verify-email/:token" element={<VerifyEmail />} />
+      <Route path="/verify/:token" element={<VerifyEmail />} />
       
       {/* Protected Routes (Only for logged-in users) */}
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
