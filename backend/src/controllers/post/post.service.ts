@@ -16,7 +16,11 @@ import { eq, desc, and, sql } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
 import { posts, media, postReactions } from "../../models/schema.ts";
-import type { CreatePostInput } from "../../types/types.ts";
+import type { CreatePostInput, UpdatePostInput } from "../../types/types.ts";
+
+type UpdatePostWithImage = UpdatePostInput & {
+    removeImage?: boolean;
+};
 
 class PostService {
 
@@ -49,6 +53,78 @@ class PostService {
         });
     }
 
+    public async updatePost(postId: string, authorId: string, input: UpdatePostWithImage) {
+        const [existing] = await db
+            .select()
+            .from(posts)
+            .where(eq(posts.id, postId))
+            .limit(1);
+
+        if (!existing) throw new appError("Post not found.", 404);
+        if (existing.authorId !== authorId)
+            throw new appError("Not authorized to edit this post.", 403);
+
+        const now = new Date();
+        const patch: Record<string, unknown> = { updatedAt: now };
+
+        if (input.title !== undefined) {
+            const t = String(input.title).trim();
+            if (!t) throw new appError("Title cannot be empty.", 400);
+            patch.title = t;
+        }
+
+        if (input.content !== undefined) {
+            const c = String(input.content).trim();
+            if (!c) throw new appError("Content cannot be empty.", 400);
+            patch.content = c;
+        }
+
+        if (input.status === "draft" || input.status === "published") {
+            patch.status = input.status;
+            if (input.status === "published" && !existing.publishedAt) {
+                patch.publishedAt = now;
+            }
+        }
+
+        return await db.transaction(async (tx) => {
+            const [updated] = await tx
+                .update(posts)
+                .set(patch)
+                .where(eq(posts.id, postId))
+                .returning();
+
+            // Image handling
+            if (input.removeImage || input.imageUrl) {
+                await tx.delete(media).where(eq(media.postId, postId));
+                if (input.imageUrl) {
+                    await tx.insert(media).values({
+                        postId,
+                        type: "photo",
+                        url: input.imageUrl,
+                    });
+                }
+            }
+
+            return updated;
+        });
+    }
+
+    public async deletePost(postId: string, authorId: string) {
+        const [existing] = await db
+            .select({ id: posts.id, authorId: posts.authorId })
+            .from(posts)
+            .where(eq(posts.id, postId))
+            .limit(1);
+
+        if (!existing) throw new appError("Post not found.", 404);
+        if (existing.authorId !== authorId)
+            throw new appError("Not authorized to delete this post.", 403);
+
+        // media / comments / reactions cascade via schema onDelete
+        await db.delete(posts).where(eq(posts.id, postId));
+        return { id: postId };
+    }
+
     public async getFeed(currentUserId?: string) {
         const feed = await db.query.posts.findMany({
             where: eq(posts.status, "published"),
@@ -60,9 +136,6 @@ class PostService {
                 media: true
             },
             extras: {
-                // NOTE: inside `extras`, Drizzle resolves ${comments.postId}
-                // against the outer `posts` table — always use raw quoted
-                // identifiers here, never ${otherTable.column}.
                 commentCount: sql<number>`(
                     select count(*)::int
                     from "comments"
@@ -125,7 +198,6 @@ class PostService {
         return post;
     }
 
-    /** Toggle a heart on a post. Returns { liked, likeCount } as truth. */
     public async toggleReaction(postId: string, accountId: string) {
         const [post] = await db
             .select({ id: posts.id })

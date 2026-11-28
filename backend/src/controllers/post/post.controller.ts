@@ -41,6 +41,33 @@ class PostController {
         });
     });
 
+    public updatePost = asyncHandler(async (req: Request, res: Response) => {
+    const authorId = (req as any).account?.id;
+    if (!authorId) throw new appError("Unauthorized", 401);
+
+    const postId = String(req.params.id);
+    const updated = await PostService.updatePost(postId, authorId, req.body);
+
+    return res.status(200).json({
+        success : true,
+        message : "Post updated",
+        data    : updated,
+    });
+});
+
+public deletePost = asyncHandler(async (req: Request, res: Response) => {
+    const authorId = (req as any).account?.id;
+    if (!authorId) throw new appError("Unauthorized", 401);
+
+    const postId = String(req.params.id);
+    await PostService.deletePost(postId, authorId);
+
+    return res.status(200).json({
+        success : true,
+        message : "Post deleted",
+    });
+});
+
     // 👇 NEW
     public toggleReaction = asyncHandler(async (req: Request, res: Response) => {
         const accountId = (req as any).account?.id;

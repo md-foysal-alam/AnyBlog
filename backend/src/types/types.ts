@@ -90,7 +90,30 @@ export type CreatePostInput = {
     imageUrl? : string | null;
 };
 
-export type UpdatePostInput = Partial<CreatePostInput>;
+/**
+ * Update payload for PATCH /posts/:id.
+ *
+ * All fields are optional — only send what you want to change.
+ *
+ * Field semantics:
+ *   title?       undefined = leave unchanged, string = set
+ *   content?     undefined = leave unchanged, string = set
+ *   status?      undefined = leave unchanged, "draft" | "published" = set
+ *   imageUrl?    string    = replace cover image with this URL
+ *   removeImage? true      = delete the current cover image
+ *                            (mutually exclusive with imageUrl)
+ *
+ * NOTE: `imageUrl: null` is NOT used to clear the image — use
+ * `removeImage: true` instead. This keeps the two flows distinct:
+ * uploading a new file → imageUrl; clearing → removeImage.
+ */
+export type UpdatePostInput = {
+    title?       : string;
+    content?     : string;
+    status?      : "draft" | "published";
+    imageUrl?    : string;
+    removeImage? : boolean;
+};
 
 /* =========================================================================
  * Comments
