@@ -6,7 +6,7 @@ import { postApi } from "../api/posts.js";
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
 
 /* =====================================================================
- * Edit modal — fetches fresh post data, allows title/content/status/image edits
+ * Edit modal
  * ===================================================================== */
 function EditPostModal({ postId, token, onClose, onSaved }) {
   const [loading,  setLoading]  = useState(true);
@@ -80,12 +80,7 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
     setError("");
 
     try {
-      const payload = {
-        title:   title.trim(),
-        content: content.trim(),
-        status,
-      };
-
+      const payload = { title: title.trim(), content: content.trim(), status };
       if (imageFile) {
         const fd = new FormData();
         fd.append("image", imageFile);
@@ -124,16 +119,9 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
     return (
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-head">
-            <h3>Cannot edit</h3>
-            <button className="modal-close" onClick={onClose}>✕</button>
-          </div>
-          <div className="modal-body">
-            <div className="alert alert-error">{loadErr}</div>
-          </div>
-          <div className="modal-foot">
-            <button className="btn btn-ghost" onClick={onClose}>Close</button>
-          </div>
+          <div className="modal-head"><h3>Cannot edit</h3><button className="modal-close" onClick={onClose}>✕</button></div>
+          <div className="modal-body"><div className="alert alert-error">{loadErr}</div></div>
+          <div className="modal-foot"><button className="btn btn-ghost" onClick={onClose}>Close</button></div>
         </div>
       </div>
     );
@@ -142,92 +130,36 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>Edit post</h3>
-          <button className="modal-close" onClick={onClose} disabled={saving}>✕</button>
-        </div>
-
+        <div className="modal-head"><h3>Edit post</h3><button className="modal-close" onClick={onClose} disabled={saving}>✕</button></div>
         <form onSubmit={submit} className="modal-body" id="edit-post-form">
           {error && <div className="alert alert-error">{error}</div>}
-
-          <div className="profile-field">
-            <label>Title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              maxLength={200}
-              required
-            />
-          </div>
-
-          <div className="profile-field">
-            <label>Content</label>
-            <textarea
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              rows={10}
-              required
-              style={{ resize: "vertical" }}
-            />
-          </div>
-
-          <div className="profile-field">
-            <label>Status</label>
-            <select value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="draft">Draft</option>
-              <option value="published">Published</option>
-            </select>
-          </div>
-
+          <div className="profile-field"><label>Title</label><input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required /></div>
+          <div className="profile-field"><label>Content</label><textarea value={content} onChange={(e) => setContent(e.target.value)} rows={10} required style={{ resize: "vertical" }} /></div>
+          <div className="profile-field"><label>Status</label><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="draft">Draft</option><option value="published">Published</option></select></div>
           <div className="profile-field">
             <label>Cover image</label>
             {preview ? (
               <div className="edit-cover-preview">
                 <img src={preview} alt="cover" />
-                <button
-                  type="button"
-                  className="edit-cover-remove"
-                  onClick={onRemoveImage}
-                  disabled={saving}
-                >
-                  ✕ Remove
-                </button>
+                <button type="button" className="edit-cover-remove" onClick={onRemoveImage} disabled={saving}>✕ Remove</button>
               </div>
             ) : (
               <label className="edit-cover-drop" htmlFor="edit-cover-upload">
-                <input
-                  id="edit-cover-upload"
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(e) => onFile(e.target.files?.[0])}
-                />
+                <input id="edit-cover-upload" ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
                 <span>🖼️ Choose an image</span>
               </label>
             )}
             {preview && (
               <label className="edit-cover-replace">
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  onChange={(e) => onFile(e.target.files?.[0])}
-                />
+                <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
                 Replace image
               </label>
             )}
           </div>
         </form>
-
         <div className="modal-foot">
-          <button className="btn btn-ghost" type="button" onClick={onClose} disabled={saving}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" type="submit" form="edit-post-form" disabled={saving}>
-            {saving ? "Saving…" : "Save changes"}
-          </button>
+          <button className="btn btn-ghost" type="button" onClick={onClose} disabled={saving}>Cancel</button>
+          <button className="btn btn-primary" type="submit" form="edit-post-form" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
         </div>
       </div>
     </div>
@@ -247,24 +179,14 @@ function ConfirmDeleteModal({ post, onClose, onConfirm, busy, error }) {
   return (
     <div className="modal-overlay" onClick={busy ? undefined : onClose}>
       <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>Delete post?</h3>
-          <button className="modal-close" onClick={onClose} disabled={busy}>✕</button>
-        </div>
+        <div className="modal-head"><h3>Delete post?</h3><button className="modal-close" onClick={onClose} disabled={busy}>✕</button></div>
         <div className="modal-body">
           {error && <div className="alert alert-error">{error}</div>}
-          <p style={{ margin: 0, lineHeight: 1.55 }}>
-            "<strong>{post.title}</strong>" will be permanently deleted, along with
-            its comments and reactions. This cannot be undone.
-          </p>
+          <p style={{ margin: 0, lineHeight: 1.55 }}>"<strong>{post.title}</strong>" will be permanently deleted. This cannot be undone.</p>
         </div>
         <div className="modal-foot">
-          <button className="btn btn-ghost" onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button className="btn btn-danger" onClick={onConfirm} disabled={busy}>
-            {busy ? "Deleting…" : "Delete post"}
-          </button>
+          <button className="btn btn-ghost" onClick={onClose} disabled={busy}>Cancel</button>
+          <button className="btn btn-danger" onClick={onConfirm} disabled={busy}>{busy ? "Deleting…" : "Delete post"}</button>
         </div>
       </div>
     </div>
@@ -284,26 +206,31 @@ export default function Dashboard() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  // 1. Show loading state
   if (loading) {
     return <div className="center">Loading your profile...</div>;
   }
 
-  // 👈 If account is missing, show a proper fallback instead of returning null
+  // 2. If account is missing but token exists (Network / Render Sleep issue)
   if (!account) {
     return (
       <div className="center">
-        <h2>Session expired</h2>
-        <p className="muted">Please sign in again to access your dashboard.</p>
-        <button 
-          onClick={async () => {
-            await signOut(); // Clears the bad token from localStorage
-            nav("/signin");  // Then navigates safely
-          }} 
-          className="btn btn-primary" 
-          style={{ marginTop: 16 }}
-        >
-          Go to Sign In
-        </button>
+        <h2>Connecting to Server...</h2>
+        <p className="muted">We couldn't load your profile. The server might be waking up.</p>
+        <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+          <button onClick={() => refreshAccount()} className="btn btn-primary">
+            Retry
+          </button>
+          <button 
+            onClick={async () => {
+              await signOut();
+              nav("/signin");
+            }} 
+            className="btn btn-ghost"
+          >
+            Sign Out
+          </button>
+        </div>
       </div>
     );
   }
@@ -354,10 +281,8 @@ export default function Dashboard() {
       </header>
 
       <main className="container dash-container">
-        {/* ---------- profile header ---------- */}
         <section className="dash-profile">
           <img src={avatarUrl} alt={account.username} className="dash-avatar" />
-
           <div className="dash-profile-body">
             <h1 className="dash-name">
               {account.displayName || account.username}
@@ -365,76 +290,48 @@ export default function Dashboard() {
                 {account.emailVerified ? "verified" : "unverified"}
               </span>
             </h1>
-
             <div className="dash-sub">
               <span className="dash-handle">@{account.username}</span>
               <span className="dash-sub-sep">•</span>
               <span>{account.email}</span>
             </div>
-
             {account.bio && <p className="dash-bio">"{account.bio}"</p>}
-
             {socials.length > 0 && (
               <div className="dash-socials">
                 {socials.map((s) => (
-                  <a
-                    key={s.key}
-                    href={s.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="dash-social"
-                  >
+                  <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" className="dash-social">
                     <span>{s.icon}</span> {s.label}
                   </a>
                 ))}
               </div>
             )}
           </div>
-
           <div className="dash-actions">
             <Link to="/write" className="btn btn-primary">✍️ Write a Post</Link>
             <Link to="/profile" className="btn btn-ghost">Edit Profile</Link>
           </div>
         </section>
 
-        {/* ---------- stats ---------- */}
         <section className="dash-stats">
-          <button
-            type="button"
-            className={`dash-stat ${filter === "all" ? "active" : ""}`}
-            onClick={() => setFilter("all")}
-          >
+          <button type="button" className={`dash-stat ${filter === "all" ? "active" : ""}`} onClick={() => setFilter("all")}>
             <span className="dash-stat-num">{stats.totalPosts}</span>
             <span className="dash-stat-label">Total posts</span>
           </button>
-          <button
-            type="button"
-            className={`dash-stat ${filter === "published" ? "active" : ""}`}
-            onClick={() => setFilter("published")}
-          >
+          <button type="button" className={`dash-stat ${filter === "published" ? "active" : ""}`} onClick={() => setFilter("published")}>
             <span className="dash-stat-num">{stats.publishedPosts}</span>
             <span className="dash-stat-label">Published</span>
           </button>
-          <button
-            type="button"
-            className={`dash-stat ${filter === "draft" ? "active" : ""}`}
-            onClick={() => setFilter("draft")}
-          >
+          <button type="button" className={`dash-stat ${filter === "draft" ? "active" : ""}`} onClick={() => setFilter("draft")}>
             <span className="dash-stat-num">{stats.draftPosts}</span>
             <span className="dash-stat-label">Drafts</span>
           </button>
         </section>
 
-        {/* ---------- posts list ---------- */}
         <section className="dash-posts">
           <div className="dash-posts-head">
             <h3>Your Posts</h3>
             {filter !== "all" && (
-              <button
-                type="button"
-                className="dash-clear-filter"
-                onClick={() => setFilter("all")}
-              >
+              <button type="button" className="dash-clear-filter" onClick={() => setFilter("all")}>
                 Clear filter ✕
               </button>
             )}
@@ -452,45 +349,18 @@ export default function Dashboard() {
               {filtered.map((post) => (
                 <div key={post.id} className="dash-post-row">
                   <div className="dash-post-main">
-                    <Link to={`/post/${post.id}`} className="dash-post-title">
-                      {post.title}
-                    </Link>
+                    <Link to={`/post/${post.id}`} className="dash-post-title">{post.title}</Link>
                     <div className="dash-post-meta">
-                      <span className={`dash-status ${post.status}`}>
-                        {post.status === "published" ? "Published" : "Draft"}
-                      </span>
+                      <span className={`dash-status ${post.status}`}>{post.status === "published" ? "Published" : "Draft"}</span>
                       {post.createdAt && (
-                        <>
-                          <span className="dash-meta-sep">•</span>
-                          <span>
-                            {new Date(post.createdAt).toLocaleDateString(undefined, {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </span>
-                        </>
+                        <><span className="dash-meta-sep">•</span><span>{new Date(post.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span></>
                       )}
                     </div>
                   </div>
                   <div className="dash-post-actions">
-                    <Link to={`/post/${post.id}`} className="btn btn-ghost btn-sm">
-                      View
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setEditing(post.id)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger-ghost btn-sm"
-                      onClick={() => { setDeleteError(""); setDeleting(post); }}
-                    >
-                      Delete
-                    </button>
+                    <Link to={`/post/${post.id}`} className="btn btn-ghost btn-sm">View</Link>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(post.id)}>Edit</button>
+                    <button type="button" className="btn btn-danger-ghost btn-sm" onClick={() => { setDeleteError(""); setDeleting(post); }}>Delete</button>
                   </div>
                 </div>
               ))}
@@ -499,27 +369,12 @@ export default function Dashboard() {
         </section>
       </main>
 
-      {/* ---------- modals ---------- */}
       {editing && (
-        <EditPostModal
-          postId={editing}
-          token={token}
-          onClose={() => setEditing(null)}
-          onSaved={async () => {
-            setEditing(null);
-            await refreshAccount();
-          }}
-        />
+        <EditPostModal postId={editing} token={token} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await refreshAccount(); }} />
       )}
 
       {deleting && (
-        <ConfirmDeleteModal
-          post={deleting}
-          onClose={() => { if (!deleteBusy) setDeleting(null); }}
-          onConfirm={confirmDelete}
-          busy={deleteBusy}
-          error={deleteError}
-        />
+        <ConfirmDeleteModal post={deleting} onClose={() => { if (!deleteBusy) setDeleting(null); }} onConfirm={confirmDelete} busy={deleteBusy} error={deleteError} />
       )}
     </>
   );

@@ -16,12 +16,14 @@ function Splash() {
 }
 
 function ProtectedRoute({ children }) {
-  const { token, account, loading } = useAuth();
+  const { token, loading } = useAuth();
   const location = useLocation();
 
   if (loading) return <Splash />;
   
-  if (!token || !account) {
+  // 👈 ONLY redirect if there is NO token. 
+  // Do not check for 'account' here, or network glitches will log users out.
+  if (!token) {
     return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
   }
   
@@ -33,9 +35,9 @@ function GuestRoute({ children }) {
   
   if (loading) return <Splash />;
   
-  // 👈 If logged in, send to Feed page, not Dashboard
+  // Only redirect if fully logged in (token + account loaded)
   if (token && account) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/" replace />; // 👈 Send to Feed, not Dashboard
   }
   
   return children;

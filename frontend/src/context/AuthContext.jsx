@@ -20,7 +20,8 @@ export function AuthProvider({ children }) {
       return res.data;
     } catch (err) {
       console.error("Auth load failed:", err.message);
-      // 👈 ONLY wipe the token if the server says 401 (Unauthorized)
+      // 👈 ONLY wipe token if server explicitly says Unauthorized (401)
+      // If it's a CORS error or network error (status 0), DO NOT log out!
       if (err.status === 401) {
         localStorage.removeItem(TOKEN_KEY);
         setToken(null);
