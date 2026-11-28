@@ -19,11 +19,11 @@ export function AuthProvider({ children }) {
       setMyPosts(res.data.posts);
       return res.data;
     } catch (err) {
-      if (err.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
-        setToken(null);
-        setAccount(null);
-      }
+      // 👈 CRITICAL FIX: If fetching the user fails, wipe the bad token!
+      console.error("Auth load failed:", err.message);
+      localStorage.removeItem(TOKEN_KEY);
+      setToken(null);
+      setAccount(null);
     }
   }, []);
 
@@ -45,7 +45,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem(TOKEN_KEY, newToken);
     setToken(newToken);
     if (accountData) setAccount(accountData);
-    loadUser(newToken); // Fetch stats immediately in background
+    loadUser(newToken);
   }, [loadUser]);
 
   const signOut = useCallback(async () => {

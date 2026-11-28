@@ -16,22 +16,28 @@ function Splash() {
 }
 
 function ProtectedRoute({ children }) {
-  const { token, loading } = useAuth();
+  const { token, account, loading } = useAuth();
   const location = useLocation();
 
   if (loading) return <Splash />;
   
-  // Pass the current URL to state, so Signin knows where to redirect after success
-  if (!token) return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
+  // 👈 Check BOTH token and account. If account failed to load, they are a guest.
+  if (!token || !account) {
+    return <Navigate to="/signin" state={{ from: location.pathname }} replace />;
+  }
   
   return children;
 }
 
 function GuestRoute({ children }) {
-  const { token, loading } = useAuth();
+  const { token, account, loading } = useAuth();
   
   if (loading) return <Splash />;
-  if (token) return <Navigate to="/dashboard" replace />;
+  
+  // 👈 Only redirect if BOTH token and account exist
+  if (token && account) {
+    return <Navigate to="/dashboard" replace />;
+  }
   
   return children;
 }
@@ -48,7 +54,7 @@ export default function App() {
       <Route path="/signin" element={<GuestRoute><Signin /></GuestRoute>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       
-      {/* Verify Email Routes (Handles both Query Params and URL Params) */}
+      {/* Verify Email Routes */}
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
       <Route path="/verify/:token" element={<VerifyEmail />} />

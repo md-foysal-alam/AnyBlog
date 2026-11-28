@@ -23,7 +23,6 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
 
   const fileRef = useRef(null);
 
-  /* load fresh data */
   useEffect(() => {
     let cancelled = false;
     postApi.getPost(postId, token)
@@ -42,14 +41,12 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
     return () => { cancelled = true; };
   }, [postId, token]);
 
-  /* revoke object URLs on unmount */
   useEffect(() => {
     return () => {
       if (preview && preview.startsWith("blob:")) URL.revokeObjectURL(preview);
     };
   }, [preview]);
 
-  /* ESC to close */
   useEffect(() => {
     const h = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", h);
@@ -113,7 +110,6 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
     }
   };
 
-  /* ---------- loading / error states ---------- */
   if (loading) {
     return (
       <div className="modal-overlay" onClick={onClose}>
@@ -279,30 +275,35 @@ function ConfirmDeleteModal({ post, onClose, onConfirm, busy, error }) {
  * Dashboard page
  * ===================================================================== */
 export default function Dashboard() {
-  // 👈 Added `loading` here
   const { account, stats, myPosts, token, signOut, refreshAccount, loading } = useAuth();
   const nav = useNavigate();
 
-  const [filter,  setFilter]  = useState("all");      // all | published | draft
-  const [editing, setEditing] = useState(null);       // post id or null
-  const [deleting, setDeleting] = useState(null);     // post object or null
+  const [filter,  setFilter]  = useState("all");      
+  const [editing, setEditing] = useState(null);       
+  const [deleting, setDeleting] = useState(null);     
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  // 👈 Show loading while AuthContext is fetching
   if (loading) {
     return <div className="center">Loading your profile...</div>;
   }
 
-  // 👈 Show error if not logged in, instead of a blank screen
+  // 👈 If account is missing, show a proper fallback instead of returning null
   if (!account) {
     return (
       <div className="center">
         <h2>Session expired</h2>
         <p className="muted">Please sign in again to access your dashboard.</p>
-        <Link to="/signin" className="btn btn-primary" style={{ marginTop: 16 }}>
+        <button 
+          onClick={async () => {
+            await signOut(); // Clears the bad token from localStorage
+            nav("/signin");  // Then navigates safely
+          }} 
+          className="btn btn-primary" 
+          style={{ marginTop: 16 }}
+        >
           Go to Sign In
-        </Link>
+        </button>
       </div>
     );
   }
