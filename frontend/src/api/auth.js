@@ -1,4 +1,4 @@
-import { ApiError } from "./auth.js"; // Wait, this is the file itself. Just export ApiError.
+// src/api/auth.js
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
 
