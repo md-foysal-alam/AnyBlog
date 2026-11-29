@@ -56,6 +56,74 @@ const errorMessage = (err) =>
   err?.message || "Something went wrong. Please try again.";
 
 /* ------------------------------------------------------------------ */
+/* Follow button                                                       */
+/* ------------------------------------------------------------------ */
+
+function FollowButton({ account, author, onNeedAuth }) {
+  const [following, setFollowing] = useState(false);
+
+  // Reset when the author changes
+  useEffect(() => {
+    setFollowing(false);
+  }, [author?.id]);
+
+  // Hide when not logged in OR viewing your own post
+  if (!account || !author || account.id === author.id) return null;
+
+  const toggle = () => {
+    // Local-only toggle for now — wire to your follow API later
+    setFollowing((f) => !f);
+  };
+
+  return (
+    <button
+      type="button"
+      className={`follow-btn ${following ? "following" : ""}`}
+      onClick={toggle}
+      title={following ? "Unfollow" : "Follow"}
+      aria-pressed={following}
+      aria-label={following ? "Unfollow author" : "Follow author"}
+    >
+      {following ? (
+        <svg
+          className="follow-icon"
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ) : (
+        <svg
+          className="follow-icon"
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="8.5" cy="7" r="4" />
+          <line x1="20" y1="8" x2="20" y2="14" />
+          <line x1="23" y1="11" x2="17" y2="11" />
+        </svg>
+      )}
+      <span>{following ? "Following" : "Follow"}</span>
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Heart button                                                        */
 /* ------------------------------------------------------------------ */
 
@@ -64,7 +132,6 @@ function ReactButton({ post, account, token, onNeedAuth, onChange }) {
   const [count, setCount] = useState(Number(post.likeCount ?? 0));
   const [busy, setBusy] = useState(false);
 
-  // Keep in sync when the parent refetches / updates the post
   useEffect(() => {
     setLiked(Boolean(post.likedByMe));
     setCount(Number(post.likeCount ?? 0));
@@ -80,7 +147,6 @@ function ReactButton({ post, account, token, onNeedAuth, onChange }) {
     const wasLiked = liked;
     const previousCount = count;
 
-    // optimistic update
     setLiked(!wasLiked);
     setCount(Math.max(0, previousCount + (wasLiked ? -1 : 1)));
     setBusy(true);
@@ -269,19 +335,16 @@ export default function PostDetail() {
 
   /* ------------------------- effects ------------------------- */
 
-  // Apply theme to <html>
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     writeStored("reader-theme", theme);
   }, [theme]);
 
-  // Persist typography
   useEffect(() => {
     writeStored("reader-fontSize", fontSize);
     writeStored("reader-fontFamily", fontFamily);
   }, [fontSize, fontFamily]);
 
-  // Load post + comments
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -312,7 +375,6 @@ export default function PostDetail() {
     };
   }, [id, token]);
 
-  // Scroll progress
   useEffect(() => {
     const handleScroll = () => {
       const doc = document.documentElement;
@@ -334,7 +396,6 @@ export default function PostDetail() {
     };
   }, [post?.id]);
 
-  // Scroll to the freshly posted comment
   useEffect(() => {
     if (newCommentId && newCommentRef.current) {
       newCommentRef.current.scrollIntoView({
@@ -344,14 +405,12 @@ export default function PostDetail() {
     }
   }, [newCommentId]);
 
-  // Clear the "new" highlight after 3s
   useEffect(() => {
     if (!newCommentId) return;
     const t = setTimeout(() => setNewCommentId(null), 3000);
     return () => clearTimeout(t);
   }, [newCommentId]);
 
-  // Close the settings panel on outside click / Escape
   useEffect(() => {
     if (!showSettings) return;
 
@@ -373,7 +432,6 @@ export default function PostDetail() {
     };
   }, [showSettings]);
 
-  // Clear copy timer on unmount
   useEffect(() => () => clearTimeout(copiedTimerRef.current), []);
 
   /* ------------------------- handlers ------------------------- */
@@ -392,7 +450,6 @@ export default function PostDetail() {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
       } else {
-        // Fallback for insecure contexts
         const ta = document.createElement("textarea");
         ta.value = shareUrl;
         ta.style.position = "fixed";
@@ -525,11 +582,18 @@ export default function PostDetail() {
                 className="post-header-avatar"
               />
               <div className="post-meta-text">
-                <span className="author">
-                  {post.author?.displayName ||
-                    post.author?.username ||
-                    "Anonymous"}
-                </span>
+                <div className="post-author-line">
+                  <span className="author">
+                    {post.author?.displayName ||
+                      post.author?.username ||
+                      "Anonymous"}
+                  </span>
+                  <FollowButton
+                    account={account}
+                    author={post.author}
+                    onNeedAuth={needAuth}
+                  />
+                </div>
                 <div className="post-meta-sub">
                   <span>{formatDate(post.createdAt)}</span>
                   <span className="post-meta-sep">•</span>
