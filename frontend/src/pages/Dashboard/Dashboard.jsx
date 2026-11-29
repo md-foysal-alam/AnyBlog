@@ -2,10 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   SquarePen,
-  Globe,
-  Twitter,
-  Github,
-  Linkedin,
+  Globe
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
@@ -22,9 +19,9 @@ const MAX_IMAGE_BYTES = MAX_IMAGE_MB * 1024 * 1024;
 
 const SOCIAL_LINKS = [
   { key: "websiteUrl",  label: "Website",     Icon: Globe    },
-  { key: "twitterUrl",  label: "Twitter / X", Icon: Twitter  },
-  { key: "githubUrl",   label: "GitHub",      Icon: Github   },
-  { key: "linkedinUrl", label: "LinkedIn",    Icon: Linkedin },
+  { key: "twitterUrl",  label: "Twitter / X", Icon: "Twitter"  },
+  { key: "githubUrl",   label: "GitHub",      Icon: "Github"   },
+  { key: "linkedinUrl", label: "LinkedIn",    Icon: "Linkedin" },
 ];
 
 /* =====================================================================
