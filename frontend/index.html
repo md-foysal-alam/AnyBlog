@@ -2,12 +2,102 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📝</text></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>anyBlog</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <title>anyBlog: write, publish, and share your stories</title>
+    <meta
+      name="description"
+      content="anyBlog is a simple place to write stories, publish them, and share your public profile with anyone."
+    />
+    <meta name="theme-color" content="#faf6f1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b1613" media="(prefers-color-scheme: dark)" />
+
+    <!-- Link previews (Open Graph / Twitter). Add og:url and og:image once you have a production domain and a share image. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="anyBlog" />
+    <meta property="og:title" content="anyBlog: write, publish, and share your stories" />
+    <meta
+      property="og:description"
+      content="Write stories, publish them, and share your public profile with anyone."
+    />
+    <meta name="twitter:card" content="summary" />
+
+    <!-- Favicon: terracotta tile with the "a" of the wordmark -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23af6a51'/%3E%3Ctext x='32' y='46' font-family='Georgia,serif' font-size='42' font-weight='700' text-anchor='middle' fill='white'%3Ea%3C/text%3E%3C/svg%3E"
+    />
+
+    <!-- Boot screen: inline so it paints before any JS or CSS bundle loads.
+         React replaces the contents of #root as soon as the app mounts. -->
+    <style>
+      .boot {
+        display: grid;
+        min-height: 100vh;
+        min-height: 100dvh;
+        place-items: center;
+        background: #faf6f1;
+        color: #2a211c;
+      }
+      .boot-mark {
+        font-family: var(--font-serif, Georgia, "Times New Roman", serif);
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        white-space: nowrap;
+      }
+      .boot-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-left: 4px;
+        border-radius: 50%;
+        background: #af6a51;
+        vertical-align: 0.45em;
+        animation: boot-pulse 1.2s ease-in-out infinite;
+      }
+      .boot-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .boot-noscript {
+        max-width: 34ch;
+        padding: 24px;
+        font: 15px/1.6 system-ui, sans-serif;
+        text-align: center;
+      }
+      @keyframes boot-pulse {
+        0%, 100% { opacity: 1;    transform: scale(1); }
+        50%      { opacity: 0.35; transform: scale(0.7); }
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot { background: #1b1613; color: #f2ebe4; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-dot { animation: none; }
+      }
+    </style>
   </head>
+
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <span class="boot-mark" aria-hidden="true">anyBlog<i class="boot-dot"></i></span>
+        <span class="boot-sr">Loading anyBlog…</span>
+      </div>
+    </div>
+
+    <noscript>
+      <div class="boot">
+        <p class="boot-noscript">anyBlog needs JavaScript to run. Please turn it on in your browser and reload this page.</p>
+      </div>
+    </noscript>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
