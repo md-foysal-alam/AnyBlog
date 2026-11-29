@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { postApi } from "../api/posts.js";
 import { uploadImage } from "../api/upload.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import Header from "../components/Header.jsx";
+import Header from "./Header.jsx";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
