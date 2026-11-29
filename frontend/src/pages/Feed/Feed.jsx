@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {House, Tags, LayoutGrid, Info, BookmarkCheck } from "lucide-react"
 import { postApi } from "../../api/posts.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -138,7 +139,15 @@ function SaveButton({ postId }) {
       aria-label={saved ? "Remove saved story" : "Save story"}
       title="Saved on this browser"
     >
-      {saved ? "🔖 Saved" : "🔖 Save"}
+      {saved ? (
+    <>
+      <BookmarkCheck size={16} /> Saved
+    </>
+  ) : (
+    <>
+      <Bookmark size={16} /> Save
+    </>
+  )}
     </button>
   );
 }
@@ -239,10 +248,10 @@ export default function Feed() {
               <div className="side-handle">@{account.username}</div>
 
               <Link to="/write" className="btn btn-primary block" style={{ marginTop: 14 }}>
-                ✍️ Write a Post
+                < House/> Write a Post
               </Link>
               <Link to="/dashboard" className="btn btn-ghost block" style={{ marginTop: 8 }}>
-                📊 Dashboard
+                <LayoutGrid /> Dashboard
               </Link>
 
               <div className="side-stats">
@@ -272,10 +281,10 @@ export default function Feed() {
           )}
 
           <nav className="side-nav" aria-label="Main navigation">
-            <Link to="/" className="side-nav-item active">🏠 Home</Link>
-            <Link to="/tags" className="side-nav-item">🏷️ Tags</Link>
+            <Link to="/" className="side-nav-item active"><House /> Home</Link>
+            <Link to="/tags" className="side-nav-item"><Tags /> Tags</Link>
             <Link to="/trending" className="side-nav-item">🔥 Trending</Link>
-            <Link to="/about" className="side-nav-item">ℹ️ About</Link>
+            <Link to="/about" className="side-nav-item">ℹ<Info /> About</Link>
           </nav>
         </aside>
 

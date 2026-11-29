@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import {Share, FileSymlink} from "lucide-react"
 import { postApi } from "../../api/posts.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -56,79 +57,6 @@ const writeStored = (key, value) => {
 const errorMessage = (err) =>
   err?.message || "Something went wrong. Please try again.";
 
-/* ------------------------------------------------------------------ */
-/* Follow button                                                       */
-/* ------------------------------------------------------------------ */
-
-function FollowButton({ account, author, onNeedAuth }) {
-  const [following, setFollowing] = useState(false);
-
-  // Reset the local follow state when the displayed author changes.
-  useEffect(() => {
-    setFollowing(false);
-  }, [author?.id]);
-
-  if (!account) {
-    return null;
-  }
-
-  // Do not show a follow button on your own post.
-  if (!author || account.id === author.id) {
-    return null;
-  }
-
-  const toggle = () => {
-    // Local-only until a follow API is added.
-    setFollowing((current) => !current);
-  };
-
-  return (
-    <button
-      type="button"
-      className={`follow-btn ${following ? "following" : ""}`}
-      onClick={toggle}
-      title={following ? "Unfollow" : "Follow"}
-      aria-pressed={following}
-      aria-label={following ? "Unfollow author" : "Follow author"}
-    >
-      {following ? (
-        <svg
-          className="follow-icon"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-      ) : (
-        <svg
-          className="follow-icon"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="8.5" cy="7" r="4" />
-          <line x1="20" y1="8" x2="20" y2="14" />
-          <line x1="23" y1="11" x2="17" y2="11" />
-        </svg>
-      )}
-      <span>{following ? "Following" : "Follow"}</span>
-    </button>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Heart / reaction button                                             */
@@ -640,11 +568,7 @@ export default function PostDetail() {
                       post.author?.username ||
                       "Anonymous"}
                   </span>
-                  <FollowButton
-                    account={account}
-                    author={post.author}
-                    onNeedAuth={needAuth}
-                  />
+
                 </div>
 
                 <div className="post-meta-sub">
@@ -778,7 +702,12 @@ export default function PostDetail() {
 
         <div className="post-utility-bar">
           <button type="button" className="utility-btn" onClick={copyLink}>
-            {copied ? "✅ Link copied!" : "🔗 Copy link"}
+              {copied ? (
+                "✅ Link copied!"
+              ) : (
+            <>
+              <FileSymlink size={16} /> Copy link </>
+            )}
           </button>
           <a
             className="utility-btn"
@@ -786,7 +715,7 @@ export default function PostDetail() {
             target="_blank"
             rel="noopener noreferrer"
           >
-            🐦 Share
+            <Share/> Share
           </a>
         </div>
 
