@@ -1,8 +1,5 @@
 /* WritePost page: editor, cover upload, preview and publish controls. */
 
-/* =====================================================================
-   pages/WritePost.jsx
-   ===================================================================== */
 .editor-container {
   max-width: 880px;
 }
@@ -253,18 +250,22 @@
   .editor-card {
     padding: 24px 20px;
   }
+
   .editor-title-input {
     font-size: 24px;
   }
+
   .editor-footer {
     flex-direction: column;
     align-items: stretch;
   }
+
   .editor-controls {
     justify-content: space-between;
   }
 }
 
+/* Enhanced editor page layout */
 .editor-page {
   width: min(100% - 40px, 980px);
   max-width: 980px;
@@ -285,7 +286,7 @@
   color: var(--primary);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .14em;
+  letter-spacing: 0.14em;
 }
 
 .editor-eyebrow::before {
@@ -300,7 +301,7 @@
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: clamp(28px, 4vw, 40px);
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .editor-page-heading p {
@@ -365,7 +366,7 @@
   padding: 12px 2px 14px;
   font-size: clamp(27px, 4.6vw, 38px);
   line-height: 1.2;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
   border-bottom-color: var(--border-strong);
 }
 
@@ -405,7 +406,7 @@
 
 .editor-preview-title {
   font-size: clamp(27px, 4vw, 36px);
-  letter-spacing: -.03em;
+  letter-spacing: -0.03em;
 }
 
 .editor-preview-body {
