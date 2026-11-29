@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import {House, Tags, LayoutGrid, Info, BookmarkCheck, Bookmark, MessageCircleMore, TrendingUp, SquarePen } from "lucide-react"
+import {
+  House,
+  Tags,
+  LayoutGrid,
+  Info,
+  BookmarkCheck,
+  Bookmark,
+  MessageCircleMore,
+  TrendingUp,
+  SquarePen,
+} from "lucide-react";
 import { postApi } from "../../api/posts.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -28,6 +38,23 @@ const formatDate = (iso) => {
         day: "numeric",
         year: "numeric",
       });
+};
+
+/* Avatar fallback used by <img src={getAvatarUrl(post.author)} /> */
+const getAvatarUrl = (author) => {
+  if (author?.avatarUrl) return author.avatarUrl;
+  const name = author?.displayName || author?.username || "user";
+  return `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    name
+  )}&background=af6a51&color=fff`;
+};
+
+/* Tolerate { data: [] }, { data: { posts: [] } } or a raw array. */
+const extractPosts = (response) => {
+  const payload = response?.data ?? response;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.posts)) return payload.posts;
+  return [];
 };
 
 const getSavedPostIds = () => {
@@ -107,7 +134,9 @@ function ReactButton({ post, account, token, onNeedAuth }) {
  * Save button: browser-local bookmarks; it does not call the backend.
  * ------------------------------------------------------------------ */
 function SaveButton({ postId }) {
-  const [saved, setSaved] = useState(() => getSavedPostIds().includes(String(postId)));
+  const [saved, setSaved] = useState(() =>
+    getSavedPostIds().includes(String(postId))
+  );
 
   const toggleSaved = () => {
     const id = String(postId);
@@ -134,14 +163,14 @@ function SaveButton({ postId }) {
       title="Saved on this browser"
     >
       {saved ? (
-    <>
-      <BookmarkCheck size={16} /> Saved
-    </>
-  ) : (
-    <>
-      <Bookmark size={16} /> Save
-    </>
-  )}
+        <>
+          <BookmarkCheck size={16} /> Saved
+        </>
+      ) : (
+        <>
+          <Bookmark size={16} /> Save
+        </>
+      )}
     </button>
   );
 }
@@ -168,9 +197,7 @@ export default function Feed() {
     postApi
       .getFeed(token)
       .then((response) => {
-        if (!cancelled) {
-          setPosts(Array.isArray(response?.data) ? response.data : []);
-        }
+        if (!cancelled) setPosts(extractPosts(response));
       })
       .catch((err) => {
         if (!cancelled) setError(err?.message || "Failed to load feed.");
@@ -233,12 +260,22 @@ export default function Feed() {
         <aside className="feed-sidebar">
           {account ? (
             <div className="side-profile">
-              <div className="side-name">{account.displayName || account.username}</div>
+              <div className="side-name">
+                {account.displayName || account.username}
+              </div>
               <div className="side-handle">@{account.username}</div>
-              <Link to="/write" className="btn btn-primary block" style={{ marginTop: 14 }}>
-                < SquarePen/> Write a Post
+              <Link
+                to="/write"
+                className="btn btn-primary block"
+                style={{ marginTop: 14 }}
+              >
+                <SquarePen /> Write a Post
               </Link>
-              <Link to="/dashboard" className="btn btn-ghost block" style={{ marginTop: 8 }}>
+              <Link
+                to="/dashboard"
+                className="btn btn-ghost block"
+                style={{ marginTop: 8 }}
+              >
                 <LayoutGrid /> Dashboard
               </Link>
 
@@ -248,7 +285,9 @@ export default function Feed() {
                   <span className="side-stat-label">Posts</span>
                 </div>
                 <div className="side-stat">
-                  <span className="side-stat-num">{stats?.publishedPosts ?? 0}</span>
+                  <span className="side-stat-num">
+                    {stats?.publishedPosts ?? 0}
+                  </span>
                   <span className="side-stat-label">Published</span>
                 </div>
                 <div className="side-stat">
@@ -260,19 +299,35 @@ export default function Feed() {
           ) : (
             <div className="side-cta">
               <h3>Welcome to anyBlog</h3>
-              <p className="muted">Join a community of writers and readers.</p>
-              <Link to="/signin" className="btn btn-primary block">Sign In</Link>
-              <Link to="/signup" className="btn btn-ghost block" style={{ marginTop: 8 }}>
+              <p className="muted">
+                Join a community of writers and readers.
+              </p>
+              <Link to="/signin" className="btn btn-primary block">
+                Sign In
+              </Link>
+              <Link
+                to="/signup"
+                className="btn btn-ghost block"
+                style={{ marginTop: 8 }}
+              >
                 Create Account
               </Link>
             </div>
           )}
 
           <nav className="side-nav" aria-label="Main navigation">
-            <Link to="/" className="side-nav-item active"><House /> Home</Link>
-            <Link to="/tags" className="side-nav-item"><Tags /> Tags</Link>
-            <Link to="/trending" className="side-nav-item"><TrendingUp /> Trending</Link>
-            <Link to="/about" className="side-nav-item"><Info /> About</Link>
+            <Link to="/" className="side-nav-item active">
+              <House /> Home
+            </Link>
+            <Link to="/tags" className="side-nav-item">
+              <Tags /> Tags
+            </Link>
+            <Link to="/trending" className="side-nav-item">
+              <TrendingUp /> Trending
+            </Link>
+            <Link to="/about" className="side-nav-item">
+              <Info /> About
+            </Link>
           </nav>
         </aside>
 
@@ -308,9 +363,16 @@ export default function Feed() {
             <div className="search-banner">
               <span>
                 Results for <strong>“{searchQuery}”</strong>
-                <span className="muted"> · {visiblePosts.length} found in the loaded feed</span>
+                <span className="muted">
+                  {" "}
+                  · {visiblePosts.length} found in the loaded feed
+                </span>
               </span>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={clearSearch}>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={clearSearch}
+              >
                 Clear search
               </button>
             </div>
@@ -322,13 +384,18 @@ export default function Feed() {
             <p className="muted">No posts yet. Be the first to write one!</p>
           )}
           {!loading && !error && posts.length > 0 && visiblePosts.length === 0 && (
-            <p className="muted">No stories match “{searchQuery}”. Try another keyword.</p>
+            <p className="muted">
+              No stories match “{searchQuery}”. Try another keyword.
+            </p>
           )}
 
           <div className="feed-list">
             {visiblePosts.map((post) => (
               <article key={post.id} className="feed-card">
-                <div className="vote-col" aria-label={`${post.voteCount ?? 0} votes`}>
+                <div
+                  className="vote-col"
+                  aria-label={`${post.voteCount ?? 0} votes`}
+                >
                   <button
                     type="button"
                     className="vote-btn"
@@ -359,20 +426,30 @@ export default function Feed() {
                       loading="lazy"
                     />
                     <span className="feed-author">
-                      {post.author?.displayName || post.author?.username || "Anonymous"}
+                      {post.author?.displayName ||
+                        post.author?.username ||
+                        "Anonymous"}
                     </span>
                     <span className="feed-sep">•</span>
                     <span className="feed-date">{formatDate(post.createdAt)}</span>
                     <span className="feed-sep">•</span>
-                    <span className="feed-read">{readingTime(post.content)} min read</span>
+                    <span className="feed-read">
+                      {readingTime(post.content)} min read
+                    </span>
                   </div>
 
                   <h2 className="feed-card-title">
-                    <Link to={`/post/${post.id}`}>{post.title || "Untitled story"}</Link>
+                    <Link to={`/post/${post.id}`}>
+                      {post.title || "Untitled story"}
+                    </Link>
                   </h2>
 
                   {post.media?.[0]?.url && (
-                    <Link to={`/post/${post.id}`} className="feed-thumb-link" tabIndex={-1}>
+                    <Link
+                      to={`/post/${post.id}`}
+                      className="feed-thumb-link"
+                      tabIndex={-1}
+                    >
                       <img
                         src={post.media[0].url}
                         alt={post.title || "Story cover"}
@@ -393,10 +470,16 @@ export default function Feed() {
                       onNeedAuth={needAuth}
                     />
                     <Link to={`/post/${post.id}#comments`} className="action-btn">
-                      <MessageCircleMore /> {post.commentCount != null ? post.commentCount : "Comments"}
+                      <MessageCircleMore />{" "}
+                      {post.commentCount != null
+                        ? post.commentCount
+                        : "Comments"}
                     </Link>
                     <SaveButton postId={post.id} />
-                    <Link to={`/post/${post.id}`} className="action-btn action-read-more">
+                    <Link
+                      to={`/post/${post.id}`}
+                      className="action-btn action-read-more"
+                    >
                       Read more →
                     </Link>
                   </div>

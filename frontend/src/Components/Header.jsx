@@ -1,7 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {SquarePen} from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 import "./Header.css";
@@ -21,8 +20,7 @@ export default function Header({
   const navigate = useNavigate();
   const location = useLocation();
 
-  const currentQuery =
-    new URLSearchParams(location.search).get("q") || "";
+  const currentQuery = new URLSearchParams(location.search).get("q") || "";
 
   const [query, setQuery] = useState(currentQuery);
 
@@ -35,9 +33,7 @@ export default function Header({
 
     const value = query.trim();
 
-    navigate(
-      value ? `/?q=${encodeURIComponent(value)}` : "/"
-    );
+    navigate(value ? `/?q=${encodeURIComponent(value)}` : "/");
   };
 
   const clearSearch = () => {
@@ -46,9 +42,7 @@ export default function Header({
   };
 
   return (
-    <header
-      className={`topbar ${showSearch ? "" : "topbar-no-search"}`}
-    >
+    <header className={`topbar ${showSearch ? "" : "topbar-no-search"}`}>
       {/* Brand */}
       <Link to="/" className="brand" aria-label="anyBlog home">
         anyBlog
@@ -56,11 +50,7 @@ export default function Header({
 
       {/* Global Search */}
       {showSearch && (
-        <form
-          className="search"
-          role="search"
-          onSubmit={submitSearch}
-        >
+        <form className="search" role="search" onSubmit={submitSearch}>
           <span className="search-icon" aria-hidden="true">
             ⌕
           </span>
@@ -94,47 +84,39 @@ export default function Header({
 
       {/* Right Actions */}
       <div className="topbar-right">
-        {children ?? (
-          account ? (
+        {children ??
+          (account ? (
             <>
               {showWrite && (
-                <Link
-                  to="/write"
-                  className="btn btn-primary btn-sm"
-                >
-                  <SquarePen /> 
+                <Link to="/write" className="btn btn-primary btn-sm">
+                  <SquarePen />
                 </Link>
               )}
 
               <Link
                 to="/dashboard"
-                className="btn btn-ghost btn-sm"
+                className="topbar-avatar"
+                aria-label={`Open ${account.displayName || account.username || "your"} dashboard`}
+                title={account.displayName || account.username}
               >
                 <img
-                src={getAvatarUrl(account)}
-                alt={account.username || "Your profile"}
-                className="side-avatar"
-              />
+                  src={getAvatarUrl(account)}
+                  alt={account.username || "Your profile"}
+                  className="topbar-avatar-image"
+                />
               </Link>
             </>
           ) : (
             <>
-              <Link
-                to="/signin"
-                className="btn btn-ghost btn-sm"
-              >
+              <Link to="/signin" className="btn btn-ghost btn-sm">
                 Sign In
               </Link>
 
-              <Link
-                to="/signup"
-                className="btn btn-primary btn-sm"
-              >
+              <Link to="/signup" className="btn btn-primary btn-sm">
                 Sign Up
               </Link>
             </>
-          )
-        )}
+          ))}
       </div>
     </header>
   );
