@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { postApi } from "../api/posts.js";
+import Header from "../components/Header.jsx";
 
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
 
@@ -272,13 +273,10 @@ export default function Dashboard() {
 
   return (
     <>
-      <header className="topbar">
-        <Link to="/" className="brand">anyBlog</Link>
-        <div className="topbar-right">
-          <span className="muted">{account.displayName || account.username}</span>
-          <button className="btn btn-ghost btn-sm" onClick={logout}>Sign out</button>
-        </div>
-      </header>
+      <Header>
+        <span className="muted">{account.displayName || account.username}</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>Sign out</button>
+      </Header>
 
       <main className="container dash-container">
         <section className="dash-profile">

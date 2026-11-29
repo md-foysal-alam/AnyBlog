@@ -2677,3 +2677,16 @@ a.brand:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* anyBlog shared header layout patch: keeps the existing auth styles untouched. */
+.topbar {
+  grid-template-areas: "brand search right";
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    grid-template-areas:
+      "brand right"
+      "search search";
+  }
+}
