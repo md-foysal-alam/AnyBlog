@@ -430,7 +430,7 @@ function SocialLink({ href, label, Icon }) {
  * ===================================================================== */
 export default function Dashboard() {
   const { username: paramUsername } = useParams();
-  const { account, token, signOut } = useAuth();
+  const { account, token, signOut, loading: authLoading } = useAuth();
   const nav = useNavigate();
 
   // /users/jane      → public profile (guests allowed)
@@ -467,9 +467,10 @@ export default function Dashboard() {
   }, [effectiveUsername, token]);
 
   useEffect(() => {
+    if (authLoading) return; // wait for auth, then fetch once with the right token
     setFilter("all");
     fetchProfile();
-  }, [fetchProfile]);
+  }, [authLoading, fetchProfile]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -492,7 +493,7 @@ export default function Dashboard() {
   };
 
   /* ---------- loading ---------- */
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <>
         <Header showSearch={false} />
