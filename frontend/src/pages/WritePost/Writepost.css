@@ -265,10 +265,6 @@
   }
 }
 
-  Import this AFTER your existing main stylesheet.
-  These rules only affect the WritePost editor; auth form styles are untouched.
-*/
-
 .editor-page {
   width: min(100% - 40px, 980px);
   max-width: 980px;
