@@ -1,4 +1,4 @@
-import { eq, and, sql, desc } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
 import { accounts, posts } from "../../models/schema.ts";
@@ -8,7 +8,8 @@ class UserPublicService {
         const handle = String(username ?? "").trim();
         if (!handle) throw new appError("Username is required.", 400);
 
-        // Query 1: account (case-insensitive; uses accounts_username_lower_idx)
+        // Query 1: account. Signup stores usernames lowercase, so an exact match
+        // on the lowercased handle uses the existing unique index on username.
         const [account] = await db
             .select({
                 id          : accounts.id,
@@ -23,7 +24,7 @@ class UserPublicService {
                 createdAt   : accounts.createdAt,
             })
             .from(accounts)
-            .where(eq(sql`lower(${accounts.username})`, handle.toLowerCase()))
+            .where(eq(accounts.username, handle.toLowerCase()))
             .limit(1);
 
         if (!account) throw new appError("User not found.", 404);

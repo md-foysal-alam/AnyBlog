@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { relations, sql } from "drizzle-orm";
+import { relations } from "drizzle-orm";
 import {
   pgTable,
   uuid,
@@ -37,29 +37,22 @@ export const otpPurposeEnum = pgEnum("otp_purpose", ["signin", "password_reset"]
  * ACCOUNTS
  * ============================================ */
 
-export const accounts = pgTable(
-  "accounts",
-  {
-    id:            uuid("id").defaultRandom().primaryKey(),
-    email:         text("email").notNull().unique(),
-    username:      text("username").notNull().unique(),
-    displayName:   text("display_name"),
-    avatarUrl:     text("avatar_url"),
-    bio:           text("bio"),
-    websiteUrl:    text("website_url"),
-    twitterUrl:    text("twitter_url"),
-    githubUrl:     text("github_url"),
-    linkedinUrl:   text("linkedin_url"),
+export const accounts = pgTable("accounts", {
+  id:            uuid("id").defaultRandom().primaryKey(),
+  email:         text("email").notNull().unique(),
+  username:      text("username").notNull().unique(),
+  displayName:   text("display_name"),
+  avatarUrl:     text("avatar_url"),
+  bio:           text("bio"),
+  websiteUrl:    text("website_url"),
+  twitterUrl:    text("twitter_url"),
+  githubUrl:     text("github_url"),
+  linkedinUrl:   text("linkedin_url"),
 
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    createdAt:     timestamp("created_at").defaultNow().notNull(),
-    updatedAt:     timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => [
-    // Serves the case-insensitive profile lookup: lower(username) = ...
-    index("accounts_username_lower_idx").on(sql`lower(${table.username})`),
-  ]
-);
+  emailVerified: boolean("email_verified").default(false).notNull(),
+  createdAt:     timestamp("created_at").defaultNow().notNull(),
+  updatedAt:     timestamp("updated_at").defaultNow().notNull(),
+});
 
 /* ============================================
  * CREDENTIALS
