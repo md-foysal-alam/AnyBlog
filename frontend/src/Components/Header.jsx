@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {SquarePen} from "lucide-react";
+import {SquarePen, LayoutGrid} from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 import "./Header.css";
@@ -96,7 +96,7 @@ export default function Header({
                   to="/write"
                   className="btn btn-primary btn-sm"
                 >
-                  <SquarePen /> Write
+                  <SquarePen /> 
                 </Link>
               )}
 
@@ -104,7 +104,7 @@ export default function Header({
                 to="/dashboard"
                 className="btn btn-ghost btn-sm"
               >
-                Dashboard
+                <LayoutGrid />
               </Link>
             </>
           ) : (
