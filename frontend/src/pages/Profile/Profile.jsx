@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
-import Header from "./Header.jsx";
+import Header from "../Components/Header.jsx";
+import "./Profile.css";
 
 const SOCIAL_FIELDS = [
   { key: "websiteUrl", label: "Website", icon: "🌐", placeholder: "https://yourwebsite.com" },

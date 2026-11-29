@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { api } from "../api/auth.js";
+import Header from "./Components/Header.jsx";
+import "./Auth.css";
+
+export default function VerifyEmail() {
+  const [searchParams] = useSearchParams();
+  const { token: paramToken } = useParams();
+  const token = paramToken || searchParams.get("token");
+
+  // Result of the request, tagged with the token it belongs to.
+  const [result, setResult] = useState(null); // { token, ok, message }
+
+  // StrictMode runs effects twice in dev, and the token is single-use.
+  const requestedFor = useRef(null);
+
+  useEffect(() => {
+    if (!token || requestedFor.current === token) return;
+    requestedFor.current = token;
+
+    api
+      .verifyEmail(token)
+      .then(() => setResult({ token, ok: true, message: "Your email has been verified successfully!" }))
+      .catch((err) =>
+        setResult({ token, ok: false, message: err.message || "Invalid or expired verification link." })
+      );
+  }, [token]);
+
+  // Derived during render (no setState needed for the "missing token" case).
+  let status = "loading";
+  let message = "";
+  if (!token) {
+    status = "error";
+    message = "Missing verification token.";
+  } else if (result?.token === token) {
+    status = result.ok ? "success" : "error";
+    message = result.message;
+  }
+
+  return (
+    <>
+      <Header>
+        <Link to="/" className="btn btn-ghost btn-sm">← Back to stories</Link>
+      </Header>
+      <main className="center auth-page">
+        <div className="card auth-card auth-result-card center-text">
+          {status === "loading" && (
+            <>
+              <div className="auth-loading-mark" aria-hidden="true">•••</div>
+              <span className="auth-eyebrow">EMAIL VERIFICATION</span>
+              <h2>Verifying email…</h2>
+              <p className="muted">Please wait a moment.</p>
+            </>
+          )}
+
+          {status === "success" && (
+            <>
+              <div className="auth-result-icon success" aria-hidden="true">✓</div>
+              <span className="auth-eyebrow">ALL SET</span>
+              <h2>Email verified!</h2>
+              <p className="muted auth-result-message">{message}</p>
+              <Link to="/signin" className="btn btn-primary block">Sign in to your account</Link>
+            </>
+          )}
+
+          {status === "error" && (
+            <>
+              <div className="auth-result-icon error" aria-hidden="true">!</div>
+              <span className="auth-eyebrow">PLEASE TRY AGAIN</span>
+              <h2>Verification failed</h2>
+              <div className="alert alert-error auth-result-message">{message}</div>
+              <Link to="/signin" className="btn btn-ghost block">Back to sign in</Link>
+            </>
+          )}
+        </div>
+      </main>
+    </>
+  );
+}
