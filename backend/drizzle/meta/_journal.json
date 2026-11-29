@@ -71,6 +71,13 @@
       "when": 1795874052049,
       "tag": "0009_past_thanos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795985915433,
+      "tag": "0010_early_archangel",
+      "breakpoints": true
     }
   ]
 }

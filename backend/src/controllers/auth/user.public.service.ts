@@ -8,6 +8,7 @@ class UserPublicService {
         const handle = String(username ?? "").trim();
         if (!handle) throw new appError("Username is required.", 400);
 
+        // Query 1: account (case-insensitive; uses accounts_username_lower_idx)
         const [account] = await db
             .select({
                 id          : accounts.id,
@@ -22,7 +23,6 @@ class UserPublicService {
                 createdAt   : accounts.createdAt,
             })
             .from(accounts)
-            // case-insensitive: /users/Jane and /users/jane both work
             .where(eq(sql`lower(${accounts.username})`, handle.toLowerCase()))
             .limit(1);
 
@@ -34,17 +34,7 @@ class UserPublicService {
             ? eq(posts.authorId, account.id)
             : and(eq(posts.authorId, account.id), eq(posts.status, "published"));
 
-        const [stats] = await db
-            .select({
-                totalPosts     : sql<number>`count(*)::int`,
-                publishedPosts : sql<number>`count(*) filter (where ${posts.status} = 'published')::int`,
-                draftPosts     : isOwner
-                    ? sql<number>`count(*) filter (where ${posts.status} = 'draft')::int`
-                    : sql<number>`0::int`,
-            })
-            .from(posts)
-            .where(visibleWhere);
-
+        // Query 2: posts. Stats are derived from this list (no 3rd query).
         const userPosts = await db
             .select({
                 id          : posts.id,
@@ -57,10 +47,16 @@ class UserPublicService {
             .where(visibleWhere)
             .orderBy(desc(posts.createdAt));
 
+        const publishedPosts = userPosts.filter((p) => p.status === "published").length;
+
         return {
             account,
-            stats  : stats ?? { totalPosts: 0, publishedPosts: 0, draftPosts: 0 },
-            posts  : userPosts,
+            stats: {
+                totalPosts     : userPosts.length,
+                publishedPosts,
+                draftPosts     : isOwner ? userPosts.length - publishedPosts : 0,
+            },
+            posts: userPosts,
             isOwner,
         };
     }

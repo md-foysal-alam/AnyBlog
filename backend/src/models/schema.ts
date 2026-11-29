@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   pgTable,
   uuid,
@@ -37,22 +37,29 @@ export const otpPurposeEnum = pgEnum("otp_purpose", ["signin", "password_reset"]
  * ACCOUNTS
  * ============================================ */
 
-export const accounts = pgTable("accounts", {
-  id:            uuid("id").defaultRandom().primaryKey(),
-  email:         text("email").notNull().unique(),
-  username:      text("username").notNull().unique(),
-  displayName:   text("display_name"),
-  avatarUrl:     text("avatar_url"),
-  bio:           text("bio"),
-  websiteUrl:    text("website_url"),
-  twitterUrl:    text("twitter_url"),
-  githubUrl:     text("github_url"),
-  linkedinUrl:   text("linkedin_url"),
+export const accounts = pgTable(
+  "accounts",
+  {
+    id:            uuid("id").defaultRandom().primaryKey(),
+    email:         text("email").notNull().unique(),
+    username:      text("username").notNull().unique(),
+    displayName:   text("display_name"),
+    avatarUrl:     text("avatar_url"),
+    bio:           text("bio"),
+    websiteUrl:    text("website_url"),
+    twitterUrl:    text("twitter_url"),
+    githubUrl:     text("github_url"),
+    linkedinUrl:   text("linkedin_url"),
 
-  emailVerified: boolean("email_verified").default(false).notNull(),
-  createdAt:     timestamp("created_at").defaultNow().notNull(),
-  updatedAt:     timestamp("updated_at").defaultNow().notNull(),
-});
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    createdAt:     timestamp("created_at").defaultNow().notNull(),
+    updatedAt:     timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    // Serves the case-insensitive profile lookup: lower(username) = ...
+    index("accounts_username_lower_idx").on(sql`lower(${table.username})`),
+  ]
+);
 
 /* ============================================
  * CREDENTIALS
@@ -161,8 +168,13 @@ export const posts = pgTable(
     updatedAt:   timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [
-    index("posts_author_idx").on(table.authorId),
-    index("posts_status_idx").on(table.status),
+    // Replaces posts_author_idx + posts_status_idx.
+    // Serves: WHERE author_id = ? [AND status = ?] ORDER BY created_at DESC
+    index("posts_author_status_created_idx").on(
+      table.authorId,
+      table.status,
+      table.createdAt,
+    ),
     index("posts_published_at_idx").on(table.publishedAt),
   ]
 );
@@ -189,7 +201,7 @@ export const media = pgTable(
 );
 
 /* ============================================
- * POST REACTIONS  ← NEW
+ * POST REACTIONS
  * One row per (post, user). Toggling deletes/inserts.
  * ============================================ */
 

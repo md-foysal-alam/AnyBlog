@@ -19,22 +19,14 @@ const extractToken = (req: Request): string | null => {
     return null;
 };
 
+// ONE query (sessions JOIN accounts) instead of two sequential ones.
 async function resolve(req: Request) {
     const raw = extractToken(req);
     if (!raw) return null;
 
-    const now = new Date();
-
-    const [session] = await db
-        .select({ id: sessions.id, accountId: sessions.accountId })
-        .from(sessions)
-        .where(and(eq(sessions.tokenHash, hashToken(raw)), gt(sessions.expiresAt, now)))
-        .limit(1);
-
-    if (!session) return null;
-
-    const [account] = await db
+    const [row] = await db
         .select({
+            sessionId     : sessions.id,
             id            : accounts.id,
             email         : accounts.email,
             username      : accounts.username,
@@ -47,11 +39,15 @@ async function resolve(req: Request) {
             linkedinUrl   : accounts.linkedinUrl,
             emailVerified : accounts.emailVerified,
         })
-        .from(accounts)
-        .where(eq(accounts.id, session.accountId))
+        .from(sessions)
+        .innerJoin(accounts, eq(accounts.id, sessions.accountId))
+        .where(and(eq(sessions.tokenHash, hashToken(raw)), gt(sessions.expiresAt, new Date())))
         .limit(1);
 
-    return account ? { account, sessionId: session.id } : null;
+    if (!row) return null;
+
+    const { sessionId, ...account } = row;
+    return { account, sessionId };
 }
 
 const verify = async (req: Request, _res: Response, next: NextFunction) => {
