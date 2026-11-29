@@ -122,7 +122,8 @@ export default function PostDetail() {
   const [copied, setCopied] = useState(false);
   const [readTime, setReadTime] = useState(1);
   
-  // Customizer states (saved in localStorage for the user)
+  // Customizer states
+  const [showSettings, setShowSettings] = useState(false);
   const [theme, setTheme] = useState(localStorage.getItem("reader-theme") || "dark");
   const [fontSize, setFontSize] = useState(localStorage.getItem("reader-fontSize") || "19px");
   const [fontFamily, setFontFamily] = useState(localStorage.getItem("reader-fontFamily") || "var(--font-serif)");
@@ -271,29 +272,6 @@ export default function PostDetail() {
               </div>
             </div>
 
-            {/* 👇 NEW: Reader Customization Toolbar */}
-            <div className="reader-settings-bar">
-              <div className="settings-group">
-                <span className="settings-label">Theme</span>
-                <button className={`icon-btn ${theme === 'dark' ? 'active' : ''}`} onClick={() => setTheme('dark')} title="Dark Mode">🌙</button>
-                <button className={`icon-btn ${theme === 'light' ? 'active' : ''}`} onClick={() => setTheme('light')} title="Light Mode">☀️</button>
-              </div>
-
-              <div className="settings-group">
-                <span className="settings-label">Size</span>
-                <button className={`icon-btn ${fontSize === '17px' ? 'active' : ''}`} onClick={() => setFontSize('17px')} title="Small Text">A-</button>
-                <button className={`icon-btn ${fontSize === '19px' ? 'active' : ''}`} onClick={() => setFontSize('19px')} title="Normal Text">A</button>
-                <button className={`icon-btn ${fontSize === '22px' ? 'active' : ''}`} onClick={() => setFontSize('22px')} title="Large Text">A+</button>
-              </div>
-
-              <div className="settings-group">
-                <span className="settings-label">Font</span>
-                <button className={`icon-btn ${fontFamily === 'var(--font-serif)' ? 'active' : ''}`} onClick={() => setFontFamily('var(--font-serif)')} title="Serif Font" style={{ fontFamily: 'var(--font-serif)' }}>Serif</button>
-                <button className={`icon-btn ${fontFamily === 'var(--font-sans)' ? 'active' : ''}`} onClick={() => setFontFamily('var(--font-sans)')} title="Sans-Serif Font" style={{ fontFamily: 'var(--font-sans)' }}>Sans</button>
-              </div>
-            </div>
-
-            {/* 👇 Apply the custom styles to the prose */}
             <div 
               className="prose" 
               style={{ 
@@ -306,7 +284,46 @@ export default function PostDetail() {
           </div>
         </article>
 
-        {/* Share Bar */}
+        {/* 👇 FLOATING READER SETTINGS BUTTON */}
+        <div className="reader-settings-floating">
+          {showSettings && (
+            <div className="reader-settings-panel">
+              <div className="settings-group">
+                <span className="settings-label">Theme</span>
+                <div className="settings-options">
+                  <button className={`icon-btn ${theme === 'dark' ? 'active' : ''}`} onClick={() => setTheme('dark')} title="Dark Mode">🌙</button>
+                  <button className={`icon-btn ${theme === 'light' ? 'active' : ''}`} onClick={() => setTheme('light')} title="Light Mode">☀️</button>
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <span className="settings-label">Font Size</span>
+                <div className="settings-options">
+                  <button className={`icon-btn ${fontSize === '17px' ? 'active' : ''}`} onClick={() => setFontSize('17px')} title="Small">A-</button>
+                  <button className={`icon-btn ${fontSize === '19px' ? 'active' : ''}`} onClick={() => setFontSize('19px')} title="Normal">A</button>
+                  <button className={`icon-btn ${fontSize === '22px' ? 'active' : ''}`} onClick={() => setFontSize('22px')} title="Large">A+</button>
+                </div>
+              </div>
+
+              <div className="settings-group">
+                <span className="settings-label">Font Style</span>
+                <div className="settings-options">
+                  <button className={`icon-btn ${fontFamily === 'var(--font-serif)' ? 'active' : ''}`} onClick={() => setFontFamily('var(--font-serif)')} style={{ fontFamily: 'var(--font-serif)' }}>Serif</button>
+                  <button className={`icon-btn ${fontFamily === 'var(--font-sans)' ? 'active' : ''}`} onClick={() => setFontFamily('var(--font-sans)')} style={{ fontFamily: 'var(--font-sans)' }}>Sans</button>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <button 
+            className="settings-toggle-btn" 
+            onClick={() => setShowSettings(!showSettings)}
+            title="Reading Settings"
+          >
+            {showSettings ? "✕" : "Aa"}
+          </button>
+        </div>
+
         <div className="post-utility-bar" style={{ marginTop: 12 }}>
           <button className="utility-btn" onClick={copyLink}>
             {copied ? "✅ Link Copied!" : "🔗 Copy Link"}
@@ -316,7 +333,6 @@ export default function PostDetail() {
           </a>
         </div>
 
-        {/* Reaction Bar */}
         <div className="post-reactions-bar">
           <ReactButton post={post} account={account} token={token} onNeedAuth={needAuth} />
           <span className="post-reactions-hint">
@@ -324,7 +340,6 @@ export default function PostDetail() {
           </span>
         </div>
 
-        {/* Comments... (Rest of the code remains the same) */}
         {account ? (
           <div className="card wide comment-form-card">
             <h4>Leave a comment</h4>
