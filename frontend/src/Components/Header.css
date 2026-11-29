@@ -145,6 +145,40 @@
   stroke-width: 2;
 }
 
+/* Icon-only button (notifications bell) */
+.topbar-icon-btn {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.topbar-icon-btn:hover {
+  background: var(--bg-soft);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+.topbar-icon-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.topbar-icon-btn svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
+}
+
 /* Avatar link used by Header.jsx. Keep this separate from Feed's .side-avatar. */
 .topbar-avatar {
   display: block;
@@ -249,9 +283,15 @@
     font-size: 10.5px;
   }
 
-  .topbar-avatar {
+  .topbar-avatar,
+  .topbar-icon-btn {
     width: 34px;
     height: 34px;
     flex-basis: 34px;
+  }
+
+  .topbar-icon-btn svg {
+    width: 17px;
+    height: 17px;
   }
 }

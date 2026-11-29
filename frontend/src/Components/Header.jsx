@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { SquarePen } from "lucide-react";
+import { SquarePen, BellCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 import "./Header.css";
@@ -61,7 +61,7 @@ export default function Header({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="What's your mind"
-            aria-label="What's your mind"
+            aria-label="Search stories, topics, or writers"
           />
 
           {query ? (
@@ -88,15 +88,31 @@ export default function Header({
           (account ? (
             <>
               {showWrite && (
-                <Link to="/write" className="btn btn-primary btn-sm">
+                <Link
+                  to="/write"
+                  className="btn btn-primary btn-sm"
+                  aria-label="Write a post"
+                  title="Write a post"
+                >
                   <SquarePen />
                 </Link>
               )}
 
+              <button
+                type="button"
+                className="topbar-icon-btn"
+                aria-label="Notifications"
+                title="Notifications"
+              >
+                <BellCheck />
+              </button>
+
               <Link
                 to="/dashboard"
                 className="topbar-avatar"
-                aria-label={`Open ${account.displayName || account.username || "your"} dashboard`}
+                aria-label={`Open ${
+                  account.displayName || account.username || "your"
+                } dashboard`}
                 title={account.displayName || account.username}
               >
                 <img
