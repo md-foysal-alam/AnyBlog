@@ -497,7 +497,6 @@
 
 .reply-form input {
   flex: 1;
-  min-width: 0;
 }
 
 .reply-list {
@@ -540,31 +539,25 @@
   .post-body {
     padding: 28px 22px 26px;
   }
-
   .post-hero-title {
     font-size: 28px;
     margin-bottom: 18px;
   }
-
   .comment-form-card {
     padding: 22px 20px;
   }
-
   .reader-settings-floating {
     right: 16px;
     bottom: 80px;
   }
-
   .reader-settings-panel {
     min-width: 180px;
     padding: 12px;
   }
-
   .reply-list {
     margin-left: 12px;
     padding-left: 14px;
   }
-
   .reply-form {
     margin-left: 16px;
   }
@@ -604,7 +597,7 @@
   color: var(--primary);
   font-size: 10.5px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: .14em;
 }
 
 .reader-eyebrow::before {
@@ -618,7 +611,7 @@
   margin: 0 0 25px;
   font-size: clamp(31px, 5vw, 47px);
   line-height: 1.12;
-  letter-spacing: -0.04em;
+  letter-spacing: -.04em;
   overflow-wrap: anywhere;
 }
 
@@ -667,7 +660,6 @@
 .reader-page .utility-btn {
   min-height: 38px;
   padding-inline: 15px;
-  text-decoration: none;
 }
 
 .reader-page .post-reactions-bar {
@@ -714,50 +706,68 @@
   min-width: 0;
 }
 
+
 @media (max-width: 720px) {
-  .reader-page {
-    width: min(100% - 28px, 820px);
-    margin-top: 28px;
-    margin-bottom: 64px;
-  }
-
-  .reader-page .post-card {
-    border-radius: 16px;
-  }
-
-  .reader-page .post-body {
-    padding: 28px 22px 30px;
-  }
+  .reader-page { width: min(100% - 28px, 820px); margin-top: 28px; margin-bottom: 64px; }
+  .reader-page .post-card { border-radius: 16px; }
+  .reader-page .post-body { padding: 28px 22px 30px; }
 }
-
 @media (max-width: 640px) {
-  .reader-page {
-    width: min(100% - 28px, 820px);
-  }
-
-  .reader-page .post-hero-title {
-    font-size: 30px;
-  }
-
-  .reader-page .post-reactions-bar {
-    align-items: flex-start;
-  }
-
-  .reader-page .comment-form-card {
-    padding: 22px 18px;
-  }
-
-  .reader-page .reply-form {
-    flex-direction: column;
-    margin-left: 12px;
-  }
-
-  .reader-page .reply-form .btn {
-    align-self: flex-start;
-  }
-
-  .reader-settings-floating {
-    right: 14px;
-    bottom: 76px;
-  }
+  .reader-page { width: min(100% - 28px, 820px); }
+  .reader-page .post-hero-title { font-size: 30px; }
+  .reader-page .post-reactions-bar { align-items: flex-start; }
+  .reader-page .comment-form-card { padding: 22px 18px; }
+  .reader-page .reply-form { flex-direction: column; margin-left: 12px; }
+  .reader-page .reply-form .btn { align-self: flex-start; }
+  .reader-settings-floating { right: 14px; bottom: 76px; }
 }
+
+
+/* Responsive article reader, reactions, comments and reader controls */
+.reader-page { width: min(100% - 48px, 820px); min-width: 0; }
+.reader-page .post-card, .reader-page .post-body, .reader-page .prose { min-width: 0; }
+.reader-page .post-hero-title { overflow-wrap: anywhere; }
+.reader-page .post-cover { display: block; width: 100%; height: auto; }
+.reader-page .post-utility-bar { flex-wrap: wrap; }
+.reader-page .reply-form input { min-width: 0; }
+
+@media (max-width: 720px) {
+  .reader-page { width: min(100% - 36px, 680px); margin: 26px auto 64px; gap: 17px; }
+  .reader-page .post-body { padding: 28px 22px; }
+  .reader-page .post-hero-title { font-size: clamp(29px, 6vw, 38px); }
+  .reader-page .prose { font-size: max(16px, var(--user-font-size, 18px)); line-height: 1.8; }
+  .reader-page .post-header-meta { margin-bottom: 22px; padding-bottom: 20px; }
+  .reader-settings-floating { right: 16px; bottom: 18px; }
+  .reader-settings-panel { width: min(230px, calc(100vw - 32px)); min-width: 0; }
+}
+
+@media (max-width: 520px) {
+  .reader-page { width: calc(100% - 28px); margin-top: 20px; }
+  .reader-page .post-card { border-radius: 15px; }
+  .reader-page .post-body { padding: 23px 17px; }
+  .reader-page .post-hero-title { margin-bottom: 19px; font-size: 29px; }
+  .reader-page .post-header-avatar { width: 42px; height: 42px; }
+  .reader-page .post-meta-sub { font-size: 11.5px; }
+  .reader-page .prose { font-size: max(16px, var(--user-font-size, 17px)); line-height: 1.8; }
+  .reader-page .post-reactions-bar { align-items: flex-start; flex-wrap: wrap; gap: 9px; padding: 13px; }
+  .reader-page .comment-form-card { padding: 19px 15px; }
+  .reader-page .comment-box { padding: 14px; }
+  .reader-page .reply-list { margin-left: 9px; padding-left: 11px; }
+  .reader-page .reply-form { flex-direction: column; margin-left: 10px; }
+  .reader-page .reply-form .btn { align-self: flex-start; }
+  .reader-settings-floating { right: 12px; bottom: 12px; }
+  .settings-toggle-btn { width: 44px; height: 44px; }
+  .post-utility-bar .utility-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+@media (max-width: 360px) {
+  .reader-page { width: calc(100% - 22px); }
+  .reader-page .post-body { padding: 20px 14px; }
+  .reader-page .post-hero-title { font-size: 26px; }
+  .reader-page .post-utility-bar { gap: 7px; }
+  .reader-page .utility-btn { padding-inline: 10px; font-size: 11px; }
+  .reader-settings-panel { padding: 11px; }
+}
+
+/* The reader width already includes its outer page gutters. */
+.reader-page { padding: 0; }

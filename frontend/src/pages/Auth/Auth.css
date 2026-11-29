@@ -207,3 +207,45 @@
     animation: none;
   }
 }
+
+
+/* Responsive authentication forms */
+.center > .card,
+.center > form.card {
+  width: min(100%, 440px);
+  min-width: 0;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.center > .card form,
+.center > form.card { min-width: 0; }
+.center > .card label,
+.center > form.card label { overflow-wrap: anywhere; }
+.otp-input {
+  width: 100%;
+  min-width: 0;
+  font-size: clamp(20px, 6vw, 24px);
+  letter-spacing: clamp(.25em, 2vw, .5em);
+}
+.auth-footer { row-gap: 7px; text-align: center; }
+
+@media (max-width: 480px) {
+  .center { min-height: 100svh; padding: 14px; }
+  .center > .card,
+  .center > form.card {
+    width: 100%;
+    max-height: calc(100svh - 28px);
+    padding: 22px 18px;
+    gap: 14px;
+  }
+  .auth-footer { font-size: 12.5px; }
+  .auth-footer a, .auth-footer button { min-height: 32px; }
+}
+
+@media (max-width: 360px) {
+  .center { padding: 10px; }
+  .center > .card,
+  .center > form.card { padding: 18px 14px; }
+}

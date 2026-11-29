@@ -437,3 +437,68 @@
     font-size: 28px;
   }
 }
+
+
+/* Responsive feed refinements */
+.feed-layout {
+  width: min(100% - 48px, 1200px);
+  min-width: 0;
+}
+.feed-sidebar, .feed-main, .feed-card-body { min-width: 0; }
+.feed-card-title, .feed-card-excerpt, .side-name { overflow-wrap: anywhere; }
+.feed-thumb { max-width: 100%; }
+
+@media (max-width: 1024px) {
+  .feed-layout { grid-template-columns: 230px minmax(0, 1fr); gap: 22px; }
+  .feed-card-body { padding: 18px 20px; }
+}
+
+@media (max-width: 860px) {
+  .feed-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(100% - 36px, 760px);
+    padding: 24px 0 52px;
+    gap: 20px;
+  }
+  .feed-sidebar { position: static; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .side-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .side-nav-item { justify-content: center; padding-inline: 8px; text-align: center; }
+}
+
+@media (max-width: 640px) {
+  .feed-layout { width: calc(100% - 28px); padding-top: 20px; }
+  .side-profile, .side-cta { padding: 18px 16px; }
+  .side-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .side-nav-item { min-height: 40px; font-size: 13px; }
+  .page-head { align-items: stretch; flex-direction: column; gap: 12px; }
+  .page-head h1 { font-size: clamp(25px, 7vw, 30px); }
+  .feed-tabs { align-self: flex-start; max-width: 100%; }
+  .feed-tab { padding: 7px 13px; }
+  .search-banner { align-items: flex-start; flex-direction: column; padding: 12px 14px; }
+  .feed-list { gap: 12px; }
+  .feed-card { flex-direction: column; }
+  .vote-col {
+    flex-direction: row;
+    justify-content: flex-start;
+    min-width: 0;
+    padding: 8px 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .vote-btn { width: 32px; height: 32px; }
+  .feed-card-body { padding: 15px; }
+  .feed-card-title { font-size: 19px; }
+  .feed-thumb { height: clamp(150px, 48vw, 220px); }
+  .feed-actions { gap: 7px; }
+  .action-btn { padding: 7px 10px; font-size: 12px; }
+  .action-read-more { margin-left: 0; }
+}
+
+@media (max-width: 380px) {
+  .feed-layout { width: calc(100% - 22px); }
+  .feed-card-body { padding: 13px; }
+  .feed-card-meta { gap: 6px; font-size: 11.5px; }
+  .feed-card-title { font-size: 18px; }
+  .feed-actions .action-btn { padding: 6px 8px; font-size: 11px; }
+  .side-nav-item { font-size: 12px; }
+}

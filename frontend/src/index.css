@@ -83,12 +83,15 @@
   box-sizing: border-box;
 }
 
-html,
+html { min-height: 100%; margin: 0; }
+
 body,
 #root {
-  height: 100%;
+  min-height: 100vh;
   margin: 0;
 }
+
+#root { width: 100%; }
 
 body {
   font-family: var(--font-sans);
@@ -418,4 +421,60 @@ textarea {
     padding: 24px;
     border-radius: 14px;
   }
+}
+
+
+/* =====================================================================
+   Global responsive safeguards
+   These rules are shared by every page; page-specific breakpoints live
+   in each feature stylesheet.
+   ===================================================================== */
+html { scroll-padding-top: 76px; }
+body { min-width: 320px; overflow-x: hidden; }
+#root { overflow-x: clip; }
+img, video, canvas, iframe { max-width: 100%; }
+button, input, textarea, select { min-width: 0; }
+button, .btn { touch-action: manipulation; }
+.container, .card, main, section, aside, article { min-width: 0; }
+
+@media (max-width: 768px) {
+  .container {
+    width: min(100% - 36px, 820px);
+    margin-top: 32px;
+    margin-bottom: 60px;
+    padding: 0;
+    gap: 22px;
+  }
+
+  .card {
+    width: 100%;
+    padding: 24px 20px;
+  }
+
+  .center { padding: 18px; }
+  .center > .card { width: min(100%, 440px); }
+}
+
+@media (max-width: 480px) {
+  body { font-size: 14px; }
+
+  .container {
+    width: calc(100% - 28px);
+    margin-top: 24px;
+    margin-bottom: 48px;
+    gap: 18px;
+  }
+
+  .card { padding: 20px 16px; border-radius: 14px; }
+  .card > h2 { font-size: 23px; }
+  .btn { min-height: 40px; padding: 10px 16px; }
+  .btn-sm { min-height: 34px; padding: 7px 11px; }
+  input, textarea, select { font-size: 16px; }
+  .alert { padding: 11px 12px; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 360px) {
+  .center { padding: 12px; }
+  .container { width: calc(100% - 24px); }
+  .card { padding: 18px 14px; }
 }
