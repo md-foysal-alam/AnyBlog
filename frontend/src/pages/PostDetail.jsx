@@ -152,8 +152,14 @@ export default function PostDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [newCommentId, setNewCommentId] = useState(null);
 
+  // New interactive features state
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [copied, setCopied] = useState(false);
+  const [readTime, setReadTime] = useState(1);
+
   const newCommentRef = useRef(null);
 
+  // Fetch post and comments
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -162,11 +168,28 @@ export default function PostDetail() {
         if (cancelled) return;
         setPost(postRes.data);
         setComments(commentsRes.data || []);
+        
+        // Calculate reading time (avg 200 words per minute)
+        if (postRes.data?.content) {
+          const words = postRes.data.content.trim().split(/\s+/).length;
+          setReadTime(Math.max(1, Math.ceil(words / 200)));
+        }
       })
       .catch((err) => { if (!cancelled) console.error(err); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [id, token]);
+
+  // Reading progress bar logic
+  useEffect(() => {
+    const handleScroll = () => {
+      const totalHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const progress = (window.scrollY / totalHeight) * 100;
+      setScrollProgress(progress);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     if (newCommentId && newCommentRef.current) {
@@ -180,10 +203,14 @@ export default function PostDetail() {
     return () => clearTimeout(t);
   }, [newCommentId]);
 
-  const countAll = (nodes = []) =>
-    nodes.reduce((sum, n) => sum + 1 + countAll(n.replies), 0);
-
+  const countAll = (nodes = []) => nodes.reduce((sum, n) => sum + 1 + countAll(n.replies), 0);
   const needAuth = () => nav("/signin", { state: { from: `/post/${id}` } });
+
+  const copyLink = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleAddComment = async (e) => {
     e.preventDefault();
@@ -227,10 +254,8 @@ export default function PostDetail() {
       const res = await postApi.addComment(id, content, parentId, token);
       const addReplyToTree = (nodes) =>
         nodes.map((node) => {
-          if (node.id === parentId)
-            return { ...node, replies: [...(node.replies || []), res.data] };
-          if (node.replies?.length)
-            return { ...node, replies: addReplyToTree(node.replies) };
+          if (node.id === parentId) return { ...node, replies: [...(node.replies || []), res.data] };
+          if (node.replies?.length) return { ...node, replies: addReplyToTree(node.replies) };
           return node;
         });
       setComments((prev) => addReplyToTree(prev));
@@ -243,15 +268,15 @@ export default function PostDetail() {
   };
 
   if (loading) return <div className="center">Loading…</div>;
-  if (!post)
-    return (
-      <div className="center">
-        Post not found. <Link to="/">Go back</Link>
-      </div>
-    );
+  if (!post) return <div className="center">Post not found. <Link to="/">Go back</Link></div>;
 
   return (
     <>
+      {/* 👇 Reading Progress Bar */}
+      <div className="reading-progress-container">
+        <div className="reading-progress-bar" style={{ width: `${scrollProgress}%` }}></div>
+      </div>
+
       <header className="topbar">
         <Link to="/" className="brand">anyBlog</Link>
         <Link to="/" className="btn btn-ghost btn-sm">← Back to Feed</Link>
@@ -264,18 +289,41 @@ export default function PostDetail() {
           )}
           <div className="post-body">
             <h1 className="post-hero-title">{post.title}</h1>
+            
+            {/* 👇 Enhanced Post Meta (Avatar + Date + Read Time) */}
             <div className="post-header-meta">
               <img
                 src={avatarUrl(post.author)}
                 alt={post.author?.username || "author"}
                 className="post-header-avatar"
               />
-              <span className="author">
-                {post.author?.displayName || post.author?.username || "Anonymous"}
-              </span>
-              <span className="post-meta-sep">•</span>
-              <span className="post-meta-date">{formatDate(post.createdAt)}</span>
+              <div className="post-meta-text">
+                <span className="author">
+                  {post.author?.displayName || post.author?.username || "Anonymous"}
+                </span>
+                <div className="post-meta-sub">
+                  <span>{formatDate(post.createdAt)}</span>
+                  <span className="post-meta-sep">•</span>
+                  <span>{readTime} min read</span>
+                </div>
+              </div>
             </div>
+
+            {/* 👇 Interactive Share/Utility Bar */}
+            <div className="post-utility-bar">
+              <button className="utility-btn" onClick={copyLink}>
+                {copied ? "✅ Link Copied!" : "🔗 Copy Link"}
+              </button>
+              <a 
+                className="utility-btn" 
+                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${window.location.href}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                🐦 Share
+              </a>
+            </div>
+
             <div className="prose">{post.content}</div>
           </div>
         </article>
@@ -317,8 +365,7 @@ export default function PostDetail() {
         ) : (
           <div className="signin-prompt">
             <p>
-              <Link to="/signin" state={{ from: `/post/${id}` }}>Sign in</Link> to join
-              the discussion — or{" "}
+              <Link to="/signin" state={{ from: `/post/${id}` }}>Sign in</Link> to join the discussion — or{" "}
               <Link to="/signup" state={{ from: `/post/${id}` }}>create an account</Link>.
             </p>
           </div>
