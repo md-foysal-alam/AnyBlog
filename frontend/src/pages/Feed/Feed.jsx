@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import {House, Tags, LayoutGrid, Info, BookmarkCheck, Bookmark } from "lucide-react"
+import {House, Tags, LayoutGrid, Info, BookmarkCheck, Bookmark, MessageCircleMore, TrendingUp } from "lucide-react"
 import { postApi } from "../../api/posts.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -283,8 +283,8 @@ export default function Feed() {
           <nav className="side-nav" aria-label="Main navigation">
             <Link to="/" className="side-nav-item active"><House /> Home</Link>
             <Link to="/tags" className="side-nav-item"><Tags /> Tags</Link>
-            <Link to="/trending" className="side-nav-item">🔥 Trending</Link>
-            <Link to="/about" className="side-nav-item">ℹ<Info /> About</Link>
+            <Link to="/trending" className="side-nav-item"><TrendingUp /> Trending</Link>
+            <Link to="/about" className="side-nav-item"><Info /> About</Link>
           </nav>
         </aside>
 
@@ -405,7 +405,7 @@ export default function Feed() {
                       onNeedAuth={needAuth}
                     />
                     <Link to={`/post/${post.id}#comments`} className="action-btn">
-                      💬 {post.commentCount != null ? post.commentCount : "Comments"}
+                      <MessageCircleMore /> {post.commentCount != null ? post.commentCount : "Comments"}
                     </Link>
                     <SaveButton postId={post.id} />
                     <Link to={`/post/${post.id}`} className="action-btn action-read-more">
