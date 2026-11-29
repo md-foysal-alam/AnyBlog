@@ -3,13 +3,11 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   House,
   Tags,
-  LayoutGrid,
   Info,
   BookmarkCheck,
   Bookmark,
   MessageCircleMore,
   TrendingUp,
-  SquarePen,
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -40,7 +38,6 @@ const formatDate = (iso) => {
       });
 };
 
-/* Avatar fallback used by <img src={getAvatarUrl(post.author)} /> */
 const getAvatarUrl = (author) => {
   if (author?.avatarUrl) return author.avatarUrl;
   const name = author?.displayName || author?.username || "user";
@@ -49,7 +46,6 @@ const getAvatarUrl = (author) => {
   )}&background=af6a51&color=fff`;
 };
 
-/* Tolerate { data: [] }, { data: { posts: [] } } or a raw array. */
 const extractPosts = (response) => {
   const payload = response?.data ?? response;
   if (Array.isArray(payload)) return payload;
@@ -60,7 +56,9 @@ const extractPosts = (response) => {
 const getSavedPostIds = () => {
   if (typeof window === "undefined") return [];
   try {
-    const saved = JSON.parse(window.localStorage.getItem(SAVED_POSTS_KEY) || "[]");
+    const saved = JSON.parse(
+      window.localStorage.getItem(SAVED_POSTS_KEY) || "[]"
+    );
     return Array.isArray(saved) ? saved.map(String) : [];
   } catch {
     return [];
@@ -82,9 +80,6 @@ const getHotScore = (post, now) => {
   return getEngagement(post) / Math.pow(ageHours + 2, 0.7);
 };
 
-/* ------------------------------------------------------------------
- * Like button: optimistic UI with rollback if the API request fails.
- * ------------------------------------------------------------------ */
 function ReactButton({ post, account, token, onNeedAuth }) {
   const [liked, setLiked] = useState(Boolean(post.likedByMe));
   const [count, setCount] = useState(Number(post.likeCount ?? 0));
@@ -124,15 +119,14 @@ function ReactButton({ post, account, token, onNeedAuth }) {
       aria-pressed={liked}
       aria-label={liked ? "Remove reaction" : "React with love"}
     >
-      <span className="heart" aria-hidden="true">{liked ? "❤️" : "🤍"}</span>
+      <span className="heart" aria-hidden="true">
+        {liked ? "❤️" : "🤍"}
+      </span>
       {count}
     </button>
   );
 }
 
-/* ------------------------------------------------------------------
- * Save button: browser-local bookmarks; it does not call the backend.
- * ------------------------------------------------------------------ */
 function SaveButton({ postId }) {
   const [saved, setSaved] = useState(() =>
     getSavedPostIds().includes(String(postId))
@@ -175,11 +169,8 @@ function SaveButton({ postId }) {
   );
 }
 
-/* ------------------------------------------------------------------
- * Feed page
- * ------------------------------------------------------------------ */
 export default function Feed() {
-  const { account, stats, token } = useAuth();
+  const { account, token } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get("q") || "").trim();
@@ -233,14 +224,12 @@ export default function Feed() {
       if (sortBy === "new") {
         return getTimestamp(b.createdAt) - getTimestamp(a.createdAt);
       }
-
       if (sortBy === "top") {
         return (
           getEngagement(b) - getEngagement(a) ||
           getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
         );
       }
-
       return (
         getHotScore(b, now) - getHotScore(a, now) ||
         getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
@@ -249,7 +238,6 @@ export default function Feed() {
   }, [posts, searchQuery, sortBy]);
 
   const needAuth = () => navigate("/signin", { state: { from: "/" } });
-
   const clearSearch = () => navigate("/");
 
   return (
@@ -258,45 +246,7 @@ export default function Feed() {
 
       <div className="feed-layout">
         <aside className="feed-sidebar">
-          {account ? (
-            <div className="side-profile">
-              <div className="side-name">
-                {account.displayName || account.username}
-              </div>
-              <div className="side-handle">@{account.username}</div>
-              <Link
-                to="/write"
-                className="btn btn-primary block"
-                style={{ marginTop: 14 }}
-              >
-                <SquarePen /> Write a Post
-              </Link>
-              <Link
-                to="/dashboard"
-                className="btn btn-ghost block"
-                style={{ marginTop: 8 }}
-              >
-                <LayoutGrid /> Dashboard
-              </Link>
-
-              <div className="side-stats">
-                <div className="side-stat">
-                  <span className="side-stat-num">{stats?.totalPosts ?? 0}</span>
-                  <span className="side-stat-label">Posts</span>
-                </div>
-                <div className="side-stat">
-                  <span className="side-stat-num">
-                    {stats?.publishedPosts ?? 0}
-                  </span>
-                  <span className="side-stat-label">Published</span>
-                </div>
-                <div className="side-stat">
-                  <span className="side-stat-num">{stats?.draftPosts ?? 0}</span>
-                  <span className="side-stat-label">Drafts</span>
-                </div>
-              </div>
-            </div>
-          ) : (
+          {!account && (
             <div className="side-cta">
               <h3>Welcome to anyBlog</h3>
               <p className="muted">
@@ -316,17 +266,37 @@ export default function Feed() {
           )}
 
           <nav className="side-nav" aria-label="Main navigation">
-            <Link to="/" className="side-nav-item active">
-              <House /> Home
+            <Link
+              to="/"
+              className="side-nav-item active"
+              aria-label="Home"
+              title="Home"
+            >
+              <House />
             </Link>
-            <Link to="/tags" className="side-nav-item">
-              <Tags /> Tags
+            <Link
+              to="/tags"
+              className="side-nav-item"
+              aria-label="Tags"
+              title="Tags"
+            >
+              <Tags />
             </Link>
-            <Link to="/trending" className="side-nav-item">
-              <TrendingUp /> Trending
+            <Link
+              to="/trending"
+              className="side-nav-item"
+              aria-label="Trending"
+              title="Trending"
+            >
+              <TrendingUp />
             </Link>
-            <Link to="/about" className="side-nav-item">
-              <Info /> About
+            <Link
+              to="/about"
+              className="side-nav-item"
+              aria-label="About"
+              title="About"
+            >
+              <Info />
             </Link>
           </nav>
         </aside>
@@ -431,7 +401,9 @@ export default function Feed() {
                         "Anonymous"}
                     </span>
                     <span className="feed-sep">•</span>
-                    <span className="feed-date">{formatDate(post.createdAt)}</span>
+                    <span className="feed-date">
+                      {formatDate(post.createdAt)}
+                    </span>
                     <span className="feed-sep">•</span>
                     <span className="feed-read">
                       {readingTime(post.content)} min read

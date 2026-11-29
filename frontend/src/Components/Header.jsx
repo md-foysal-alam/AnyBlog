@@ -60,8 +60,8 @@ export default function Header({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search stories, topics, or writers…"
-            aria-label="Search stories, topics, or writers"
+            placeholder="What's your mind"
+            aria-label="What's your mind"
           />
 
           {query ? (
