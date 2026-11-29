@@ -22,6 +22,7 @@
 
   --danger-bg: #3b1c1c;
   --danger: #f87171;
+  --danger-solid: #dc2626;
   --ok-bg: #1a2d1b;
   --ok: #4ade80;
   --warn-bg: #332713;
@@ -57,6 +58,10 @@
   --primary: #c2410c;
   --primary-hover: #9a3412;
   --primary-soft: #ffedd5;
+
+  --danger-bg: #fee2e2;
+  --danger: #b91c1c;
+  --danger-solid: #dc2626;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
@@ -148,6 +153,13 @@ button:focus:not(:focus-visible) {
   display: grid;
   place-items: center;
   padding: 24px;
+  text-align: center;
+}
+
+.center h2 {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  margin: 0 0 8px;
 }
 
 .center-text {
@@ -319,6 +331,32 @@ a.brand:focus-visible {
   color: var(--primary-hover);
 }
 
+/* Solid danger (delete confirm) */
+.btn-danger {
+  background: var(--danger-solid);
+  color: #fff;
+  border-color: var(--danger-solid);
+  box-shadow: 0 2px 10px -2px rgba(220, 38, 38, 0.45);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+/* Ghost danger (delete row button) */
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--border-strong);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
 .btn-sm {
   padding: 7px 16px;
   font-size: 13px;
@@ -371,6 +409,17 @@ select:focus {
 
 textarea {
   resize: vertical;
+}
+
+/* Form field wrapper (used in modals) */
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-field > label {
+  margin: 0;
 }
 
 /* ============================================================
@@ -1307,6 +1356,35 @@ textarea {
   font-size: 20px;
 }
 
+/* Clear filter pill */
+.dash-clear-filter {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  background: transparent;
+  border: 1px solid var(--border);
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dash-clear-filter:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-hover);
+}
+
+/* Empty state */
+.dash-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 0 4px;
+}
+
 .dash-post-row {
   display: flex;
   align-items: center;
@@ -1326,6 +1404,15 @@ textarea {
   transform: translateY(-1px);
 }
 
+/* Left column: title + meta */
+.dash-post-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .dash-post-title {
   display: block;
   font-family: var(--font-serif);
@@ -1341,6 +1428,27 @@ textarea {
 .dash-post-title:hover {
   color: var(--primary);
   text-decoration: none;
+}
+
+.dash-post-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.dash-meta-sep {
+  opacity: 0.5;
+}
+
+/* Right column: action buttons */
+.dash-post-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .dash-status {
@@ -1391,6 +1499,10 @@ textarea {
   overflow: hidden;
 }
 
+.modal.modal-sm {
+  max-width: 440px;
+}
+
 .modal-head {
   display: flex;
   align-items: center;
@@ -1412,11 +1524,17 @@ textarea {
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 6px;
+  line-height: 1;
 }
 
 .modal-close:hover {
   background: var(--bg-soft);
   color: var(--text);
+}
+
+.modal-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .modal-body {
@@ -1437,7 +1555,92 @@ textarea {
 }
 
 /* ============================================================
- * 18. RESPONSIVE
+ * 18. EDIT MODAL — COVER IMAGE
+ * ============================================================ */
+.edit-cover-preview {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+
+.edit-cover-preview img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.edit-cover-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.edit-cover-remove:hover:not(:disabled) {
+  background: var(--danger-solid);
+  border-color: var(--danger-solid);
+}
+
+.edit-cover-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  background: var(--bg-soft);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.edit-cover-drop:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.edit-cover-replace {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 6px 14px;
+  margin-top: 8px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.edit-cover-replace:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+/* ============================================================
+ * 19. RESPONSIVE
  * ============================================================ */
 @media (max-width: 720px) {
   .dash-profile {
@@ -1450,6 +1653,7 @@ textarea {
   }
   .dash-profile-body {
     text-align: center;
+    align-items: center;
   }
   .dash-actions {
     justify-content: center;
@@ -1503,6 +1707,18 @@ textarea {
   }
   .reply-form {
     margin-left: 16px;
+  }
+  /* Dashboard post row stacks vertically on phones */
+  .dash-post-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .dash-post-actions {
+    justify-content: flex-end;
+  }
+  .dash-post-title {
+    white-space: normal;
   }
 }
 
