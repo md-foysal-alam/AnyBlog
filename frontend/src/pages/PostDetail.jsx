@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { postApi } from "../api/posts.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import Header from "../components/Header.jsx";
+import Header from "./Header.jsx";
 import { avatarUrl, formatDate, readingTime } from "../utils/format.js";
 
 const LONG_DATE = { month: "long", day: "numeric", year: "numeric" };

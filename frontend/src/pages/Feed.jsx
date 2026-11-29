@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { postApi } from "../api/posts.js";
 import { useAuth } from "../context/AuthContext.jsx";
-import Header from "../components/Header.jsx";
+import Header from "./Header.jsx";
 
 const SAVED_POSTS_KEY = "anyblog:saved-posts";
 
