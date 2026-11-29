@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { api } from "../api/auth.js";
+import { api } from "../../api/auth.js";
 import Header from "./Components/Header.jsx";
 import "./Auth.css";
 
