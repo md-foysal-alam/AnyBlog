@@ -28,13 +28,3 @@ router.post("/logout", Logout.Logout);
 
 export default router;
 
-/* In your app file:
- *   app.set("trust proxy", 1);
- *   app.use(cors({
- *     origin: process.env.CLIENT_URL,
- *     methods: ["GET","POST","PUT","PATCH","DELETE","OPTIONS"],
- *     allowedHeaders: ["Content-Type","Authorization"],
- *   }));
- *   app.use(express.json());
- *   app.use("/anyblog", authRoutes);
- */

@@ -15,7 +15,6 @@ class AuthMe {
                 displayName   : accounts.displayName,
                 avatarUrl     : accounts.avatarUrl,
                 bio           : accounts.bio,
-                // 👇 ADD THESE 4 LINES
                 websiteUrl    : accounts.websiteUrl,
                 twitterUrl    : accounts.twitterUrl,
                 githubUrl     : accounts.githubUrl,
