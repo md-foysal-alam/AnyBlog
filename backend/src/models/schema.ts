@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
   pgTable,
   uuid,
@@ -23,6 +23,7 @@ import {
   integer,
   index,
   uniqueIndex,
+  check,
 } from "drizzle-orm/pg-core";
 
 /* ============================================
@@ -51,8 +52,13 @@ export const accounts = pgTable("accounts", {
 
   emailVerified: boolean("email_verified").default(false).notNull(),
   createdAt:     timestamp("created_at").defaultNow().notNull(),
-  updatedAt:     timestamp("updated_at").defaultNow().notNull(),
-});
+  updatedAt:     timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
+},
+(table) => [
+  // Signup already lowercases both; these make the DB enforce it too.
+  check("accounts_username_lowercase_chk", sql`${table.username} = lower(${table.username})`),
+  check("accounts_email_lowercase_chk",    sql`${table.email} = lower(${table.email})`),
+]);
 
 /* ============================================
  * CREDENTIALS
@@ -67,7 +73,7 @@ export const credentials = pgTable(
       .references(() => accounts.id, { onDelete: "cascade" }),
     passwordHash: text("password_hash").notNull(),
     createdAt:    timestamp("created_at").defaultNow().notNull(),
-    updatedAt:    timestamp("updated_at").defaultNow().notNull(),
+    updatedAt:    timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
   },
   (table) => [
     uniqueIndex("credentials_account_idx").on(table.accountId),
@@ -158,7 +164,7 @@ export const posts = pgTable(
     status:      postStatusEnum("status").default("draft").notNull(),
     publishedAt: timestamp("published_at"),
     createdAt:   timestamp("created_at").defaultNow().notNull(),
-    updatedAt:   timestamp("updated_at").defaultNow().notNull(),
+    updatedAt:   timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
   },
   (table) => [
     // Replaces posts_author_idx + posts_status_idx.
@@ -237,7 +243,7 @@ export const comments = pgTable(
     }),
     content:   text("content").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull().$onUpdate(() => new Date()),
   },
   (table) => [
     index("comments_post_idx").on(table.postId),
