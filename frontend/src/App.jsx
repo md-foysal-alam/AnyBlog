@@ -81,6 +81,12 @@ function GuestRoute({ children }) {
   return children;
 }
 
+/* /dashboard → the signed-in user's own public profile URL */
+function MyProfileRedirect() {
+  const { account } = useAuth();
+  return <Navigate to={`/users/${account.username}`} replace />;
+}
+
 /* Tiny helpers so the <Routes> block reads as a flat list. */
 const protect   = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
 const guestOnly = (el) => <GuestRoute>{el}</GuestRoute>;
@@ -95,9 +101,10 @@ export default function App() {
       <Route path="/"         element={<Feed />} />
       <Route path="/post/:id" element={<PostDetail />} />
 
-      {/* Public profile — anyone can view anyone's dashboard by username */}
-      <Route path="/dashboard/:username" element={<Dashboard />} />
+      {/* Public profile: anyone (even signed out) can view by username */}
+      <Route path="/users/:username"     element={<Dashboard />} />
       <Route path="/u/:username"         element={<Dashboard />} />
+      <Route path="/dashboard/:username" element={<Dashboard />} />
 
       {/* ---------- Auth (guest only) ---------- */}
       <Route path="/signup"          element={guestOnly(<Signup />)} />
@@ -110,7 +117,7 @@ export default function App() {
       <Route path="/verify/:token"       element={<VerifyEmail />} />
 
       {/* ---------- Protected ---------- */}
-      <Route path="/dashboard" element={protect(<Dashboard />)} />
+      <Route path="/dashboard" element={protect(<MyProfileRedirect />)} />
       <Route path="/profile"   element={protect(<Profile />)} />
       <Route path="/write"     element={protect(<WritePost />)} />
 

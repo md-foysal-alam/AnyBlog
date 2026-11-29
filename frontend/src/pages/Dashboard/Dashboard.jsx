@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  SquarePen,
-  Globe
-} from "lucide-react";
+import { SquarePen, Globe } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
 import { userApi } from "../../api/users.js";
@@ -17,11 +14,51 @@ const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog"
 const MAX_IMAGE_MB = 5;
 const MAX_IMAGE_BYTES = MAX_IMAGE_MB * 1024 * 1024;
 
+/* =====================================================================
+ * Brand icons (inline SVG: newer lucide-react versions removed these)
+ * ===================================================================== */
+const svgProps = (size, strokeWidth) => ({
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+});
+
+function TwitterIcon({ size = 14, strokeWidth = 2, ...rest }) {
+  return (
+    <svg {...svgProps(size, strokeWidth)} {...rest}>
+      <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z" />
+    </svg>
+  );
+}
+
+function GithubIcon({ size = 14, strokeWidth = 2, ...rest }) {
+  return (
+    <svg {...svgProps(size, strokeWidth)} {...rest}>
+      <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+    </svg>
+  );
+}
+
+function LinkedinIcon({ size = 14, strokeWidth = 2, ...rest }) {
+  return (
+    <svg {...svgProps(size, strokeWidth)} {...rest}>
+      <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+      <rect x="2" y="9" width="4" height="12" />
+      <circle cx="4" cy="4" r="2" />
+    </svg>
+  );
+}
+
 const SOCIAL_LINKS = [
-  { key: "websiteUrl",  label: "Website",     Icon: Globe    },
-  { key: "twitterUrl",  label: "Twitter / X", Icon: "Twitter"  },
-  { key: "githubUrl",   label: "GitHub",      Icon: "Github"   },
-  { key: "linkedinUrl", label: "LinkedIn",    Icon: "Linkedin" },
+  { key: "websiteUrl",  label: "Website",     Icon: Globe        },
+  { key: "twitterUrl",  label: "Twitter / X", Icon: TwitterIcon  },
+  { key: "githubUrl",   label: "GitHub",      Icon: GithubIcon   },
+  { key: "linkedinUrl", label: "LinkedIn",    Icon: LinkedinIcon },
 ];
 
 /* =====================================================================
@@ -44,15 +81,12 @@ function getAvatarUrl(user) {
 }
 
 /* =====================================================================
- * ModalShell — shared chrome for loading / error / form states
+ * ModalShell
  * ===================================================================== */
 function ModalShell({ onClose, size = "modal-sm", children }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div
-        className={`modal ${size}`}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className={`modal ${size}`} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -241,43 +275,50 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
 
         <div className="profile-field">
           <label>Cover image</label>
+
+          {/* ONE hidden input shared by "Choose" and "Replace" */}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              handleFile(e.target.files?.[0]);
+              e.target.value = ""; // allow picking the same file again
+            }}
+          />
+
           {preview ? (
-            <div className="edit-cover-preview">
-              <img src={preview} alt="cover" />
+            <>
+              <div className="edit-cover-preview">
+                <img src={preview} alt="cover" />
+                <button
+                  type="button"
+                  className="edit-cover-remove"
+                  onClick={handleRemoveImage}
+                  disabled={saving}
+                >
+                  ✕ Remove
+                </button>
+              </div>
               <button
                 type="button"
-                className="edit-cover-remove"
-                onClick={handleRemoveImage}
+                className="edit-cover-replace"
+                onClick={() => fileRef.current?.click()}
                 disabled={saving}
               >
-                ✕ Remove
+                Replace image
               </button>
-            </div>
+            </>
           ) : (
-            <label className="edit-cover-drop" htmlFor="edit-cover-upload">
-              <input
-                id="edit-cover-upload"
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => handleFile(e.target.files?.[0])}
-              />
-              <span>🖼️ Choose an image</span>
-            </label>
-          )}
-
-          {preview && (
-            <label className="edit-cover-replace">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => handleFile(e.target.files?.[0])}
-              />
-              Replace image
-            </label>
+            <button
+              type="button"
+              className="edit-cover-drop"
+              onClick={() => fileRef.current?.click()}
+              disabled={saving}
+            >
+              🖼️ Choose an image
+            </button>
           )}
         </div>
       </form>
@@ -373,16 +414,11 @@ function PostRow({ post, isOwner, onEdit, onDelete }) {
 }
 
 /* =====================================================================
- * SocialLink — real lucide icon + label
+ * SocialLink
  * ===================================================================== */
 function SocialLink({ href, label, Icon }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="dash-social"
-    >
+    <a href={href} target="_blank" rel="noopener noreferrer" className="dash-social">
       <Icon size={14} strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </a>
@@ -390,16 +426,15 @@ function SocialLink({ href, label, Icon }) {
 }
 
 /* =====================================================================
- * Dashboard page
+ * Dashboard page  (public profile: /users/:username)
  * ===================================================================== */
 export default function Dashboard() {
   const { username: paramUsername } = useParams();
   const { account, token, signOut } = useAuth();
   const nav = useNavigate();
 
-  // /dashboard       → signed-in user's handle  (protected route, account guaranteed)
-  // /dashboard/jane  → URL param                (public route)
-  // /u/jane          → URL param                (public alias)
+  // /users/jane      → public profile (guests allowed)
+  // /dashboard       → redirects to /users/<your username> (see App.jsx)
   const effectiveUsername = paramUsername || account?.username;
 
   const [profile, setProfile]         = useState(null);
@@ -420,16 +455,21 @@ export default function Dashboard() {
     setLoading(true);
     setError("");
     try {
+      // token is optional: guests send none, owners get drafts back
       const res = await userApi.getProfile(effectiveUsername, token);
       setProfile(res?.data ?? res);
     } catch (err) {
+      setProfile(null);
       setError(err?.message || "Failed to load profile.");
     } finally {
       setLoading(false);
     }
   }, [effectiveUsername, token]);
 
-  useEffect(() => { fetchProfile(); }, [fetchProfile]);
+  useEffect(() => {
+    setFilter("all");
+    fetchProfile();
+  }, [fetchProfile]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -479,7 +519,7 @@ export default function Dashboard() {
   /* ---------- derived data ---------- */
   const user     = profile.account;
   const stats    = profile.stats ?? {};
-  const isOwner  = Boolean(profile.isOwner);
+  const isOwner  = Boolean(profile.isOwner) && Boolean(account);
   const allPosts = profile.posts ?? [];
 
   const visiblePosts  = isOwner ? allPosts : allPosts.filter((p) => p.status === "published");
@@ -503,13 +543,15 @@ export default function Dashboard() {
         ) : (
           <>
             <Link to="/" className="btn btn-ghost btn-sm">Back to feed</Link>
-            <Link
-              to="/signin"
-              state={{ from: `/dashboard/${user.username}` }}
-              className="btn btn-primary btn-sm"
-            >
-              Sign in
-            </Link>
+            {!account && (
+              <Link
+                to="/signin"
+                state={{ from: `/users/${user.username}` }}
+                className="btn btn-primary btn-sm"
+              >
+                Sign in
+              </Link>
+            )}
           </>
         )}
       </Header>

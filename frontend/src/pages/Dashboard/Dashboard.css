@@ -113,6 +113,7 @@
 
 /* =====================================================================
    2. Edit modal — cover image controls
+   (Choose / Replace are <button>s sharing one hidden file input)
    ===================================================================== */
 .edit-cover-preview {
   position: relative;
@@ -152,11 +153,18 @@
   border-color: var(--danger-solid);
 }
 
+.edit-cover-remove:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .edit-cover-drop {
+  appearance: none;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
+  margin: 0;
   padding: 32px 20px;
   font-family: var(--font-sans);
   font-size: 14px;
@@ -169,13 +177,19 @@
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.edit-cover-drop:hover {
+.edit-cover-drop:hover:not(:disabled) {
   border-color: var(--primary);
   color: var(--primary);
   background: var(--primary-soft);
 }
 
+.edit-cover-drop:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .edit-cover-replace {
+  appearance: none;
   align-self: flex-start;
   margin-top: 8px;
   padding: 6px 14px;
@@ -190,10 +204,15 @@
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.edit-cover-replace:hover {
+.edit-cover-replace:hover:not(:disabled) {
   color: var(--primary);
   border-color: var(--primary);
   background: var(--primary-soft);
+}
+
+.edit-cover-replace:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 
