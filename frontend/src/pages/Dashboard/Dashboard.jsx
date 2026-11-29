@@ -274,7 +274,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <Header>
+       <Header showSearch={false}>
         <span className="muted">{account.displayName || account.username}</span>
         <button type="button" className="btn btn-ghost btn-sm" onClick={logout}>Sign out</button>
       </Header>

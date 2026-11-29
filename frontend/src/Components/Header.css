@@ -177,3 +177,19 @@ a.brand:hover {
 @media (max-width: 640px) {
   .header-account-label { display: none; }
 }
+
+
+.topbar-no-search {
+  grid-template-columns: 1fr auto;
+}
+
+@media (max-width: 720px) {
+  .topbar-no-search {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: none;
+  }
+
+  .topbar-no-search .topbar-right {
+    grid-area: auto;
+  }
+}
