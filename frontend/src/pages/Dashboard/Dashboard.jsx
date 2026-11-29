@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {SquarePen } from 'lucide-react'
 import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
 import Header from "../../Components/Header.jsx";
@@ -306,7 +307,7 @@ export default function Dashboard() {
             )}
           </div>
           <div className="dash-actions">
-            <Link to="/write" className="btn btn-primary">✍️ Write a Post</Link>
+            <Link to="/write" className="btn btn-primary"><SquarePen /> Write a Post</Link>
             <Link to="/profile" className="btn btn-ghost">Edit Profile</Link>
           </div>
         </section>
