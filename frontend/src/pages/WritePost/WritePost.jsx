@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { postApi } from "../api/posts.js";
-import { useAuth } from "../context/AuthContext.jsx";
+import { postApi } from "../../api/posts.js";
+import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../Components/Header.jsx";
 import "./WritePost.css";
 

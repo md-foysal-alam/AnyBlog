@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext.jsx";
-import { postApi } from "../api/posts.js";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { postApi } from "../../api/posts.js";
 import Header from "../Components/Header.jsx";
 import "./Dashboard.css";
 
