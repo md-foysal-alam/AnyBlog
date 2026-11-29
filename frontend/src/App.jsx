@@ -14,16 +14,42 @@ import WritePost from "./pages/WritePost/WritePost.jsx";
 import PostDetail from "./pages/PostDetail/PostDetail.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 
-/* --------------------------------
-   Loading screen
--------------------------------- */
+/* =====================================================================
+ * Shared screens
+ * ===================================================================== */
 function Splash() {
   return <div className="center">Loading…</div>;
 }
 
-/* --------------------------------
-   Protected Route
--------------------------------- */
+function NotFound() {
+  return (
+    <div className="center">
+      <div className="card center-text">
+        <h2>Page not found</h2>
+        <p className="muted">The page you're looking for doesn't exist.</p>
+        <Link to="/" className="btn btn-primary block">Go to Home</Link>
+      </div>
+    </div>
+  );
+}
+
+function AccountLoadError({ message, onRetry }) {
+  return (
+    <div className="center">
+      <div className="card center-text">
+        <h2>Couldn't load your account</h2>
+        <p className="muted">{message || "Please check your connection."}</p>
+        <button type="button" className="btn btn-primary block" onClick={onRetry}>
+          Retry
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+ * Route guards
+ * ===================================================================== */
 function ProtectedRoute({ children }) {
   const { token, account, loading, loadError, refreshAccount } = useAuth();
   const location = useLocation();
@@ -31,41 +57,17 @@ function ProtectedRoute({ children }) {
   if (loading) return <Splash />;
 
   if (!token) {
-    return (
-      <Navigate
-        to="/signin"
-        state={{ from: location.pathname }}
-        replace
-      />
-    );
+    const from = `${location.pathname}${location.search}`;
+    return <Navigate to="/signin" state={{ from }} replace />;
   }
 
   if (!account) {
-    return (
-      <div className="center">
-        <div className="card center-text">
-          <h2>Couldn't load your account</h2>
-          <p className="muted">
-            {loadError || "Please check your connection."}
-          </p>
-          <button
-            className="btn btn-primary block"
-            type="button"
-            onClick={refreshAccount}
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
+    return <AccountLoadError message={loadError} onRetry={refreshAccount} />;
   }
 
   return children;
 }
 
-/* --------------------------------
-   Guest Route
--------------------------------- */
 function GuestRoute({ children }) {
   const { token, account, loading } = useAuth();
   const location = useLocation();
@@ -73,106 +75,47 @@ function GuestRoute({ children }) {
   if (loading) return <Splash />;
 
   if (token && account) {
-    return (
-      <Navigate
-        to={location.state?.from || "/dashboard"}
-        replace
-      />
-    );
+    return <Navigate to={location.state?.from || "/dashboard"} replace />;
   }
 
   return children;
 }
 
-/* --------------------------------
-   App Routes
--------------------------------- */
+/* Tiny helpers so the <Routes> block reads as a flat list. */
+const protect   = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
+const guestOnly = (el) => <GuestRoute>{el}</GuestRoute>;
+
+/* =====================================================================
+ * App
+ * ===================================================================== */
 export default function App() {
   return (
     <Routes>
-      {/* Public pages */}
-      <Route path="/" element={<Feed />} />
-
+      {/* ---------- Public ---------- */}
+      <Route path="/"         element={<Feed />} />
       <Route path="/post/:id" element={<PostDetail />} />
 
-      {/* Authentication pages */}
-      <Route
-        path="/signup"
-        element={
-          <GuestRoute>
-            <Signup />
-          </GuestRoute>
-        }
-      />
+      {/* Public profile — anyone can view anyone's dashboard by username */}
+      <Route path="/dashboard/:username" element={<Dashboard />} />
+      <Route path="/u/:username"         element={<Dashboard />} />
 
-      <Route
-        path="/signin"
-        element={
-          <GuestRoute>
-            <Signin />
-          </GuestRoute>
-        }
-      />
+      {/* ---------- Auth (guest only) ---------- */}
+      <Route path="/signup"          element={guestOnly(<Signup />)} />
+      <Route path="/signin"          element={guestOnly(<Signin />)} />
+      <Route path="/forgot-password" element={guestOnly(<ForgotPassword />)} />
 
-      <Route
-        path="/forgot-password"
-        element={
-          <GuestRoute>
-            <ForgotPassword />
-          </GuestRoute>
-        }
-      />
-
-      {/* Email verification */}
-      <Route path="/verify-email" element={<VerifyEmail />} />
+      {/* ---------- Email verification (public aliases) ---------- */}
+      <Route path="/verify-email"        element={<VerifyEmail />} />
       <Route path="/verify-email/:token" element={<VerifyEmail />} />
-      <Route path="/verify/:token" element={<VerifyEmail />} />
+      <Route path="/verify/:token"       element={<VerifyEmail />} />
 
-      {/* Protected pages */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
+      {/* ---------- Protected ---------- */}
+      <Route path="/dashboard" element={protect(<Dashboard />)} />
+      <Route path="/profile"   element={protect(<Profile />)} />
+      <Route path="/write"     element={protect(<WritePost />)} />
 
-      <Route
-        path="/profile"
-        element={
-          <ProtectedRoute>
-            <Profile />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/write"
-        element={
-          <ProtectedRoute>
-            <WritePost />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* 404 */}
-      <Route
-        path="*"
-        element={
-          <div className="center">
-            <div className="card center-text">
-              <h2>Page not found</h2>
-              <p className="muted">
-                The page you're looking for doesn't exist.
-              </p>
-              <Link to="/" className="btn btn-primary block">
-                Go to Home
-              </Link>
-            </div>
-          </div>
-        }
-      />
+      {/* ---------- 404 ---------- */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
