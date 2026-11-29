@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/auth.js";
-import Header from ".Components/Header.jsx";
+import Header from "../Components/Header.jsx";
 import "./Auth.css";
 
 export default function Signup() {
