@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import {House, Tags, LayoutGrid, Info, BookmarkCheck, Bookmark, MessageCircleMore, TrendingUp } from "lucide-react"
+import {House, Tags, LayoutGrid, Info, BookmarkCheck, Bookmark, MessageCircleMore, TrendingUp, SquarePen } from "lucide-react"
 import { postApi } from "../../api/posts.js";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -29,12 +29,6 @@ const formatDate = (iso) => {
         year: "numeric",
       });
 };
-
-const getAvatarUrl = (user) =>
-  user?.avatarUrl ||
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    user?.displayName || user?.username || "user"
-  )}&background=af6a51&color=fff`;
 
 const getSavedPostIds = () => {
   if (typeof window === "undefined") return [];
@@ -239,16 +233,10 @@ export default function Feed() {
         <aside className="feed-sidebar">
           {account ? (
             <div className="side-profile">
-              <img
-                src={getAvatarUrl(account)}
-                alt={account.username || "Your profile"}
-                className="side-avatar"
-              />
               <div className="side-name">{account.displayName || account.username}</div>
               <div className="side-handle">@{account.username}</div>
-
               <Link to="/write" className="btn btn-primary block" style={{ marginTop: 14 }}>
-                < House/> Write a Post
+                < SquarePen/> Write a Post
               </Link>
               <Link to="/dashboard" className="btn btn-ghost block" style={{ marginTop: 8 }}>
                 <LayoutGrid /> Dashboard

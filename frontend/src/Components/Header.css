@@ -1,4 +1,9 @@
-/* Shared site header and search bar. */
+/* =====================================================================
+   anyBlog shared Header
+   Brand, search field, navigation actions and optional no-search layout.
+   Requires global tokens and .btn styles from src/index.css.
+   ===================================================================== */
+
 .topbar {
   position: sticky;
   top: 0;
@@ -11,8 +16,8 @@
   width: 100%;
   min-width: 0;
   padding: 12px 32px;
-  background: var(--topbar-bg);
   border-bottom: 1px solid var(--border);
+  background: var(--topbar-bg);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
@@ -25,10 +30,13 @@
   font-size: 25px;
   font-weight: 700;
   letter-spacing: -0.03em;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-.brand:hover { color: var(--ink); }
+.brand:hover {
+  color: var(--ink);
+}
 
 .brand::after {
   display: inline-block;
@@ -41,6 +49,7 @@
   vertical-align: 0.45em;
 }
 
+/* Search */
 .search {
   position: relative;
   grid-area: search;
@@ -57,8 +66,9 @@
   left: 15px;
   transform: translateY(-50%);
   color: var(--muted);
-  pointer-events: none;
+  font-size: 20px;
   line-height: 1;
+  pointer-events: none;
 }
 
 .search-input {
@@ -70,6 +80,10 @@
   padding: 10px 44px 10px 42px;
   border-radius: 999px;
   font-size: 14px;
+}
+
+.search-input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .search-kbd {
@@ -106,28 +120,57 @@
   cursor: pointer;
 }
 
-.search-clear:hover { background: var(--border); color: var(--text); }
+.search-clear:hover {
+  background: var(--border);
+  color: var(--text);
+}
 
+/* Right-side actions */
 .topbar-right {
   grid-area: right;
   display: flex;
+  min-width: 0;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  min-width: 0;
 }
 
+.topbar-right .btn {
+  flex: 0 0 auto;
+}
+
+.topbar-right .btn svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2;
+}
+
+/* Avatar link used by Header.jsx. Keep this separate from Feed's .side-avatar. */
 .topbar-avatar {
   display: block;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
   overflow: hidden;
+  padding: 0;
   border: 2px solid var(--border-strong);
   border-radius: 50%;
+  background: var(--bg-soft);
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.topbar-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.topbar-avatar:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.topbar-avatar-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .header-account-label {
   max-width: 180px;
   overflow: hidden;
@@ -137,31 +180,78 @@
   white-space: nowrap;
 }
 
-/* A page can hide the search field without changing the shared header. */
-.topbar-no-search { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand right"; }
-.topbar-no-search .topbar-right { grid-area: right; }
+/* Pages can hide search without changing the shared component. */
+.topbar-no-search {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "brand right";
+}
 
+.topbar-no-search .topbar-right {
+  grid-area: right;
+}
+
+/* Tablet and mobile header */
 @media (max-width: 760px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand right" "search search";
+    grid-template-areas:
+      "brand right"
+      "search search";
     gap: 10px 12px;
     padding: 11px 18px;
   }
-  .brand { font-size: 22px; }
-  .search { max-width: none; }
-  .topbar-no-search { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand right"; }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .search {
+    max-width: none;
+  }
+
+  .topbar-no-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "brand right";
+  }
 }
 
 @media (max-width: 480px) {
-  .topbar { padding: 10px 14px; }
-  .brand { font-size: 21px; }
-  .topbar-right { gap: 6px; }
-  .topbar-right .btn { padding: 7px 11px; font-size: 11.5px; }
-  .header-account-label { display: none; }
-  .search-input { min-height: 40px; font-size: 16px; }
+  .topbar {
+    padding: 10px 14px;
+  }
+
+  .brand {
+    font-size: 21px;
+  }
+
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .topbar-right .btn {
+    padding: 7px 11px;
+    font-size: 11.5px;
+  }
+
+  .header-account-label {
+    display: none;
+  }
+
+  .search-input {
+    min-height: 42px;
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 350px) {
-  .topbar-right .btn { padding-inline: 8px; font-size: 10.5px; }
+  .topbar-right .btn {
+    padding-inline: 8px;
+    font-size: 10.5px;
+  }
+
+  .topbar-avatar {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
 }

@@ -1,10 +1,16 @@
 
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import {SquarePen, LayoutGrid} from "lucide-react";
+import {SquarePen} from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 
 import "./Header.css";
+
+const getAvatarUrl = (user) =>
+  user?.avatarUrl ||
+  `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    user?.displayName || user?.username || "user"
+  )}&background=af6a51&color=fff`;
 
 export default function Header({
   children,
@@ -104,7 +110,11 @@ export default function Header({
                 to="/dashboard"
                 className="btn btn-ghost btn-sm"
               >
-                <LayoutGrid />
+                <img
+                src={getAvatarUrl(account)}
+                alt={account.username || "Your profile"}
+                className="side-avatar"
+              />
               </Link>
             </>
           ) : (
