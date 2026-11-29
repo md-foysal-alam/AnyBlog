@@ -32,12 +32,10 @@ function ReactButton({ post, account, token, onNeedAuth }) {
   const click = async () => {
     if (!account) { onNeedAuth(); return; }
     if (busy) return;
-
     const wasLiked = liked;
     setLiked(!wasLiked);
     setCount((c) => Math.max(0, c + (wasLiked ? -1 : 1)));
     setBusy(true);
-
     try {
       const res = await postApi.reactToPost(post.id, token);
       setLiked(Boolean(res.data.liked));
@@ -51,13 +49,7 @@ function ReactButton({ post, account, token, onNeedAuth }) {
   };
 
   return (
-    <button
-      type="button"
-      className={`post-react-btn ${liked ? "liked" : ""}`}
-      onClick={click}
-      disabled={busy}
-      aria-pressed={liked}
-    >
+    <button type="button" className={`post-react-btn ${liked ? "liked" : ""}`} onClick={click} disabled={busy} aria-pressed={liked}>
       <span className="post-react-icon">{liked ? "❤️" : "🤍"}</span>
       <span className="post-react-count">{count}</span>
     </button>
@@ -65,10 +57,7 @@ function ReactButton({ post, account, token, onNeedAuth }) {
 }
 
 /* ---------------- Comment node ---------------- */
-function CommentItem({
-  comment, replyingTo, setReplyingTo, submitReply, isSubmitting,
-  isNew, registerRef,
-}) {
+function CommentItem({ comment, replyingTo, setReplyingTo, submitReply, isSubmitting, isNew, registerRef }) {
   const [replyText, setReplyText] = useState("");
   const isReplying = replyingTo === comment.id;
 
@@ -82,55 +71,31 @@ function CommentItem({
   };
 
   return (
-    <div
-      className={`comment ${isNew ? "comment-new" : ""} ${comment._optimistic ? "comment-pending" : ""}`}
-      ref={isNew ? registerRef : null}
-    >
+    <div className={`comment ${isNew ? "comment-new" : ""} ${comment._optimistic ? "comment-pending" : ""}`} ref={isNew ? registerRef : null}>
       <div className="comment-box">
         <div className="comment-meta">
           <img src={avatarUrl(comment.author)} alt="avatar" className="comment-avatar" />
-          <span className="comment-author">
-            {comment.author?.displayName || comment.author?.username || "…"}
-          </span>
+          <span className="comment-author">{comment.author?.displayName || comment.author?.username || "…"}</span>
           <span className="comment-date">• {formatShortDate(comment.createdAt)}</span>
           {comment._optimistic && <span className="comment-pending-tag">sending…</span>}
         </div>
         <div className="comment-body">{comment.content}</div>
-
-        <button
-          onClick={() => setReplyingTo(isReplying ? null : comment.id)}
-          className="reply-btn"
-          disabled={comment._optimistic}
-        >
+        <button onClick={() => setReplyingTo(isReplying ? null : comment.id)} className="reply-btn" disabled={comment._optimistic}>
           {isReplying ? "Cancel" : "Reply"}
         </button>
       </div>
 
       {isReplying && (
         <form onSubmit={handleReplySubmit} className="reply-form">
-          <input
-            autoFocus
-            value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
-            placeholder="Write a reply…"
-          />
-          <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting}>
-            Send
-          </button>
+          <input autoFocus value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="Write a reply…" />
+          <button type="submit" className="btn btn-primary btn-sm" disabled={isSubmitting}>Send</button>
         </form>
       )}
 
       {comment.replies?.length > 0 && (
         <div className="reply-list">
           {comment.replies.map((reply) => (
-            <CommentItem
-              key={reply.id}
-              comment={reply}
-              replyingTo={replyingTo}
-              setReplyingTo={setReplyingTo}
-              submitReply={submitReply}
-              isSubmitting={isSubmitting}
-            />
+            <CommentItem key={reply.id} comment={reply} replyingTo={replyingTo} setReplyingTo={setReplyingTo} submitReply={submitReply} isSubmitting={isSubmitting} />
           ))}
         </div>
       )}
@@ -152,14 +117,30 @@ export default function PostDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [newCommentId, setNewCommentId] = useState(null);
 
-  // New interactive features state
+  // Reading experience state
   const [scrollProgress, setScrollProgress] = useState(0);
   const [copied, setCopied] = useState(false);
   const [readTime, setReadTime] = useState(1);
+  
+  // Customizer states (saved in localStorage for the user)
+  const [theme, setTheme] = useState(localStorage.getItem("reader-theme") || "dark");
+  const [fontSize, setFontSize] = useState(localStorage.getItem("reader-fontSize") || "19px");
+  const [fontFamily, setFontFamily] = useState(localStorage.getItem("reader-fontFamily") || "var(--font-serif)");
 
   const newCommentRef = useRef(null);
 
-  // Fetch post and comments
+  // Apply theme to HTML tag
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("reader-theme", theme);
+  }, [theme]);
+
+  // Save font preferences
+  useEffect(() => {
+    localStorage.setItem("reader-fontSize", fontSize);
+    localStorage.setItem("reader-fontFamily", fontFamily);
+  }, [fontSize, fontFamily]);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -168,8 +149,6 @@ export default function PostDetail() {
         if (cancelled) return;
         setPost(postRes.data);
         setComments(commentsRes.data || []);
-        
-        // Calculate reading time (avg 200 words per minute)
         if (postRes.data?.content) {
           const words = postRes.data.content.trim().split(/\s+/).length;
           setReadTime(Math.max(1, Math.ceil(words / 200)));
@@ -180,7 +159,6 @@ export default function PostDetail() {
     return () => { cancelled = true; };
   }, [id, token]);
 
-  // Reading progress bar logic
   useEffect(() => {
     const handleScroll = () => {
       const totalHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
@@ -219,17 +197,9 @@ export default function PostDetail() {
 
     const tempId = `temp-${Date.now()}`;
     const optimistic = {
-      id: tempId,
-      content: text,
-      createdAt: new Date().toISOString(),
-      author: {
-        id: account.id,
-        username: account.username,
-        displayName: account.displayName,
-        avatarUrl: account.avatarUrl,
-      },
-      replies: [],
-      _optimistic: true,
+      id: tempId, content: text, createdAt: new Date().toISOString(),
+      author: { id: account.id, username: account.username, displayName: account.displayName, avatarUrl: account.avatarUrl },
+      replies: [], _optimistic: true,
     };
 
     setComments((prev) => [...prev, optimistic]);
@@ -272,7 +242,6 @@ export default function PostDetail() {
 
   return (
     <>
-      {/* 👇 Reading Progress Bar */}
       <div className="reading-progress-container">
         <div className="reading-progress-bar" style={{ width: `${scrollProgress}%` }}></div>
       </div>
@@ -290,17 +259,10 @@ export default function PostDetail() {
           <div className="post-body">
             <h1 className="post-hero-title">{post.title}</h1>
             
-            {/* 👇 Enhanced Post Meta (Avatar + Date + Read Time) */}
             <div className="post-header-meta">
-              <img
-                src={avatarUrl(post.author)}
-                alt={post.author?.username || "author"}
-                className="post-header-avatar"
-              />
+              <img src={avatarUrl(post.author)} alt={post.author?.username || "author"} className="post-header-avatar" />
               <div className="post-meta-text">
-                <span className="author">
-                  {post.author?.displayName || post.author?.username || "Anonymous"}
-                </span>
+                <span className="author">{post.author?.displayName || post.author?.username || "Anonymous"}</span>
                 <div className="post-meta-sub">
                   <span>{formatDate(post.createdAt)}</span>
                   <span className="post-meta-sep">•</span>
@@ -309,65 +271,73 @@ export default function PostDetail() {
               </div>
             </div>
 
-            {/* 👇 Interactive Share/Utility Bar */}
-            <div className="post-utility-bar">
-              <button className="utility-btn" onClick={copyLink}>
-                {copied ? "✅ Link Copied!" : "🔗 Copy Link"}
-              </button>
-              <a 
-                className="utility-btn" 
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${window.location.href}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                🐦 Share
-              </a>
+            {/* 👇 NEW: Reader Customization Toolbar */}
+            <div className="reader-settings-bar">
+              <div className="settings-group">
+                <span className="settings-label">Theme</span>
+                <button className={`icon-btn ${theme === 'dark' ? 'active' : ''}`} onClick={() => setTheme('dark')} title="Dark Mode">🌙</button>
+                <button className={`icon-btn ${theme === 'light' ? 'active' : ''}`} onClick={() => setTheme('light')} title="Light Mode">☀️</button>
+              </div>
+
+              <div className="settings-group">
+                <span className="settings-label">Size</span>
+                <button className={`icon-btn ${fontSize === '17px' ? 'active' : ''}`} onClick={() => setFontSize('17px')} title="Small Text">A-</button>
+                <button className={`icon-btn ${fontSize === '19px' ? 'active' : ''}`} onClick={() => setFontSize('19px')} title="Normal Text">A</button>
+                <button className={`icon-btn ${fontSize === '22px' ? 'active' : ''}`} onClick={() => setFontSize('22px')} title="Large Text">A+</button>
+              </div>
+
+              <div className="settings-group">
+                <span className="settings-label">Font</span>
+                <button className={`icon-btn ${fontFamily === 'var(--font-serif)' ? 'active' : ''}`} onClick={() => setFontFamily('var(--font-serif)')} title="Serif Font" style={{ fontFamily: 'var(--font-serif)' }}>Serif</button>
+                <button className={`icon-btn ${fontFamily === 'var(--font-sans)' ? 'active' : ''}`} onClick={() => setFontFamily('var(--font-sans)')} title="Sans-Serif Font" style={{ fontFamily: 'var(--font-sans)' }}>Sans</button>
+              </div>
             </div>
 
-            <div className="prose">{post.content}</div>
+            {/* 👇 Apply the custom styles to the prose */}
+            <div 
+              className="prose" 
+              style={{ 
+                "--user-font-size": fontSize, 
+                "--user-font-family": fontFamily 
+              }}
+            >
+              {post.content}
+            </div>
           </div>
         </article>
 
-        {/* ---------- REACTION BAR ---------- */}
+        {/* Share Bar */}
+        <div className="post-utility-bar" style={{ marginTop: 12 }}>
+          <button className="utility-btn" onClick={copyLink}>
+            {copied ? "✅ Link Copied!" : "🔗 Copy Link"}
+          </button>
+          <a className="utility-btn" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(post.title)}&url=${window.location.href}`} target="_blank" rel="noopener noreferrer">
+            🐦 Share
+          </a>
+        </div>
+
+        {/* Reaction Bar */}
         <div className="post-reactions-bar">
-          <ReactButton
-            post={post}
-            account={account}
-            token={token}
-            onNeedAuth={needAuth}
-          />
+          <ReactButton post={post} account={account} token={token} onNeedAuth={needAuth} />
           <span className="post-reactions-hint">
             {post.likedByMe ? "You loved this" : "Love this post"}
           </span>
         </div>
 
+        {/* Comments... (Rest of the code remains the same) */}
         {account ? (
           <div className="card wide comment-form-card">
             <h4>Leave a comment</h4>
             <form onSubmit={handleAddComment} className="stack">
-              <textarea
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                placeholder="Share your thoughts…"
-                rows={4}
-                required
-              />
-              <button
-                type="submit"
-                className="btn btn-primary"
-                disabled={submitting}
-                style={{ alignSelf: "flex-start" }}
-              >
+              <textarea value={newComment} onChange={(e) => setNewComment(e.target.value)} placeholder="Share your thoughts…" rows={4} required />
+              <button type="submit" className="btn btn-primary" disabled={submitting} style={{ alignSelf: "flex-start" }}>
                 {submitting ? "Posting…" : "Post Comment"}
               </button>
             </form>
           </div>
         ) : (
           <div className="signin-prompt">
-            <p>
-              <Link to="/signin" state={{ from: `/post/${id}` }}>Sign in</Link> to join the discussion — or{" "}
-              <Link to="/signup" state={{ from: `/post/${id}` }}>create an account</Link>.
-            </p>
+            <p><Link to="/signin" state={{ from: `/post/${id}` }}>Sign in</Link> to join the discussion — or{" "}<Link to="/signup" state={{ from: `/post/${id}` }}>create an account</Link>.</p>
           </div>
         )}
 
@@ -382,16 +352,7 @@ export default function PostDetail() {
           ) : (
             <div className="stack" style={{ gap: 18 }}>
               {comments.map((comment) => (
-                <CommentItem
-                  key={comment.id}
-                  comment={comment}
-                  replyingTo={replyingTo}
-                  setReplyingTo={setReplyingTo}
-                  submitReply={submitReply}
-                  isSubmitting={submitting}
-                  isNew={comment.id === newCommentId}
-                  registerRef={newCommentRef}
-                />
+                <CommentItem key={comment.id} comment={comment} replyingTo={replyingTo} setReplyingTo={setReplyingTo} submitReply={submitReply} isSubmitting={submitting} isNew={comment.id === newCommentId} registerRef={newCommentRef} />
               ))}
             </div>
           )}
