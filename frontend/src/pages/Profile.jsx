@@ -1,16 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { BASE_URL } from "../api/auth.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import Header from "../components/Header.jsx";
+import { avatarUrl } from "../utils/format.js";
 
 const SOCIAL_FIELDS = [
-  { key: "websiteUrl",  label: "Website",     icon: "🌐", placeholder: "https://yourwebsite.com" },
-  { key: "twitterUrl",  label: "Twitter / X", icon: "🐦", placeholder: "https://twitter.com/username" },
-  { key: "githubUrl",   label: "GitHub",      icon: "💻", placeholder: "https://github.com/username" },
-  { key: "linkedinUrl", label: "LinkedIn",    icon: "💼", placeholder: "https://linkedin.com/in/username" },
+  { key: "websiteUrl", label: "Website", icon: "🌐", placeholder: "https://yourwebsite.com" },
+  { key: "twitterUrl", label: "Twitter / X", icon: "🐦", placeholder: "https://twitter.com/username" },
+  { key: "githubUrl", label: "GitHub", icon: "💻", placeholder: "https://github.com/username" },
+  { key: "linkedinUrl", label: "LinkedIn", icon: "💼", placeholder: "https://linkedin.com/in/username" },
 ];
 
-const BIO_MAX  = 280;
-const URL_RE   = /^https?:\/\/[^\s]+\.[^\s]+$/i;
+const BIO_MAX = 280;
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const URL_RE = /^https?:\/\/[^\s]+\.[^\s]+$/i;
 const isUrlLike = (v) => v === "" || URL_RE.test(v.trim());
 
 export default function Profile() {
@@ -19,66 +23,63 @@ export default function Profile() {
 
   const [form, setForm] = useState({
     displayName: account?.displayName || "",
-    bio:         account?.bio         || "",
-    websiteUrl:  account?.websiteUrl  || "",
-    twitterUrl:  account?.twitterUrl  || "",
-    githubUrl:   account?.githubUrl   || "",
+    bio: account?.bio || "",
+    websiteUrl: account?.websiteUrl || "",
+    twitterUrl: account?.twitterUrl || "",
+    githubUrl: account?.githubUrl || "",
     linkedinUrl: account?.linkedinUrl || "",
   });
 
-  const [avatar,  setAvatar]  = useState(null);
-  const [preview, setPreview] = useState(null);
+  const [avatar, setAvatar] = useState(null); // { file, url } | null
   const [loading, setLoading] = useState(false);
-  const [error,   setError]   = useState("");
+  const [error, setError] = useState("");
   const [touched, setTouched] = useState({});
-
   const fileInputRef = useRef(null);
-  const submitRef    = useRef(null);
 
   /* ---------------- avatar preview ---------------- */
+  // The blob URL is created in the event handler; this effect only frees the old one.
   useEffect(() => {
-    if (!avatar) { setPreview(null); return; }
-    const url = URL.createObjectURL(avatar);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
+    const url = avatar?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [avatar]);
 
-  const previewAvatar =
-    preview ||
-    account?.avatarUrl ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(account?.username || "U")}&background=af6a51&color=fff`;
+  const previewAvatar = avatar?.url || avatarUrl(account);
 
   /* ---------------- dirty detection ---------------- */
-  const dirty = useMemo(() => (
-    avatar !== null ||
-    form.displayName !== (account?.displayName || "") ||
-    form.bio         !== (account?.bio         || "") ||
-    form.websiteUrl  !== (account?.websiteUrl  || "") ||
-    form.twitterUrl  !== (account?.twitterUrl  || "") ||
-    form.githubUrl   !== (account?.githubUrl   || "") ||
-    form.linkedinUrl !== (account?.linkedinUrl || "")
-  ), [form, avatar, account]);
+  const dirty = useMemo(
+    () =>
+      avatar !== null ||
+      form.displayName !== (account?.displayName || "") ||
+      form.bio !== (account?.bio || "") ||
+      form.websiteUrl !== (account?.websiteUrl || "") ||
+      form.twitterUrl !== (account?.twitterUrl || "") ||
+      form.githubUrl !== (account?.githubUrl || "") ||
+      form.linkedinUrl !== (account?.linkedinUrl || ""),
+    [form, avatar, account]
+  );
 
   /* ---------------- url validation ---------------- */
   const urlErrors = useMemo(() => {
-    const e = {};
+    const errors = {};
     for (const f of SOCIAL_FIELDS) {
-      if (!isUrlLike(form[f.key])) e[f.key] = "Must start with http:// or https://";
+      if (!isUrlLike(form[f.key])) errors[f.key] = "Must start with http:// or https://";
     }
-    return e;
+    return errors;
   }, [form]);
   const hasErrors = Object.keys(urlErrors).length > 0;
 
   /* ---------------- handlers ---------------- */
-  const set   = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-  const blur  = (key) => ()  => setTouched((t) => ({ ...t, [key]: true }));
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const blur = (key) => () => setTouched((t) => ({ ...t, [key]: true }));
 
   const onAvatarPick = (file) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Please pick an image file."); return; }
-    if (file.size > 5 * 1024 * 1024)     { setError("Avatar must be under 5 MB."); return; }
+    if (!file.type.startsWith("image/")) return setError("Please pick an image file.");
+    if (file.size > MAX_AVATAR_BYTES) return setError("Avatar must be under 5 MB.");
     setError("");
-    setAvatar(file);
+    setAvatar({ file, url: URL.createObjectURL(file) });
   };
 
   const clearAvatar = () => {
@@ -86,91 +87,77 @@ export default function Profile() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const submit = async (e) => {
-    if (e) e.preventDefault();
-    if (loading || hasErrors) return;
+  const submit = useCallback(
+    async (e) => {
+      e?.preventDefault();
+      if (loading || hasErrors) return;
 
-    setError("");
-    setLoading(true);
-    try {
-      const fd = new FormData();
-      fd.append("displayName", form.displayName);
-      fd.append("bio",         form.bio);
-      fd.append("websiteUrl",  form.websiteUrl);
-      fd.append("twitterUrl",  form.twitterUrl);
-      fd.append("githubUrl",   form.githubUrl);
-      fd.append("linkedinUrl", form.linkedinUrl);
-      if (avatar) fd.append("avatar", avatar);
+      setError("");
+      setLoading(true);
+      try {
+        const fd = new FormData();
+        Object.entries(form).forEach(([key, value]) => fd.append(key, value));
+        if (avatar) fd.append("avatar", avatar.file);
 
-      const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
-      const res  = await fetch(`${BASE_URL}/profile`, {
-        method: "PUT",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.message || "Failed to update profile");
+        const res = await fetch(`${BASE_URL}/profile`, {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.message || "Failed to update profile");
 
-      await refreshAccount();
-      nav("/dashboard");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // keep ref pointing at the latest submit
-  submitRef.current = submit;
+        await refreshAccount();
+        setAvatar(null); // so "dirty" is false after saving
+        nav("/dashboard");
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [loading, hasErrors, form, avatar, token, refreshAccount, nav]
+  );
 
   /* ---------------- ⌘/Ctrl + S ---------------- */
   useEffect(() => {
     const handler = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        setTouched((t) => ({
-          ...t,
-          ...Object.fromEntries(SOCIAL_FIELDS.map((f) => [f.key, true])),
-        }));
-        if (hasErrors) return;
-        submitRef.current?.(e);
+        setTouched((t) => ({ ...t, ...Object.fromEntries(SOCIAL_FIELDS.map((f) => [f.key, true])) }));
+        if (!hasErrors) submit();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [hasErrors]);
+  }, [hasErrors, submit]);
 
   /* ---------------- unsaved-changes guard ---------------- */
   useEffect(() => {
-    if (!dirty) return;
-    const handler = (e) => { e.preventDefault(); e.returnValue = ""; };
+    if (!dirty) return undefined;
+    const handler = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [dirty]);
 
+  const previewSocials = SOCIAL_FIELDS.filter((f) => form[f.key].trim() && isUrlLike(form[f.key]));
+
   /* ---------------- render ---------------- */
   return (
     <>
-      <header className="topbar">
-        <Link to="/" className="brand">anyBlog</Link>
-        <div className="topbar-right">
-          <span className="muted">@{account?.username}</span>
-          <button
-            className="btn btn-ghost btn-sm"
-            type="button"
-            onClick={() => nav("/dashboard")}
-            disabled={loading}
-          >
-            Cancel
-          </button>
-        </div>
-      </header>
+      <Header showWrite={false}>
+        <button className="btn btn-ghost btn-sm" type="button" onClick={() => nav("/dashboard")} disabled={loading}>
+          Cancel
+        </button>
+      </Header>
 
       <main className="profile-container">
         <form onSubmit={submit} className="profile-card">
           {error && <div className="alert alert-error">{error}</div>}
 
-          {/* ---------- section header ---------- */}
           <div className="profile-section">
             <h2>Edit your profile</h2>
             <p className="muted">Update how you appear across anyBlog.</p>
@@ -178,11 +165,7 @@ export default function Profile() {
 
           {/* ---------- avatar ---------- */}
           <div className="profile-avatar-row">
-            <label
-              className="profile-avatar-btn"
-              htmlFor="avatar-upload"
-              title="Change profile picture"
-            >
+            <label className="profile-avatar-btn" htmlFor="avatar-upload" title="Change profile picture">
               <img src={previewAvatar} alt="Avatar preview" className="profile-avatar-img" />
               <span className="profile-avatar-overlay">Change</span>
             </label>
@@ -209,13 +192,7 @@ export default function Profile() {
           {/* ---------- display name ---------- */}
           <div className="profile-field">
             <label htmlFor="displayName">Display name</label>
-            <input
-              id="displayName"
-              value={form.displayName}
-              onChange={set("displayName")}
-              placeholder="Your name"
-              maxLength={64}
-            />
+            <input id="displayName" value={form.displayName} onChange={set("displayName")} placeholder="Your name" maxLength={64} />
           </div>
 
           {/* ---------- bio ---------- */}
@@ -257,9 +234,7 @@ export default function Profile() {
                     placeholder={f.placeholder}
                     inputMode="url"
                   />
-                  {showErr && (
-                    <span className="profile-field-error">{urlErrors[f.key]}</span>
-                  )}
+                  {showErr && <span className="profile-field-error">{urlErrors[f.key]}</span>}
                 </div>
               );
             })}
@@ -267,19 +242,10 @@ export default function Profile() {
 
           {/* ---------- actions ---------- */}
           <div className="profile-actions">
-            <button
-              type="submit"
-              className="btn btn-primary profile-save"
-              disabled={loading || hasErrors || !dirty}
-            >
+            <button type="submit" className="btn btn-primary profile-save" disabled={loading || hasErrors || !dirty}>
               {loading ? "Saving…" : "Save changes"}
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => nav("/dashboard")}
-              disabled={loading}
-            >
+            <button type="button" className="btn btn-ghost" onClick={() => nav("/dashboard")} disabled={loading}>
               Cancel
             </button>
             {dirty && <span className="profile-dirty-hint">Unsaved changes</span>}
@@ -290,23 +256,19 @@ export default function Profile() {
         <aside className="profile-preview">
           <div className="profile-preview-label">Live preview</div>
           <div className="profile-preview-card">
-            <img src={previewAvatar} alt="Avatar" className="profile-preview-avatar" />
-            <div className="profile-preview-name">
-              {form.displayName || account?.username}
-            </div>
+            <img src={previewAvatar} alt="" className="profile-preview-avatar" />
+            <div className="profile-preview-name">{form.displayName || account?.username}</div>
             <div className="profile-preview-handle">@{account?.username}</div>
 
-            {form.bio && <p className="profile-preview-bio">"{form.bio}"</p>}
+            {form.bio && <p className="profile-preview-bio">“{form.bio}”</p>}
 
-            {SOCIAL_FIELDS.some((f) => form[f.key].trim() && isUrlLike(form[f.key])) && (
+            {previewSocials.length > 0 && (
               <div className="profile-preview-socials">
-                {SOCIAL_FIELDS
-                  .filter((f) => form[f.key].trim() && isUrlLike(form[f.key]))
-                  .map((f) => (
-                    <span key={f.key} className="profile-preview-social" title={f.label}>
-                      {f.icon}
-                    </span>
-                  ))}
+                {previewSocials.map((f) => (
+                  <span key={f.key} className="profile-preview-social" title={f.label}>
+                    {f.icon}
+                  </span>
+                ))}
               </div>
             )}
           </div>

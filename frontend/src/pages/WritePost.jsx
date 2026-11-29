@@ -1,131 +1,113 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { postApi } from "../api/posts.js";
+import { uploadImage } from "../api/upload.js";
 import { useAuth } from "../context/AuthContext.jsx";
+import Header from "../components/Header.jsx";
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export default function WritePost() {
   const nav = useNavigate();
   const { token, refreshAccount } = useAuth();
 
-  const [title, setTitle]           = useState("");
-  const [content, setContent]       = useState("");
-  const [status, setStatus]         = useState("published");
-  const [image, setImage]           = useState(null);
-  const [imagePreview, setPreview]  = useState(null);
-  const [tab, setTab]               = useState("write");    // "write" | "preview"
-  const [loading, setLoading]       = useState(false);
-  const [error, setError]           = useState("");
-  const fileInputRef                = useRef(null);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [status, setStatus] = useState("published");
+  const [cover, setCover] = useState(null); // { file, url } | null
+  const [tab, setTab] = useState("write"); // "write" | "preview"
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const fileInputRef = useRef(null);
 
   /* ---------------- derived ---------------- */
-  const wordCount   = useMemo(
-    () => content.trim().split(/\s+/).filter(Boolean).length,
-    [content]
-  );
+  const wordCount = useMemo(() => content.trim().split(/\s+/).filter(Boolean).length, [content]);
   const readingTime = Math.max(1, Math.ceil(wordCount / 200));
-  const canSubmit   = Boolean(title.trim() && content.trim()) && !loading;
+  const canSubmit = Boolean(title.trim() && content.trim()) && !loading;
 
-  /* ---------------- cover image preview ---------------- */
+  /* ---------------- cover image ---------------- */
+  // The blob URL is created in the event handler; this effect only frees the old one.
   useEffect(() => {
-    if (!image) { setPreview(null); return; }
-    const url = URL.createObjectURL(image);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [image]);
+    const url = cover?.url;
+    return () => {
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [cover]);
 
   const onImagePick = (file) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Please choose an image file."); return; }
-    if (file.size > 5 * 1024 * 1024)     { setError("Image must be under 5 MB.");    return; }
+    if (!file.type.startsWith("image/")) return setError("Please choose an image file.");
+    if (file.size > MAX_IMAGE_BYTES) return setError("Image must be under 5 MB.");
     setError("");
-    setImage(file);
+    setCover({ file, url: URL.createObjectURL(file) });
   };
 
   const removeImage = () => {
-    setImage(null);
+    setCover(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   /* ---------------- submit ---------------- */
-  const submit = async (e) => {
-    if (e) e.preventDefault();
-    if (!canSubmit) return;
-    setError("");
-    setLoading(true);
-    try {
-      let imageUrl = null;
-      if (image) {
-        const fd = new FormData();
-        fd.append("image", image);
-        const upRes  = await fetch(`${import.meta.env.VITE_API_URL}/upload`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: fd,
-        });
-        const upData = await upRes.json();
-        if (!upRes.ok) throw new Error(upData.message || "Image upload failed");
-        imageUrl = upData.data.url;
+  const submit = useCallback(
+    async (e) => {
+      e?.preventDefault();
+      if (!canSubmit) return;
+
+      setError("");
+      setLoading(true);
+      try {
+        const imageUrl = cover ? await uploadImage(cover.file, token) : null;
+        await postApi.createPost({ title, content, status, imageUrl }, token);
+        await refreshAccount();
+        nav("/dashboard");
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
       }
-      await postApi.createPost({ title, content, status, imageUrl }, token);
-      await refreshAccount();
-      nav("/dashboard");
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [canSubmit, cover, title, content, status, token, refreshAccount, nav]
+  );
 
   /* ---------------- unsaved-changes guard ---------------- */
   useEffect(() => {
-    if (!title.trim() && !content.trim()) return;
-    const handler = (e) => { e.preventDefault(); e.returnValue = ""; };
+    if (!title.trim() && !content.trim()) return undefined;
+    const handler = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [title, content]);
 
-  /* ---------------- ⌘/Ctrl+Enter to submit ---------------- */
+  /* ---------------- ⌘/Ctrl + Enter to submit ---------------- */
   useEffect(() => {
     const handler = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(e);
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [canSubmit, title, content, status, image]);
+  }, [submit]);
 
   /* ---------------- render ---------------- */
   return (
     <>
-      <header className="topbar">
-        <Link to="/" className="brand">anyBlog</Link>
-        <div className="topbar-right">
-          <span className="editor-hint">⌘ / Ctrl + Enter to {status === "published" ? "publish" : "save"}</span>
-          <button
-            className="btn btn-ghost btn-sm"
-            onClick={() => nav("/dashboard")}
-            disabled={loading}
-            type="button"
-          >
-            Cancel
-          </button>
-        </div>
-      </header>
+      <Header showWrite={false}>
+        <span className="editor-hint">⌘ / Ctrl + Enter to {status === "published" ? "publish" : "save"}</span>
+        <button className="btn btn-ghost btn-sm" onClick={() => nav("/dashboard")} disabled={loading} type="button">
+          Cancel
+        </button>
+      </Header>
 
       <main className="container editor-container">
         <form onSubmit={submit} className="editor-card">
           {error && <div className="alert alert-error">{error}</div>}
 
           {/* ---------- cover image ---------- */}
-          {imagePreview ? (
+          {cover ? (
             <div className="editor-cover-preview">
-              <img src={imagePreview} alt="Cover preview" />
-              <button
-                type="button"
-                className="editor-cover-remove"
-                onClick={removeImage}
-              >
-                ✕ Remove
-              </button>
+              <img src={cover.url} alt="Cover preview" />
+              <button type="button" className="editor-cover-remove" onClick={removeImage}>✕ Remove</button>
             </div>
           ) : (
             <label className="editor-cover-drop" htmlFor="cover-upload">
@@ -134,7 +116,7 @@ export default function WritePost() {
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
-                onChange={(e) => onImagePick(e.target.files[0])}
+                onChange={(e) => onImagePick(e.target.files?.[0])}
                 hidden
               />
               <span className="editor-cover-icon">🖼️</span>
@@ -156,18 +138,10 @@ export default function WritePost() {
 
           {/* ---------- write / preview tabs ---------- */}
           <div className="editor-tabs">
-            <button
-              type="button"
-              className={`editor-tab ${tab === "write" ? "active" : ""}`}
-              onClick={() => setTab("write")}
-            >
+            <button type="button" className={`editor-tab ${tab === "write" ? "active" : ""}`} onClick={() => setTab("write")}>
               Write
             </button>
-            <button
-              type="button"
-              className={`editor-tab ${tab === "preview" ? "active" : ""}`}
-              onClick={() => setTab("preview")}
-            >
+            <button type="button" className={`editor-tab ${tab === "preview" ? "active" : ""}`} onClick={() => setTab("preview")}>
               Preview
             </button>
           </div>
@@ -207,7 +181,7 @@ export default function WritePost() {
                   className={`editor-status-btn ${status === "draft" ? "active" : ""}`}
                   onClick={() => setStatus("draft")}
                 >
-                  Save Draft
+                  Save draft
                 </button>
                 <button
                   type="button"
@@ -219,11 +193,7 @@ export default function WritePost() {
               </div>
 
               <button type="submit" className="btn btn-primary editor-submit" disabled={!canSubmit}>
-                {loading
-                  ? "Saving…"
-                  : status === "published"
-                    ? "Publish Post"
-                    : "Save Draft"}
+                {loading ? "Saving…" : status === "published" ? "Publish post" : "Save draft"}
               </button>
             </div>
           </div>
