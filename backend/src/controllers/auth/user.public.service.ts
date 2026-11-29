@@ -1,5 +1,3 @@
-
-
 import { eq, and, sql, desc } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
@@ -24,12 +22,13 @@ class UserPublicService {
                 createdAt   : accounts.createdAt,
             })
             .from(accounts)
-            .where(eq(accounts.username, handle))
+            // case-insensitive: /users/Jane and /users/jane both work
+            .where(eq(sql`lower(${accounts.username})`, handle.toLowerCase()))
             .limit(1);
 
         if (!account) throw new appError("User not found.", 404);
 
-        const isOwner = currentUserId === account.id;
+        const isOwner = Boolean(currentUserId) && currentUserId === account.id;
 
         const visibleWhere = isOwner
             ? eq(posts.authorId, account.id)

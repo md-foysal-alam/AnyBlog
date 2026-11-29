@@ -5,12 +5,11 @@ import morgan from "morgan";
 import compression from "compression";
 import "dotenv/config";
 
-// Import Routers
 import authRouter from "./src/routes/auth.routes.ts";
 import postRouter from "./src/routes/post.routes.ts";
 import uploadRouter from "./src/routes/upload.routes.ts";
 import profileRouter from "./src/routes/profile.routes.ts";
-import userRouter from "./src/routes/user.routes.ts";          
+import userRouter from "./src/routes/user.routes.ts";
 
 import { connectDb } from "./src/db/db.ts";
 import { errorHandler } from "./src/middlewares/errorHandler.ts";
@@ -29,11 +28,14 @@ app.use(express.urlencoded({ extended: true }));
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 
 // MOUNT ROUTES
+// PUBLIC router FIRST: authRouter may have a global auth guard that would
+// otherwise return 401 to guests before userRouter is reached.
+app.use("/anyblog/users", userRouter);
+
 app.use("/anyblog", authRouter);
 app.use("/anyblog/posts", postRouter);
 app.use("/anyblog/upload", uploadRouter);
 app.use("/anyblog/profile", profileRouter);
-app.use("/anyblog/users", userRouter);                        
 
 app.use((_req, res) =>
   res.status(404).json({ success: false, message: "Route not found" })

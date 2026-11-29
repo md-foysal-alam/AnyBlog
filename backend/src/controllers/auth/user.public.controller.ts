@@ -1,6 +1,3 @@
-// Copyright 2026 Foysal Alam Rohan
-// Licensed under the Apache License, Version 2.0
-
 import type { Request, Response } from "express";
 import asyncHandler from "../../utils/asyncHandler.ts";
 import UserPublicService from "./user.public.service.ts";
