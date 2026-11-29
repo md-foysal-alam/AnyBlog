@@ -526,8 +526,8 @@
     gap: 7px;
     font-size: 21px;
   }
-  .dash-container .dash-sub   { gap: 6px;  font-size: 11.5px; }
-  .dash-container .dash-bio   { font-size: 13px; }
+  .dash-container .dash-sub     { gap: 6px;  font-size: 11.5px; }
+  .dash-container .dash-bio     { font-size: 13px; }
   .dash-container .dash-socials { gap: 6px; }
   .dash-container .dash-social  { padding: 5px 8px; font-size: 11px; }
   .dash-container .dash-actions { gap: 8px; }

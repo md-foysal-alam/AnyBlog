@@ -376,7 +376,7 @@ function PostRow({ post, isOwner, onEdit, onDelete }) {
 }
 
 /* =====================================================================
- * SocialLink — renders a real lucide icon + label
+ * SocialLink — real lucide icon + label
  * ===================================================================== */
 function SocialLink({ href, label, Icon }) {
   return (
@@ -396,9 +396,14 @@ function SocialLink({ href, label, Icon }) {
  * Dashboard page
  * ===================================================================== */
 export default function Dashboard() {
-  const { username } = useParams();
+  const { username: paramUsername } = useParams();
   const { account, token, signOut } = useAuth();
   const nav = useNavigate();
+
+  // /dashboard       → signed-in user's handle  (protected route, account guaranteed)
+  // /dashboard/jane  → URL param                (public route)
+  // /u/jane          → URL param                (public alias)
+  const effectiveUsername = paramUsername || account?.username;
 
   const [profile, setProfile]         = useState(null);
   const [loading, setLoading]         = useState(true);
@@ -410,17 +415,22 @@ export default function Dashboard() {
   const [deleteError, setDeleteError] = useState("");
 
   const fetchProfile = useCallback(async () => {
+    if (!effectiveUsername) {
+      setLoading(false);
+      setError("No username provided.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
-      const res = await userApi.getProfile(username, token);
+      const res = await userApi.getProfile(effectiveUsername, token);
       setProfile(res?.data ?? res);
     } catch (err) {
       setError(err?.message || "Failed to load profile.");
     } finally {
       setLoading(false);
     }
-  }, [username, token]);
+  }, [effectiveUsername, token]);
 
   useEffect(() => { fetchProfile(); }, [fetchProfile]);
 
@@ -494,7 +504,16 @@ export default function Dashboard() {
             </button>
           </>
         ) : (
-          <Link to="/" className="btn btn-ghost btn-sm">Back to feed</Link>
+          <>
+            <Link to="/" className="btn btn-ghost btn-sm">Back to feed</Link>
+            <Link
+              to="/signin"
+              state={{ from: `/dashboard/${user.username}` }}
+              className="btn btn-primary btn-sm"
+            >
+              Sign in
+            </Link>
+          </>
         )}
       </Header>
 
