@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   House,
@@ -8,6 +8,32 @@ import {
   Bookmark,
   MessageCircleMore,
   TrendingUp,
+  Flame,
+  Clock,
+  Trophy,
+  ArrowBigUp,
+  ArrowBigDown,
+  LayoutGrid,
+  List,
+  RefreshCw,
+  EyeOff,
+  Eye,
+  Share2,
+  ArrowUp,
+  Users,
+  X,
+  Ellipsis,
+  Link2,
+  UserX,
+  Hash,
+  Rocket,
+  Star,
+  Award,
+  HelpCircle,
+  ChevronRight,
+  Dices,
+  CheckCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
 import FollowButton from "../../Components/FollowButton.jsx";
@@ -15,28 +41,112 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
 import "./Feed.css";
 
-const SAVED_POSTS_KEY = "anyblog:saved-posts";
+/* ============================================================
+   Constants
+   ============================================================ */
+
+const KEYS = {
+  saved: "anyblog:saved-posts",
+  hidden: "anyblog:hidden-posts",
+  muted: "anyblog:muted-authors",
+  tags: "anyblog:followed-tags",
+  read: "anyblog:read-posts",
+  prefs: "anyblog:feed-prefs",
+  streak: "anyblog:reading-streak",
+};
+
+const PAGE_SIZE = 10;
+const POLL_MS = 90_000;
+
+const SORT_TABS = [
+  { value: "hot", label: "Hot", Icon: Flame },
+  { value: "new", label: "New", Icon: Clock },
+  { value: "top", label: "Top", Icon: Trophy },
+  { value: "rising", label: "Rising", Icon: Rocket },
+  { value: "best", label: "Best", Icon: Star },
+];
+
+const RANGES = [
+  { value: "day", label: "Today", ms: 86_400_000 },
+  { value: "week", label: "Week", ms: 7 * 86_400_000 },
+  { value: "month", label: "Month", ms: 30 * 86_400_000 },
+  { value: "year", label: "Year", ms: 365 * 86_400_000 },
+  { value: "all", label: "All time", ms: Infinity },
+];
+
+const LANGUAGES = [
+  { value: "", label: "Any language" },
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "hi", label: "Hindi" },
+  { value: "bn", label: "Bengali" },
+  { value: "ja", label: "Japanese" },
+  { value: "other", label: "Other" },
+];
+
+const KNOWN_LANGUAGE_CODES = new Set(
+  LANGUAGES.map(({ value }) => value).filter(
+    (value) => value && value !== "other"
+  )
+);
+
+const MIN_READ_OPTIONS = [
+  { value: 0, label: "Any length" },
+  { value: 3, label: "3+ min" },
+  { value: 5, label: "5+ min" },
+  { value: 10, label: "10+ min" },
+];
+
+const NAV_ITEMS = [
+  { to: "/", label: "Home", Icon: House, active: true },
+  { to: "/tags", label: "Tags", Icon: Tags },
+  { to: "/trending", label: "Trending", Icon: TrendingUp },
+  { to: "/rising", label: "Rising", Icon: Rocket },
+  { to: "/top", label: "Top", Icon: Trophy },
+  { to: "/discuss", label: "Discuss", Icon: MessageCircleMore },
+  { to: "/about", label: "About", Icon: Info },
+];
+
+/* ============================================================
+   Helpers
+   ============================================================ */
 
 const readingTime = (content = "") => {
-  const words = String(content).trim().split(/\s+/).filter(Boolean).length;
+  const words = String(content ?? "").trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 200));
 };
 
-const excerpt = (content = "", max = 180) => {
-  const clean = String(content).replace(/\s+/g, " ").trim();
+const excerpt = (content = "", max = 220) => {
+  const clean = String(content ?? "").replace(/\s+/g, " ").trim();
   return clean.length <= max ? clean : `${clean.slice(0, max).trimEnd()}…`;
 };
 
+const getTimestamp = (value) => {
+  const timestamp = new Date(value || 0).getTime();
+  return Number.isFinite(timestamp) ? timestamp : 0;
+};
+
 const formatDate = (iso) => {
-  if (!iso) return "";
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : date.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
+  const ts = getTimestamp(iso);
+  if (!ts) return "";
+
+  const min = Math.floor((Date.now() - ts) / 60_000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min}m ago`;
+
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day}d ago`;
+
+  return new Date(ts).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 };
 
 const getAvatarUrl = (author) => {
@@ -54,37 +164,170 @@ const extractPosts = (response) => {
   return [];
 };
 
-const getSavedPostIds = () => {
+const getTags = (post) =>
+  (Array.isArray(post?.tags) ? post.tags : [])
+    .map((tag) => (typeof tag === "string" ? tag : tag?.name || tag?.slug))
+    .filter(Boolean);
+
+const authorName = (post) =>
+  post?.author?.displayName || post?.author?.username || "Anonymous";
+
+const authorKey = (post) =>
+  String(post?.author?.username || post?.author?.displayName || "");
+
+const readList = (key) => {
   if (typeof window === "undefined") return [];
+
   try {
-    const saved = JSON.parse(
-      window.localStorage.getItem(SAVED_POSTS_KEY) || "[]"
-    );
-    return Array.isArray(saved) ? saved.map(String) : [];
+    const value = JSON.parse(window.localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value.map(String) : [];
   } catch {
     return [];
   }
 };
 
-const getTimestamp = (value) => {
-  const timestamp = new Date(value || 0).getTime();
-  return Number.isFinite(timestamp) ? timestamp : 0;
+const writeJson = (key, value) => {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage can be unavailable in private or restricted browsing contexts.
+  }
+};
+
+const readPrefs = () => {
+  if (typeof window === "undefined") return {};
+
+  try {
+    return JSON.parse(window.localStorage.getItem(KEYS.prefs) || "{}") || {};
+  } catch {
+    return {};
+  }
 };
 
 const getEngagement = (post) =>
-  Number(post.voteCount ?? 0) * 2 +
-  Number(post.likeCount ?? 0) +
-  Number(post.commentCount ?? 0) * 1.5;
+  Number(post?.voteCount ?? 0) * 2 +
+  Number(post?.likeCount ?? 0) +
+  Number(post?.commentCount ?? 0) * 1.5;
 
 const getHotScore = (post, now) => {
-  const ageHours = Math.max(0, (now - getTimestamp(post.createdAt)) / 3_600_000);
+  const ageHours = Math.max(
+    0,
+    (now - getTimestamp(post?.createdAt)) / 3_600_000
+  );
   return getEngagement(post) / Math.pow(ageHours + 2, 0.7);
 };
+
+const getRisingScore = (post, now) => {
+  const ageHours = Math.max(
+    0,
+    (now - getTimestamp(post?.createdAt)) / 3_600_000
+  );
+  return getEngagement(post) / Math.pow(ageHours + 0.5, 1.2);
+};
+
+const getBestScore = (post, now = Date.now()) => {
+  const engagement = getEngagement(post);
+  const ageDays = Math.max(
+    1,
+    (now - getTimestamp(post?.createdAt)) / 86_400_000
+  );
+  return engagement / Math.log2(ageDays + 2);
+};
+
+const isTyping = (target) =>
+  typeof HTMLElement !== "undefined" &&
+  target instanceof HTMLElement &&
+  (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+    target.isContentEditable);
+
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const dateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const todayKey = () => dateKey(new Date());
+
+const readStreak = () => {
+  if (typeof window === "undefined") return {};
+
+  try {
+    return JSON.parse(window.localStorage.getItem(KEYS.streak) || "{}") || {};
+  } catch {
+    return {};
+  }
+};
+
+const bumpStreak = () => {
+  const current = readStreak();
+  const todayDate = new Date();
+  const today = dateKey(todayDate);
+
+  if (current.last === today) return current;
+
+  const yesterdayDate = new Date(todayDate);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+
+  const yesterday = dateKey(yesterdayDate);
+  const previousCount = Number(current.count) || 0;
+  const previousBest = Number(current.best) || 0;
+  const count = current.last === yesterday ? previousCount + 1 : 1;
+
+  const next = {
+    last: today,
+    count,
+    best: Math.max(previousBest, count),
+  };
+
+  writeJson(KEYS.streak, next);
+  return next;
+};
+
+const getAwardTier = (post) => {
+  const engagement = getEngagement(post);
+  if (engagement >= 250) return "gold";
+  if (engagement >= 100) return "silver";
+  if (engagement >= 40) return "bronze";
+  return "";
+};
+
+/* ============================================================
+   Small components
+   ============================================================ */
+
+function Highlight({ text, query }) {
+  if (!query) return text;
+
+  const parts = String(text).split(
+    new RegExp(`(${escapeRegExp(query)})`, "gi")
+  );
+
+  return parts.map((part, index) =>
+    part.toLowerCase() === query.toLowerCase() ? (
+      <mark key={index} className="hl">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+}
 
 function ReactButton({ post, account, token, onNeedAuth }) {
   const [liked, setLiked] = useState(Boolean(post.likedByMe));
   const [count, setCount] = useState(Number(post.likeCount ?? 0));
   const [busy, setBusy] = useState(false);
+
+  // Keep local optimistic state in sync when a refreshed feed returns new data.
+  useEffect(() => {
+    setLiked(Boolean(post.likedByMe));
+    setCount(Number(post.likeCount ?? 0));
+  }, [post.id, post.likedByMe, post.likeCount]);
 
   const click = async () => {
     if (!account) {
@@ -95,14 +338,16 @@ function ReactButton({ post, account, token, onNeedAuth }) {
 
     const wasLiked = liked;
     const previousCount = count;
+
     setLiked(!wasLiked);
     setCount(Math.max(0, previousCount + (wasLiked ? -1 : 1)));
     setBusy(true);
 
     try {
       const response = await postApi.reactToPost(post.id, token);
-      setLiked(Boolean(response.data.liked));
-      setCount(Number(response.data.likeCount ?? 0));
+      const result = response?.data ?? {};
+      setLiked(Boolean(result.liked));
+      setCount(Number(result.likeCount ?? previousCount));
     } catch {
       setLiked(wasLiked);
       setCount(previousCount);
@@ -128,47 +373,274 @@ function ReactButton({ post, account, token, onNeedAuth }) {
   );
 }
 
-function SaveButton({ postId }) {
-  const [saved, setSaved] = useState(() =>
-    getSavedPostIds().includes(String(postId))
-  );
-
-  const toggleSaved = () => {
-    const id = String(postId);
-    const current = getSavedPostIds();
-    const next = saved
-      ? current.filter((item) => item !== id)
-      : [...new Set([...current, id])];
-
-    try {
-      window.localStorage.setItem(SAVED_POSTS_KEY, JSON.stringify(next));
-    } catch {
-      // Keep the button usable for this session when browser storage is blocked.
-    }
-    setSaved((value) => !value);
-  };
+function VoteRail({ post }) {
+  const count = Number(post.voteCount ?? 0);
 
   return (
-    <button
-      className={`action-btn ${saved ? "liked" : ""}`}
-      type="button"
-      onClick={toggleSaved}
-      aria-pressed={saved}
-      aria-label={saved ? "Remove saved story" : "Save story"}
-      title="Saved on this browser"
-    >
-      {saved ? (
-        <>
-          <BookmarkCheck size={16} /> Saved
-        </>
-      ) : (
-        <>
-          <Bookmark size={16} /> Save
-        </>
-      )}
-    </button>
+    <div className="vote-rail" role="group" aria-label={`${count} votes`}>
+      <button
+        type="button"
+        className="vote-btn vote-up"
+        aria-label="Upvote"
+        title="Voting is not connected yet"
+        disabled
+      >
+        <ArrowBigUp />
+      </button>
+      <span className="vote-count" aria-hidden="true">
+        {count}
+      </span>
+      <button
+        type="button"
+        className="vote-btn vote-down"
+        aria-label="Downvote"
+        title="Voting is not connected yet"
+        disabled
+      >
+        <ArrowBigDown />
+      </button>
+    </div>
   );
 }
+
+function MoreMenu({ post, canMute, onCopy, onMute }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const onDown = (event) => {
+      if (ref.current && !ref.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const shareUrl = `${window.location.origin}/post/${post.id}`;
+  const tweet = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
+    post.title || "anyBlog story"
+  )}&url=${encodeURIComponent(shareUrl)}`;
+
+  return (
+    <div className="more-wrap" ref={ref}>
+      <button
+        type="button"
+        className="action-btn"
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="More options"
+        title="More options"
+      >
+        <Ellipsis />
+      </button>
+
+      {open && (
+        <div className="more-menu" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item"
+            onClick={() => {
+              onCopy();
+              setOpen(false);
+            }}
+          >
+            <Link2 /> Copy link
+          </button>
+
+          <a
+            role="menuitem"
+            className="menu-item"
+            href={tweet}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+          >
+            <Share2 /> Share on X
+          </a>
+
+          {canMute && (
+            <button
+              type="button"
+              role="menuitem"
+              className="menu-item danger"
+              onClick={() => {
+                onMute();
+                setOpen(false);
+              }}
+            >
+              <UserX /> Hide all from {authorName(post)}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SkeletonCard() {
+  return (
+    <div className="feed-card skeleton" aria-hidden="true">
+      <div className="feed-card-layout">
+        <div className="vote-rail vote-rail-skeleton" />
+        <div className="feed-card-main">
+          <div className="feed-card-body">
+            <div className="sk-line sk-short" />
+            <div className="sk-line sk-title" />
+            <div className="sk-line" />
+            <div className="sk-line sk-mid" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RailCard({ title, action, children }) {
+  return (
+    <div className="rail-card">
+      <div className="rail-card-head">
+        <h3>{title}</h3>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function SavedDrawer({ open, posts, onClose, onRemove, onClear }) {
+  if (!open) return null;
+
+  return (
+    <div className="drawer-backdrop" onClick={onClose}>
+      <aside
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Reading list"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="drawer-head">
+          <h3>Reading list</h3>
+          <div className="drawer-head-actions">
+            {posts.length > 0 && (
+              <button type="button" className="link-btn" onClick={onClear}>
+                Clear all
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <X />
+            </button>
+          </div>
+        </header>
+
+        {posts.length === 0 ? (
+          <p className="muted drawer-empty">
+            Nothing saved yet. Tap the bookmark icon on a story to read it later.
+          </p>
+        ) : (
+          <ul className="drawer-list">
+            {posts.map((post) => (
+              <li key={post.id} className="drawer-item">
+                <div>
+                  <Link to={`/post/${post.id}`} onClick={onClose}>
+                    {post.title || "Untitled story"}
+                  </Link>
+                  <span className="muted">
+                    {authorName(post)} · {readingTime(post.content)} min read
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  onClick={() => onRemove(post.id)}
+                  aria-label="Remove from reading list"
+                  title="Remove"
+                >
+                  <X />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function ShortcutsDialog({ open, onClose }) {
+  if (!open) return null;
+
+  const rows = [
+    ["/", "Focus search"],
+    ["j / k", "Next / previous story"],
+    ["o", "Open story"],
+    ["s", "Save to reading list"],
+    ["h", "Hide / unhide"],
+    ["r", "Refresh feed"],
+    ["n / t", "Sort: New / Top"],
+    ["?", "Toggle this dialog"],
+    ["Esc", "Close dialogs"],
+  ];
+
+  return (
+    <div className="drawer-backdrop" onClick={onClose}>
+      <aside
+        className="drawer drawer-narrow"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Keyboard shortcuts"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className="drawer-head">
+          <h3>Keyboard shortcuts</h3>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X />
+          </button>
+        </header>
+
+        <dl className="kbd-list">
+          {rows.map(([key, label]) => (
+            <div key={key} className="kbd-row">
+              <dt>
+                <kbd>{key}</kbd>
+              </dt>
+              <dd>{label}</dd>
+            </div>
+          ))}
+        </dl>
+      </aside>
+    </div>
+  );
+}
+
+/* ============================================================
+   Feed page
+   ============================================================ */
 
 export default function Feed() {
   const { account, token } = useAuth();
@@ -176,15 +648,60 @@ export default function Feed() {
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get("q") || "").trim();
 
+  const [prefs] = useState(readPrefs);
   const [posts, setPosts] = useState([]);
+  const [pending, setPending] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [sortBy, setSortBy] = useState("hot");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const [sortBy, setSortBy] = useState(prefs.sortBy || "hot");
+  const [range, setRange] = useState(prefs.range || "week");
+  const [view, setView] = useState(prefs.view || "card");
+  const [filter, setFilter] = useState("all");
+  const [activeTag, setActiveTag] = useState("");
+  const [language, setLanguage] = useState(prefs.language || "");
+  const [minRead, setMinRead] = useState(prefs.minRead || 0);
+  const [hideRead, setHideRead] = useState(Boolean(prefs.hideRead));
+  const [onlyCovers, setOnlyCovers] = useState(Boolean(prefs.onlyCovers));
+
+  const [savedIds, setSavedIds] = useState(() => readList(KEYS.saved));
+  const [hiddenIds, setHiddenIds] = useState(() => readList(KEYS.hidden));
+  const [mutedAuthors, setMutedAuthors] = useState(() => readList(KEYS.muted));
+  const [followedTags, setFollowedTags] = useState(() => readList(KEYS.tags));
+  const [readIds, setReadIds] = useState(() => readList(KEYS.read));
+
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [activeId, setActiveId] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [showTop, setShowTop] = useState(false);
+  const [showSavedDrawer, setShowSavedDrawer] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [streak, setStreak] = useState(() => readStreak());
+
+  const sentinelRef = useRef(null);
+  const toastTimer = useRef(null);
 
   useEffect(() => {
+    writeJson(KEYS.prefs, {
+      sortBy,
+      range,
+      view,
+      language,
+      minRead,
+      hideRead,
+      onlyCovers,
+    });
+  }, [sortBy, range, view, language, minRead, hideRead, onlyCovers]);
+
+  /* -------- data load -------- */
+  useEffect(() => {
     let cancelled = false;
+
     setLoading(true);
     setError("");
+    setPending(null);
 
     postApi
       .getFeed(token)
@@ -201,282 +718,1549 @@ export default function Feed() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, reloadKey]);
+
+  useEffect(() => {
+    if (loading || error) return undefined;
+
+    const timer = window.setInterval(async () => {
+      if (document.hidden) return;
+
+      try {
+        const fresh = extractPosts(await postApi.getFeed(token));
+        const known = new Set(posts.map((post) => String(post.id)));
+        const count = fresh.filter(
+          (post) => !known.has(String(post.id))
+        ).length;
+
+        if (count > 0) setPending({ posts: fresh, count });
+      } catch {
+        // Background refresh failures should not interrupt reading.
+      }
+    }, POLL_MS);
+
+    return () => window.clearInterval(timer);
+  }, [token, posts, loading, error]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [
+    searchQuery,
+    sortBy,
+    range,
+    filter,
+    activeTag,
+    language,
+    minRead,
+    hideRead,
+    onlyCovers,
+  ]);
+
+  /* -------- toast -------- */
+  const showToast = useCallback((message, undo) => {
+    window.clearTimeout(toastTimer.current);
+    setToast({ message, undo });
+    toastTimer.current = window.setTimeout(() => setToast(null), 5000);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
+  const needAuth = useCallback(
+    () => navigate("/signin", { state: { from: "/" } }),
+    [navigate]
+  );
+
+
+  const clearSearch = () => navigate("/");
+
+  /* -------- persisted lists -------- */
+  const updateList = useCallback((setter, key, change) => {
+    setter((current) => {
+      const next = change(current);
+      writeJson(key, next);
+      return next;
+    });
+  }, []);
+
+  const toggleSaved = useCallback(
+    (id) => {
+      const key = String(id);
+      updateList(setSavedIds, KEYS.saved, (list) =>
+        list.includes(key)
+          ? list.filter((item) => item !== key)
+          : [...list, key]
+      );
+    },
+    [updateList]
+  );
+
+  const unhidePost = useCallback(
+    (id) => {
+      const key = String(id);
+      updateList(setHiddenIds, KEYS.hidden, (list) =>
+        list.filter((item) => item !== key)
+      );
+    },
+    [updateList]
+  );
+
+  const hidePost = useCallback(
+    (id) => {
+      const key = String(id);
+      updateList(setHiddenIds, KEYS.hidden, (list) => [
+        ...new Set([...list, key]),
+      ]);
+      showToast("Story hidden", () => unhidePost(key));
+    },
+    [showToast, unhidePost, updateList]
+  );
+
+  const unmuteAuthor = useCallback(
+    (key) =>
+      updateList(setMutedAuthors, KEYS.muted, (list) =>
+        list.filter((item) => item !== key)
+      ),
+    [updateList]
+  );
+
+  const muteAuthor = useCallback(
+    (key, label) => {
+      updateList(setMutedAuthors, KEYS.muted, (list) => [
+        ...new Set([...list, key]),
+      ]);
+      showToast(`Hiding stories from ${label}`, () => unmuteAuthor(key));
+    },
+    [showToast, unmuteAuthor, updateList]
+  );
+
+  const unhideAll = () => {
+    updateList(setHiddenIds, KEYS.hidden, () => []);
+    updateList(setMutedAuthors, KEYS.muted, () => []);
+    setFilter("all");
+    showToast("Everything is visible again");
+  };
+
+  const toggleFollowTag = (tag) =>
+    updateList(setFollowedTags, KEYS.tags, (list) =>
+      list.includes(tag)
+        ? list.filter((item) => item !== tag)
+        : [...list, tag]
+    );
+
+  const markRead = useCallback(
+    (id) => {
+      const key = String(id);
+      setStreak(bumpStreak());
+
+      updateList(setReadIds, KEYS.read, (list) =>
+        list.includes(key) ? list : [...list.slice(-499), key]
+      );
+    },
+    [updateList]
+  );
+
+  const clearReadingList = () => {
+    updateList(setSavedIds, KEYS.saved, () => []);
+    showToast("Reading list cleared");
+  };
+
+  const copyLink = useCallback(
+    async (post) => {
+      try {
+        await navigator.clipboard.writeText(
+          `${window.location.origin}/post/${post.id}`
+        );
+        showToast("Link copied");
+      } catch {
+        showToast("Couldn't copy this link");
+      }
+    },
+    [showToast]
+  );
+
+  const sharePost = useCallback(
+    async (post) => {
+      const url = `${window.location.origin}/post/${post.id}`;
+
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: post.title || "anyBlog story",
+            url,
+          });
+          return;
+        }
+
+        await navigator.clipboard.writeText(url);
+        showToast("Link copied");
+      } catch {
+        showToast("Couldn't share this link");
+      }
+    },
+    [showToast]
+  );
+
+  /* -------- derived sets -------- */
+  const hiddenSet = useMemo(() => new Set(hiddenIds), [hiddenIds]);
+  const mutedSet = useMemo(() => new Set(mutedAuthors), [mutedAuthors]);
+  const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
+  const readSet = useMemo(() => new Set(readIds), [readIds]);
+  const followedTagSet = useMemo(() => new Set(followedTags), [followedTags]);
+
+  const isHiddenPost = useCallback(
+    (post) =>
+      hiddenSet.has(String(post.id)) ||
+      (authorKey(post) !== "" && mutedSet.has(authorKey(post))),
+    [hiddenSet, mutedSet]
+  );
+
+  const openPosts = useMemo(
+    () => posts.filter((post) => !isHiddenPost(post)),
+    [posts, isHiddenPost]
+  );
+
+  const hiddenCount = hiddenIds.length + mutedAuthors.length;
+
+  const followingCount = useMemo(
+    () =>
+      openPosts.filter(
+        (post) =>
+          post.author?.relationship?.isFollowing ?? post.author?.isFollowing
+      ).length,
+    [openPosts]
+  );
+
+  const popularTags = useMemo(() => {
+    const counts = new Map();
+
+    openPosts.forEach((post) =>
+      getTags(post).forEach((tag) =>
+        counts.set(tag, (counts.get(tag) || 0) + 1)
+      )
+    );
+
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 12);
+  }, [openPosts]);
+
+  const trendingPosts = useMemo(() => {
+    const now = Date.now();
+    return [...openPosts]
+      .sort((a, b) => getHotScore(b, now) - getHotScore(a, now))
+      .slice(0, 5);
+  }, [openPosts]);
+
+  const risingPosts = useMemo(() => {
+    const now = Date.now();
+    return [...openPosts]
+      .sort((a, b) => getRisingScore(b, now) - getRisingScore(a, now))
+      .slice(0, 5);
+  }, [openPosts]);
+
+  const bestPosts = useMemo(
+    () =>
+      [...openPosts]
+        .sort((a, b) => getBestScore(b) - getBestScore(a))
+        .slice(0, 5),
+    [openPosts]
+  );
+
+  const discussions = useMemo(
+    () =>
+      [...openPosts]
+        .filter((post) => Number(post.commentCount ?? 0) > 0)
+        .sort(
+          (a, b) =>
+            Number(b.commentCount ?? 0) - Number(a.commentCount ?? 0)
+        )
+        .slice(0, 4),
+    [openPosts]
+  );
+
+  const topWriters = useMemo(() => {
+    const byAuthor = new Map();
+
+    openPosts.forEach((post) => {
+      const key = authorKey(post);
+      if (!key) return;
+
+      const entry = byAuthor.get(key) || {
+        key,
+        author: post.author,
+        score: 0,
+        count: 0,
+      };
+
+      entry.score += getEngagement(post);
+      entry.count += 1;
+      byAuthor.set(key, entry);
+    });
+
+    return [...byAuthor.values()]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+  }, [openPosts]);
+
+  const readingListPosts = useMemo(
+    () =>
+      posts
+        .filter((post) => savedSet.has(String(post.id)))
+        .sort(
+          (a, b) => getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
+        ),
+    [posts, savedSet]
+  );
+
+  /* -------- personalisation -------- */
+  const rankPosts = useCallback(
+    (list, now) => {
+      const tagWeights = new Map(followedTags.map((tag) => [tag, 3]));
+
+      return [...list].sort((a, b) => {
+        const scoreOf = (post) => {
+          let score = getHotScore(post, now);
+
+          getTags(post).forEach((tag) => {
+            if (tagWeights.has(tag)) score += tagWeights.get(tag);
+          });
+
+          if (
+            post.author?.relationship?.isFollowing ?? post.author?.isFollowing
+          ) {
+            score += 4;
+          }
+
+          return score;
+        };
+
+        return scoreOf(b) - scoreOf(a);
+      });
+    },
+    [followedTags]
+  );
 
   const visiblePosts = useMemo(() => {
     const query = searchQuery.toLocaleLowerCase();
     const now = Date.now();
+    const rangeMs = RANGES.find((item) => item.value === range)?.ms ?? Infinity;
 
     const matching = posts.filter((post) => {
+      const id = String(post.id);
+      const hidden = isHiddenPost(post);
+
+      if (filter === "hidden" ? !hidden : hidden) return false;
+      if (filter === "read" && !readSet.has(id)) return false;
+      if (hideRead && filter !== "read" && readSet.has(id)) return false;
+      if (filter === "saved" && !savedSet.has(id)) return false;
+
+      if (
+        filter === "following" &&
+        !(post.author?.relationship?.isFollowing ?? post.author?.isFollowing)
+      ) {
+        return false;
+      }
+
+      if (
+        filter === "mytags" &&
+        !getTags(post).some((tag) => followedTagSet.has(tag))
+      ) {
+        return false;
+      }
+
+      if (activeTag && !getTags(post).includes(activeTag)) return false;
+
+      if (language) {
+        const postLanguage = String(post.language ?? "")
+          .trim()
+          .toLowerCase();
+
+        if (language === "other") {
+          if (!postLanguage || KNOWN_LANGUAGE_CODES.has(postLanguage)) {
+            return false;
+          }
+        } else if (postLanguage !== language) {
+          return false;
+        }
+      }
+
+      if (minRead && readingTime(post.content) < minRead) return false;
+      if (onlyCovers && !post.media?.[0]?.url) return false;
+
+      if (
+        (sortBy === "top" || sortBy === "best") &&
+        now - getTimestamp(post.createdAt) > rangeMs
+      ) {
+        return false;
+      }
+
       if (!query) return true;
+
       const searchable = [
         post.title,
         post.content,
         post.author?.username,
         post.author?.displayName,
+        ...getTags(post),
       ]
         .filter(Boolean)
         .join(" ")
         .toLocaleLowerCase();
+
       return searchable.includes(query);
     });
 
-    return [...matching].sort((a, b) => {
-      if (sortBy === "new") {
-        return getTimestamp(b.createdAt) - getTimestamp(a.createdAt);
-      }
-      if (sortBy === "top") {
-        return (
+    if (sortBy === "new") {
+      return [...matching].sort(
+        (a, b) => getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
+      );
+    }
+
+    if (sortBy === "top") {
+      return [...matching].sort(
+        (a, b) =>
           getEngagement(b) - getEngagement(a) ||
           getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
-        );
-      }
-      return (
-        getHotScore(b, now) - getHotScore(a, now) ||
-        getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
       );
-    });
-  }, [posts, searchQuery, sortBy]);
+    }
 
-  const needAuth = () => navigate("/signin", { state: { from: "/" } });
-  const clearSearch = () => navigate("/");
+    if (sortBy === "rising") {
+      return [...matching].sort(
+        (a, b) =>
+          getRisingScore(b, now) - getRisingScore(a, now) ||
+          getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
+      );
+    }
+
+    if (sortBy === "best") {
+      return [...matching].sort(
+        (a, b) =>
+          getBestScore(b, now) - getBestScore(a, now) ||
+          getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
+      );
+    }
+
+    return rankPosts(matching, now);
+  }, [
+    posts,
+    searchQuery,
+    sortBy,
+    range,
+    filter,
+    activeTag,
+    language,
+    minRead,
+    hideRead,
+    onlyCovers,
+    isHiddenPost,
+    savedSet,
+    followedTagSet,
+    readSet,
+    rankPosts,
+  ]);
+
+  const shownPosts = visiblePosts.slice(0, visibleCount);
+  const hasMore = visibleCount < visiblePosts.length;
+
+  const featuredId =
+    sortBy === "hot" &&
+    filter === "all" &&
+    !searchQuery &&
+    !activeTag &&
+    view === "card"
+      ? String(shownPosts.find((post) => post.media?.[0]?.url)?.id ?? "")
+      : "";
+
+  const markAllRead = () => {
+    updateList(setReadIds, KEYS.read, (list) => {
+      const merged = new Set(list);
+      shownPosts.forEach((post) => merged.add(String(post.id)));
+      return [...merged];
+    });
+    showToast("All visible stories marked as read");
+  };
+
+  const surpriseMe = () => {
+    const pool = openPosts;
+    if (!pool.length) return;
+
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    markRead(pick.id);
+    navigate(`/post/${pick.id}`);
+  };
+
+  /* -------- effects: infinite scroll, back-to-top, keyboard -------- */
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((count) => count + PAGE_SIZE);
+        }
+      },
+      { rootMargin: "400px" }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, shownPosts.length]);
+
+  useEffect(() => {
+    const onScroll = () => setShowTop(window.scrollY > 700);
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      // Escape always dismisses an open dialog.
+      if (event.key === "Escape") {
+        setShowSavedDrawer(false);
+        setShowShortcuts(false);
+        return;
+      }
+
+      // Avoid feed shortcuts while a modal is open.
+      if (showSavedDrawer || showShortcuts) return;
+
+      const typing = isTyping(event.target);
+
+
+      // Do not intercept punctuation or letters while editing text.
+      if (typing) return;
+
+      if (event.key === "?") {
+        setShowShortcuts((value) => !value);
+        return;
+      }
+
+      const ids = shownPosts.map((post) => String(post.id));
+      if (!ids.length) return;
+
+      const index = ids.indexOf(String(activeId));
+
+      if (event.key === "j" || event.key === "k") {
+        const nextIndex =
+          event.key === "j"
+            ? Math.min(ids.length - 1, index + 1)
+            : Math.max(0, index <= 0 ? 0 : index - 1);
+
+        const nextId = ids[nextIndex];
+        setActiveId(nextId);
+
+        document
+          .getElementById(`post-${nextId}`)
+          ?.scrollIntoView({ block: "center", behavior: "smooth" });
+      } else if (index >= 0 && event.key === "o") {
+        markRead(ids[index]);
+        navigate(`/post/${ids[index]}`);
+      } else if (index >= 0 && event.key === "s") {
+        toggleSaved(ids[index]);
+      } else if (index >= 0 && event.key === "h") {
+        if (filter === "hidden") unhidePost(ids[index]);
+        else hidePost(ids[index]);
+      } else if (event.key === "r") {
+        setReloadKey((value) => value + 1);
+      } else if (event.key === "n") {
+        setSortBy("new");
+      } else if (event.key === "t") {
+        setSortBy("top");
+      }
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    shownPosts,
+    activeId,
+    filter,
+    navigate,
+    toggleSaved,
+    hidePost,
+    unhidePost,
+    markRead,
+    showSavedDrawer,
+    showShortcuts,
+  ]);
+
+  /* -------- labels -------- */
+  const filters = [
+    { value: "all", label: "All" },
+    ...(account ? [{ value: "following", label: "Following" }] : []),
+    ...(followedTags.length ? [{ value: "mytags", label: "My tags" }] : []),
+    {
+      value: "saved",
+      label: `Reading list${savedIds.length ? ` (${savedIds.length})` : ""}`,
+    },
+    ...(readIds.length
+      ? [{ value: "read", label: `Marked read (${readIds.length})` }]
+      : []),
+    ...(hiddenCount
+      ? [{ value: "hidden", label: `Hidden (${hiddenCount})` }]
+      : []),
+  ];
+
+  const emptyMessage =
+    {
+      saved: "Your reading list is empty. Save stories to read them later.",
+      following: "No stories from people you follow yet.",
+      mytags: "No stories with the tags you follow yet.",
+      hidden: "Nothing is hidden.",
+      read: "No marked-read stories yet. Read a story and it'll appear here.",
+    }[filter] || "No stories match your filters. Try another keyword or tag.";
+
+  const resetAdvanced = () => {
+    setLanguage("");
+    setMinRead(0);
+    setHideRead(false);
+    setOnlyCovers(false);
+  };
+
+  /* ============================================================
+     Render
+     ============================================================ */
 
   return (
     <>
+      {/* Global search lives in the shared Header. */}
       <Header />
 
       <div className="feed-layout">
+        {/* LEFT */}
         <aside className="feed-sidebar">
           {!account && (
             <div className="side-cta">
               <h3>Welcome to anyBlog</h3>
-              <p className="muted">
-                Join a community of writers and readers.
-              </p>
-              <Link to="/signin" className="btn btn-primary block">
-                Sign In
+              <p className="muted">Join a community of writers and readers.</p>
+              <Link to="/signup" className="btn btn-primary block">
+                Create account
               </Link>
               <Link
-                to="/signup"
+                to="/signin"
                 className="btn btn-ghost block"
                 style={{ marginTop: 8 }}
               >
-                Create Account
+                Sign in
               </Link>
+            </div>
+          )}
+
+          {streak.count > 0 && (
+            <div className="streak-card">
+              <div className="streak-icon">
+                <Flame />
+              </div>
+              <div>
+                <div className="streak-count">
+                  {streak.count} day{streak.count === 1 ? "" : "s"} streak
+                </div>
+                <div className="muted">Best: {streak.best || streak.count} days</div>
+              </div>
             </div>
           )}
 
           <nav className="side-nav" aria-label="Main navigation">
-            <Link
-              to="/"
-              className="side-nav-item active"
-              aria-label="Home"
-              title="Home"
-            >
-              <House />
-            </Link>
-            <Link
-              to="/tags"
-              className="side-nav-item"
-              aria-label="Tags"
-              title="Tags"
-            >
-              <Tags />
-            </Link>
-            <Link
-              to="/trending"
-              className="side-nav-item"
-              aria-label="Trending"
-              title="Trending"
-            >
-              <TrendingUp />
-            </Link>
-            <Link
-              to="/about"
-              className="side-nav-item"
-              aria-label="About"
-              title="About"
-            >
-              <Info />
-            </Link>
+            {NAV_ITEMS.map(({ to, label, Icon, active }) => (
+              <Link
+                key={to}
+                to={to}
+                className={`side-nav-item ${active ? "active" : ""}`}
+                aria-label={label}
+                title={label}
+              >
+                <Icon />
+                <span>{label}</span>
+              </Link>
+            ))}
           </nav>
-        </aside>
 
-        <main className="feed-main">
-          <div className="page-head">
-            <div>
-              <h1>{searchQuery ? "Search stories" : "Latest Stories"}</h1>
-              <p className="muted" style={{ margin: "6px 0 0" }}>
-                Ideas, tutorials, and perspectives from the anyBlog community.
-              </p>
-            </div>
+          <div className="side-feeds">
+            <h3>Your feeds</h3>
+            <button
+              type="button"
+              className={`side-feed-btn ${filter === "saved" ? "active" : ""}`}
+              onClick={() => setFilter(filter === "saved" ? "all" : "saved")}
+            >
+              <Bookmark /> Reading list <em>{savedIds.length}</em>
+            </button>
 
-            <div className="feed-tabs" role="group" aria-label="Sort stories">
-              {[
-                { value: "hot", label: "Hot" },
-                { value: "new", label: "New" },
-                { value: "top", label: "Top" },
-              ].map((tab) => (
+            {account && (
+              <button
+                type="button"
+                className={`side-feed-btn ${filter === "following" ? "active" : ""}`}
+                onClick={() =>
+                  setFilter(filter === "following" ? "all" : "following")
+                }
+              >
+                <Users /> Following <em>{followingCount}</em>
+              </button>
+            )}
+
+            {followedTags.length > 0 && (
+              <button
+                type="button"
+                className={`side-feed-btn ${filter === "mytags" ? "active" : ""}`}
+                onClick={() => setFilter(filter === "mytags" ? "all" : "mytags")}
+              >
+                <Hash /> My tags <em>{followedTags.length}</em>
+              </button>
+            )}
+
+            {readIds.length > 0 && (
+              <button
+                type="button"
+                className={`side-feed-btn ${filter === "read" ? "active" : ""}`}
+                onClick={() => setFilter(filter === "read" ? "all" : "read")}
+              >
+                <CheckCheck /> Marked read <em>{readIds.length}</em>
+              </button>
+            )}
+
+            {hiddenCount > 0 && (
+              <button
+                type="button"
+                className={`side-feed-btn ${filter === "hidden" ? "active" : ""}`}
+                onClick={() => setFilter(filter === "hidden" ? "all" : "hidden")}
+              >
+                <EyeOff /> Hidden <em>{hiddenCount}</em>
+              </button>
+            )}
+          </div>
+
+          {followedTags.length > 0 && (
+            <div className="side-tags">
+              <h3>My tags</h3>
+              {followedTags.map((tag) => (
                 <button
-                  key={tab.value}
+                  key={tag}
                   type="button"
-                  className={`feed-tab ${sortBy === tab.value ? "active" : ""}`}
-                  onClick={() => setSortBy(tab.value)}
-                  aria-pressed={sortBy === tab.value}
+                  className={`side-tag ${activeTag === tag ? "active" : ""}`}
+                  onClick={() => setActiveTag(activeTag === tag ? "" : tag)}
                 >
-                  {tab.label}
+                  #{tag}
                 </button>
               ))}
             </div>
+          )}
+
+          {popularTags.length > 0 && (
+            <div className="side-tags">
+              <h3>Popular tags</h3>
+              {popularTags.slice(0, 10).map(([tag, count]) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`side-tag ${activeTag === tag ? "active" : ""}`}
+                  onClick={() => setActiveTag(activeTag === tag ? "" : tag)}
+                >
+                  #{tag}
+                  <em>{count}</em>
+                </button>
+              ))}
+            </div>
+          )}
+        </aside>
+
+        {/* CENTER */}
+        <main className="feed-main">
+          <div className="page-head">
+            <div className="page-head-row">
+              <div>
+                <h1>{searchQuery ? "Search stories" : "Latest stories"}</h1>
+              </div>
+            </div>
           </div>
 
-          {searchQuery && (
-            <div className="search-banner">
-              <span>
-                Results for <strong>“{searchQuery}”</strong>
-                <span className="muted">
-                  {" "}
-                  · {visiblePosts.length} found in the loaded feed
-                </span>
-              </span>
+          <div className="feed-toolbar">
+            <div className="feed-sort" role="group" aria-label="Sort stories">
+              {SORT_TABS.map(({ value, label, Icon }) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`feed-tab ${sortBy === value ? "active" : ""}`}
+                  onClick={() => setSortBy(value)}
+                  aria-pressed={sortBy === value}
+                >
+                  <Icon />
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="feed-tools">
               <button
                 type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={clearSearch}
+                className="icon-btn"
+                onClick={() => setReloadKey((value) => value + 1)}
+                aria-label="Refresh feed"
+                title="Refresh feed"
+                disabled={loading}
               >
-                Clear search
+                <RefreshCw className={loading ? "spin" : ""} />
+              </button>
+
+              <div className="view-toggle" role="group" aria-label="Layout">
+                <button
+                  type="button"
+                  className={`icon-btn ${view === "card" ? "active" : ""}`}
+                  onClick={() => setView("card")}
+                  aria-label="Card view"
+                  aria-pressed={view === "card"}
+                  title="Card view"
+                >
+                  <LayoutGrid />
+                </button>
+                <button
+                  type="button"
+                  className={`icon-btn ${view === "compact" ? "active" : ""}`}
+                  onClick={() => setView("compact")}
+                  aria-label="Compact view"
+                  aria-pressed={view === "compact"}
+                  title="Compact view"
+                >
+                  <List />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={surpriseMe}
+                aria-label="Surprise me"
+                title="Surprise me"
+              >
+                <Dices />
+              </button>
+
+              <button
+                type="button"
+                className={`icon-btn ${showAdvanced ? "active" : ""}`}
+                onClick={() => setShowAdvanced((value) => !value)}
+                aria-label="Advanced filters"
+                aria-pressed={showAdvanced}
+                title="Advanced filters"
+              >
+                <SlidersHorizontal />
+              </button>
+
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowShortcuts(true)}
+                aria-label="Keyboard shortcuts"
+                title="Keyboard shortcuts (?)"
+              >
+                <HelpCircle />
+              </button>
+            </div>
+          </div>
+
+          {showAdvanced && (
+            <div className="feed-advanced">
+              <label>
+                <span>Language</span>
+                <select
+                  value={language}
+                  onChange={(event) => setLanguage(event.target.value)}
+                >
+                  {LANGUAGES.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                <span>Min read</span>
+                <select
+                  value={minRead}
+                  onChange={(event) => setMinRead(Number(event.target.value))}
+                >
+                  {MIN_READ_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="toggle-row">
+                <input
+                  type="checkbox"
+                  checked={hideRead}
+                  onChange={(event) => setHideRead(event.target.checked)}
+                />
+                <span>Hide read stories</span>
+              </label>
+
+              <label className="toggle-row">
+                <input
+                  type="checkbox"
+                  checked={onlyCovers}
+                  onChange={(event) => setOnlyCovers(event.target.checked)}
+                />
+                <span>Only with covers</span>
+              </label>
+
+              <button type="button" className="link-btn" onClick={resetAdvanced}>
+                Reset filters
               </button>
             </div>
           )}
 
-          {loading && <p className="muted">Loading feed…</p>}
-          {!loading && error && <div className="alert alert-error">{error}</div>}
+          {pending && (
+            <button
+              type="button"
+              className="new-banner"
+              onClick={() => {
+                setPosts(pending.posts);
+                setPending(null);
+              }}
+            >
+              <RefreshCw />
+              {pending.count} new {pending.count === 1 ? "story" : "stories"} · Show
+            </button>
+          )}
+
+          <div className="feed-filters">
+            <div className="chip-row" role="group" aria-label="Filter stories">
+              {filters.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  className={`chip ${filter === item.value ? "active" : ""}`}
+                  onClick={() => setFilter(item.value)}
+                  aria-pressed={filter === item.value}
+                >
+                  {item.value === "following" && <Users />}
+                  {item.value === "hidden" && <EyeOff />}
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="feed-filter-actions">
+              {shownPosts.length > 0 && filter !== "read" && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={markAllRead}
+                >
+                  Mark shown as read
+                </button>
+              )}
+
+              {(sortBy === "top" || sortBy === "best") && (
+                <select
+                  className="range-select"
+                  value={range}
+                  onChange={(event) => setRange(event.target.value)}
+                  aria-label="Time range"
+                >
+                  {RANGES.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          {popularTags.length > 0 && filter !== "hidden" && (
+            <div className="chip-row tag-chips" role="group" aria-label="Filter by tag">
+              {popularTags.map(([tag]) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className={`chip ${activeTag === tag ? "active" : ""}`}
+                  onClick={() => setActiveTag(activeTag === tag ? "" : tag)}
+                  aria-pressed={activeTag === tag}
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(searchQuery || activeTag) && (
+            <div className="search-banner">
+              <span>
+                {searchQuery && (
+                  <>
+                    Results for <strong>“{searchQuery}”</strong>
+                  </>
+                )}
+                {searchQuery && activeTag && " in "}
+                {activeTag && <strong>#{activeTag}</strong>}
+                <span className="muted">
+                  {" "}· {visiblePosts.length} found in the loaded feed
+                </span>
+              </span>
+
+              <span className="banner-actions">
+                {activeTag && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => toggleFollowTag(activeTag)}
+                    aria-pressed={followedTagSet.has(activeTag)}
+                  >
+                    {followedTagSet.has(activeTag)
+                      ? "Following tag"
+                      : "Follow tag"}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setActiveTag("");
+                    if (searchQuery) clearSearch();
+                  }}
+                >
+                  <X size={14} /> Clear
+                </button>
+              </span>
+            </div>
+          )}
+
+          {filter === "hidden" && (
+            <div className="hidden-panel">
+              <div className="hidden-panel-head">
+                <p>
+                  <strong>Hidden stories.</strong>{" "}
+                  <span className="muted">
+                    Unhide a story below, or unmute a writer to see them again.
+                  </span>
+                </p>
+
+                {hiddenCount > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={unhideAll}
+                  >
+                    <Eye size={14} /> Unhide everything
+                  </button>
+                )}
+              </div>
+
+              {mutedAuthors.length > 0 && (
+                <div className="muted-authors" aria-label="Muted writers">
+                  {mutedAuthors.map((key) => (
+                    <span key={key} className="muted-author">
+                      {key}
+                      <button type="button" onClick={() => unmuteAuthor(key)}>
+                        Unmute
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {loading && posts.length === 0 && (
+            <div className="feed-list">
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
+          )}
+
+          {!loading && error && (
+            <div className="alert alert-error">
+              {error}{" "}
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => setReloadKey((value) => value + 1)}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
           {!loading && !error && posts.length === 0 && (
             <p className="muted">No posts yet. Be the first to write one!</p>
           )}
+
           {!loading && !error && posts.length > 0 && visiblePosts.length === 0 && (
-            <p className="muted">
-              No stories match “{searchQuery}”. Try another keyword.
-            </p>
+            <div className="empty-state">
+              <p className="muted">{emptyMessage}</p>
+              {filter !== "hidden" && hiddenCount > 0 && (
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => setFilter("hidden")}
+                >
+                  Review {hiddenCount} hidden
+                </button>
+              )}
+            </div>
           )}
 
-          <div className="feed-list">
-            {visiblePosts.map((post) => (
-              <article key={post.id} className="feed-card">
-                <div
-                  className="vote-col"
-                  aria-label={`${post.voteCount ?? 0} votes`}
+          <div className={`feed-list ${view === "compact" ? "compact" : ""}`}>
+            {shownPosts.map((post) => {
+              const id = String(post.id);
+              const key = authorKey(post);
+              const tags = getTags(post).slice(0, 4);
+              const isNew = Date.now() - getTimestamp(post.createdAt) < 86_400_000;
+              const isSaved = savedSet.has(id);
+              const isHidden = hiddenSet.has(id);
+              const isMuted = key !== "" && mutedSet.has(key);
+              const featured = featuredId === id;
+              const cover = post.media?.[0]?.url;
+              const commentCount = Number(post.commentCount ?? 0);
+              const award = getAwardTier(post);
+
+              return (
+                <article
+                  key={id}
+                  id={`post-${id}`}
+                  className={`feed-card ${activeId === id ? "kbd-active" : ""} ${
+                    readSet.has(id) ? "is-read" : ""
+                  } ${isHidden || isMuted ? "is-hidden" : ""} ${
+                    featured ? "featured" : ""
+                  }`}
+                  onClick={() => setActiveId(id)}
                 >
-                  <button
-                    type="button"
-                    className="vote-btn"
-                    aria-label="Upvote"
-                    title="Voting is not connected yet"
-                    disabled
-                  >
-                    ▲
-                  </button>
-                  <span className="vote-count">{post.voteCount ?? 0}</span>
-                  <button
-                    type="button"
-                    className="vote-btn"
-                    aria-label="Downvote"
-                    title="Voting is not connected yet"
-                    disabled
-                  >
-                    ▼
-                  </button>
-                </div>
-
-                <div className="feed-card-body">
-                  <div className="feed-card-meta">
-                    <img
-                      src={getAvatarUrl(post.author)}
-                      alt=""
-                      className="feed-avatar"
-                      loading="lazy"
-                    />
-                    <span className="feed-author">
-                      {post.author?.displayName ||
-                        post.author?.username ||
-                        "Anonymous"}
-                    </span>
-                    <FollowButton
-                      username={post.author?.username}
-                      account={account}
-                      token={token}
-                      onNeedAuth={needAuth}
-                      initialIsFollowing={
-                        post.author?.relationship?.isFollowing ??
-                        post.author?.isFollowing
-                      }
-                      initialFollowersCount={
-                        post.author?.stats?.followersCount ??
-                        post.author?.followersCount
-                      }
-                      className="feed-follow-btn"
-                    />
-                    <span className="feed-sep">•</span>
-                    <span className="feed-date">
-                      {formatDate(post.createdAt)}
-                    </span>
-                    <span className="feed-sep">•</span>
-                    <span className="feed-read">
-                      {readingTime(post.content)} min read
-                    </span>
-                  </div>
-
-                  <h2 className="feed-card-title">
-                    <Link to={`/post/${post.id}`}>
-                      {post.title || "Untitled story"}
-                    </Link>
-                  </h2>
-
-                  {post.media?.[0]?.url && (
+                  {featured && cover && (
                     <Link
-                      to={`/post/${post.id}`}
-                      className="feed-thumb-link"
+                      to={`/post/${id}`}
+                      className="featured-cover"
                       tabIndex={-1}
+                      onClick={() => markRead(id)}
                     >
                       <img
-                        src={post.media[0].url}
+                        src={cover}
                         alt={post.title || "Story cover"}
-                        className="feed-thumb"
                         loading="lazy"
                       />
                     </Link>
                   )}
 
-                  <p className="feed-card-excerpt">{excerpt(post.content)}</p>
+                  <div className="feed-card-layout">
+                    <VoteRail post={post} />
 
-                  <div className="feed-actions">
-                    <ReactButton
-                      key={`${post.id}:${token || "anonymous"}`}
-                      post={post}
-                      account={account}
-                      token={token}
-                      onNeedAuth={needAuth}
-                    />
-                    <Link to={`/post/${post.id}#comments`} className="action-btn">
-                      <MessageCircleMore />{" "}
-                      {post.commentCount != null
-                        ? post.commentCount
-                        : "Comments"}
-                    </Link>
-                    <SaveButton postId={post.id} />
-                    <Link
-                      to={`/post/${post.id}`}
-                      className="action-btn action-read-more"
-                    >
-                      Read more →
-                    </Link>
+                    <div className="feed-card-main">
+                      <div className="feed-card-body">
+                        <div className="feed-card-meta">
+                          <img
+                            src={getAvatarUrl(post.author)}
+                            alt=""
+                            className="feed-avatar"
+                            loading="lazy"
+                          />
+                          <span className="feed-author">{authorName(post)}</span>
+
+                          <FollowButton
+                            username={post.author?.username}
+                            account={account}
+                            token={token}
+                            onNeedAuth={needAuth}
+                            initialIsFollowing={
+                              post.author?.relationship?.isFollowing ??
+                              post.author?.isFollowing
+                            }
+                            initialFollowersCount={
+                              post.author?.stats?.followersCount ??
+                              post.author?.followersCount
+                            }
+                            className="feed-follow-btn"
+                          />
+
+                          <span className="feed-sep">•</span>
+                          <span
+                            className="feed-date"
+                            title={new Date(
+                              getTimestamp(post.createdAt)
+                            ).toLocaleString()}
+                          >
+                            {formatDate(post.createdAt)}
+                          </span>
+
+                          {isNew && <span className="badge badge-new">New</span>}
+
+                          {(isHidden || isMuted) && (
+                            <span className="hidden-label">
+                              <EyeOff size={13} />
+                              {isMuted ? "Writer muted" : "Hidden"}
+                            </span>
+                          )}
+                        </div>
+
+                        <h2 className="feed-card-title">
+                          <Link to={`/post/${id}`} onClick={() => markRead(id)}>
+                            <Highlight
+                              text={post.title || "Untitled story"}
+                              query={searchQuery}
+                            />
+                            {award && (
+                              <span
+                                className={`award award-${award}`}
+                                title={`${award} tier`}
+                              >
+                                <Award size={14} />
+                              </span>
+                            )}
+                          </Link>
+                        </h2>
+
+                        {tags.length > 0 && (
+                          <div className="feed-tags">
+                            {tags.map((tag) => (
+                              <button
+                                key={tag}
+                                type="button"
+                                className="feed-tag"
+                                onClick={() => setActiveTag(tag)}
+                              >
+                                #{tag}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {!featured && cover && (
+                          <Link
+                            to={`/post/${id}`}
+                            className="feed-thumb-link"
+                            tabIndex={-1}
+                            onClick={() => markRead(id)}
+                          >
+                            <img
+                              src={cover}
+                              alt={post.title || "Story cover"}
+                              className="feed-thumb"
+                              loading="lazy"
+                            />
+                          </Link>
+                        )}
+
+                        <p className="feed-card-excerpt">
+                          <Highlight
+                            text={excerpt(post.content)}
+                            query={searchQuery}
+                          />
+                        </p>
+                      </div>
+
+                      <div className="feed-actions">
+                        <ReactButton
+                          post={post}
+                          account={account}
+                          token={token}
+                          onNeedAuth={needAuth}
+                        />
+
+                        <Link to={`/post/${id}#comments`} className="action-btn">
+                          <MessageCircleMore />
+                          {commentCount > 0 ? commentCount : "Add comment"}
+                        </Link>
+
+                        <button
+                          type="button"
+                          className="action-btn"
+                          onClick={() => sharePost(post)}
+                          aria-label="Share story"
+                          title="Share"
+                        >
+                          <Share2 />
+                        </button>
+
+                        <span className="read-time">
+                          {readingTime(post.content)} min read
+                        </span>
+
+                        {isHidden && (
+                          <button
+                            type="button"
+                            className="action-btn action-unhide"
+                            onClick={() => unhidePost(id)}
+                            title="Show this story in your feed again (h)"
+                          >
+                            <Eye /> Unhide
+                          </button>
+                        )}
+
+                        {isMuted && (
+                          <button
+                            type="button"
+                            className="action-btn action-unhide"
+                            onClick={() => unmuteAuthor(key)}
+                            title={`Show stories from ${authorName(post)} again`}
+                          >
+                            <Eye /> Unmute {authorName(post)}
+                          </button>
+                        )}
+
+                        {!isHidden && !isMuted && (
+                          <button
+                            type="button"
+                            className="action-btn action-hide"
+                            onClick={() => hidePost(id)}
+                            aria-label="Hide story"
+                            title="Hide story (h)"
+                          >
+                            <EyeOff />
+                          </button>
+                        )}
+
+                        <MoreMenu
+                          post={post}
+                          canMute={key !== "" && !isMuted}
+                          onCopy={() => copyLink(post)}
+                          onMute={() => muteAuthor(key, authorName(post))}
+                        />
+
+                        <button
+                          type="button"
+                          className={`action-btn action-save ${
+                            isSaved ? "liked" : ""
+                          }`}
+                          onClick={() => toggleSaved(id)}
+                          aria-pressed={isSaved}
+                          aria-label={
+                            isSaved
+                              ? "Remove from reading list"
+                              : "Add to reading list"
+                          }
+                          title="Reading list (s)"
+                        >
+                          {isSaved ? <BookmarkCheck /> : <Bookmark />}
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
+
+          {hasMore && (
+            <div ref={sentinelRef} className="load-more">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              >
+                Load more stories
+              </button>
+            </div>
+          )}
+
+          {!hasMore && shownPosts.length > PAGE_SIZE && (
+            <p className="muted end-note">You're all caught up.</p>
+          )}
         </main>
+
+        {/* RIGHT */}
+        <aside className="feed-rail" aria-label="Discover">
+          {trendingPosts.length > 0 && (
+            <RailCard
+              title="Trending now"
+              action={
+                <Link to="/trending" className="rail-card-more">
+                  See all <ChevronRight size={12} />
+                </Link>
+              }
+            >
+              <ol className="rail-list">
+                {trendingPosts.map((post, index) => (
+                  <li key={post.id}>
+                    <Link to={`/post/${post.id}`}>
+                      {post.title || "Untitled story"}
+                    </Link>
+                    <span className="muted">
+                      #{index + 1} · {authorName(post)} · {post.commentCount ?? 0} comments
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </RailCard>
+          )}
+
+          {risingPosts.length > 0 && (
+            <RailCard
+              title="Rising fast"
+              action={
+                <Link to="/rising" className="rail-card-more">
+                  See all <ChevronRight size={12} />
+                </Link>
+              }
+            >
+              <ol className="rail-list">
+                {risingPosts.map((post, index) => (
+                  <li key={post.id}>
+                    <Link to={`/post/${post.id}`}>
+                      {post.title || "Untitled story"}
+                    </Link>
+                    <span className="muted">
+                      #{index + 1} · {post.voteCount ?? 0} votes · {post.commentCount ?? 0} comments
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </RailCard>
+          )}
+
+          {bestPosts.length > 0 && (
+            <RailCard
+              title="Best of the week"
+              action={
+                <Link to="/top" className="rail-card-more">
+                  See all <ChevronRight size={12} />
+                </Link>
+              }
+            >
+              <ol className="rail-list">
+                {bestPosts.map((post, index) => (
+                  <li key={post.id}>
+                    <Link to={`/post/${post.id}`}>
+                      {post.title || "Untitled story"}
+                    </Link>
+                    <span className="muted">
+                      #{index + 1} · {Math.round(getEngagement(post))} pts · {authorName(post)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </RailCard>
+          )}
+
+          {discussions.length > 0 && (
+            <RailCard title="Active discussions">
+              <ol className="rail-list">
+                {discussions.map((post) => (
+                  <li key={post.id}>
+                    <Link to={`/post/${post.id}#comments`}>
+                      {post.title || "Untitled story"}
+                    </Link>
+                    <span className="muted">{post.commentCount} comments</span>
+                  </li>
+                ))}
+              </ol>
+            </RailCard>
+          )}
+
+          {topWriters.length > 0 && (
+            <RailCard title="Top writers">
+              <ul className="rail-writers">
+                {topWriters.map(({ key, author, count }) => (
+                  <li key={key}>
+                    <img
+                      src={getAvatarUrl(author)}
+                      alt=""
+                      className="feed-avatar"
+                    />
+                    <div>
+                      <Link
+                        to={`/users/${author?.username || key}`}
+                        className="feed-author"
+                      >
+                        {author?.displayName || author?.username || key}
+                      </Link>
+                      <span className="muted">
+                        {count} {count === 1 ? "story" : "stories"}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </RailCard>
+          )}
+
+          <RailCard title="Reading list">
+            <div className="rail-reading-list">
+              <p className="muted">
+                {savedIds.length === 0
+                  ? "Nothing saved yet."
+                  : `${savedIds.length} saved ${
+                      savedIds.length === 1 ? "story" : "stories"
+                    }`}
+              </p>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowSavedDrawer(true)}
+              >
+                Open reading list
+              </button>
+            </div>
+          </RailCard>
+
+          <div className="rail-card">
+            <h3>Keyboard shortcuts</h3>
+            <dl className="kbd-list">
+              <dt><kbd>/</kbd></dt><dd>Search</dd>
+              <dt><kbd>j</kbd> / <kbd>k</kbd></dt><dd>Next / previous story</dd>
+              <dt><kbd>o</kbd></dt><dd>Open story</dd>
+              <dt><kbd>s</kbd></dt><dd>Add to reading list</dd>
+              <dt><kbd>h</kbd></dt><dd>Hide / unhide story</dd>
+              <dt><kbd>r</kbd></dt><dd>Refresh feed</dd>
+              <dt><kbd>?</kbd></dt><dd>Show all shortcuts</dd>
+            </dl>
+          </div>
+        </aside>
       </div>
+
+      {/* Floating UI */}
+      {toast && (
+        <div className="toast" role="status">
+          <span>{toast.message}</span>
+          {toast.undo && (
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                toast.undo();
+                setToast(null);
+              }}
+            >
+              Undo
+            </button>
+          )}
+        </div>
+      )}
+
+      {showTop && (
+        <button
+          type="button"
+          className="to-top"
+          onClick={() =>
+            window.scrollTo({ top: 0, behavior: "smooth" })
+          }
+          aria-label="Back to top"
+        >
+          <ArrowUp />
+        </button>
+      )}
+
+      <SavedDrawer
+        open={showSavedDrawer}
+        posts={readingListPosts}
+        onClose={() => setShowSavedDrawer(false)}
+        onRemove={toggleSaved}
+        onClear={clearReadingList}
+      />
+
+      <ShortcutsDialog
+        open={showShortcuts}
+        onClose={() => setShowShortcuts(false)}
+      />
     </>
   );
 }

@@ -1,6 +1,5 @@
 /* =====================================================================
-   anyBlog shared Header
-   Brand, search field, navigation actions and optional no-search layout.
+   anyBlog shared Header — brand, search and account actions.
    Requires global tokens and .btn styles from src/index.css.
    ===================================================================== */
 
@@ -9,32 +8,37 @@
   top: 0;
   z-index: 100;
   display: grid;
-  grid-template-columns: auto minmax(180px, 1fr) auto;
+  grid-template-columns: 220px minmax(180px, 1fr) auto;
   grid-template-areas: "brand search right";
   align-items: center;
   gap: 20px;
   width: 100%;
   min-width: 0;
-  padding: 12px 32px;
-  border-bottom: 1px solid var(--border);
+  padding: 8px max(16px, calc((100vw - 1240px) / 2));
   background: var(--topbar-bg);
+  box-shadow: 0 1px 0 var(--border);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
 .brand {
   grid-area: brand;
+  justify-self: start;
   min-width: 0;
+  margin-left: -10px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
   color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 25px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
   text-decoration: none;
   white-space: nowrap;
 }
 
 .brand:hover {
+  background: var(--primary-soft);
   color: var(--ink);
 }
 
@@ -42,20 +46,19 @@
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-left: 4px;
+  margin-left: 3px;
   border-radius: 50%;
   background: var(--primary);
   content: "";
-  vertical-align: 0.45em;
 }
 
-/* Search */
+/* Global search */
 .search {
   position: relative;
   grid-area: search;
-  justify-self: center;
+  justify-self: start;
   width: 100%;
-  max-width: 560px;
+  max-width: 640px;
   min-width: 0;
   margin: 0;
 }
@@ -64,22 +67,37 @@
   position: absolute;
   top: 50%;
   left: 15px;
-  transform: translateY(-50%);
   color: var(--muted);
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
   pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .search-input {
   display: block;
   width: 100%;
   min-width: 0;
-  min-height: 42px;
+  min-height: 40px;
   margin: 0;
-  padding: 10px 44px 10px 42px;
+  padding: 9px 46px 9px 42px;
+  border: 0;
   border-radius: 999px;
+  background: var(--bg-soft);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--text);
   font-size: 14px;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-input:hover {
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+
+.search-input:focus {
+  outline: 0;
+  background: var(--card);
+  box-shadow: 0 0 0 2px var(--primary);
 }
 
 .search-input::-webkit-search-cancel-button {
@@ -90,27 +108,27 @@
   position: absolute;
   top: 50%;
   right: 12px;
-  transform: translateY(-50%);
   min-width: 22px;
   padding: 1px 7px;
-  border: 1px solid var(--border-strong);
   border-radius: 6px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border);
   color: var(--muted);
   font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .search-clear {
   position: absolute;
   top: 50%;
-  right: 8px;
+  right: 7px;
   display: grid;
   width: 28px;
   height: 28px;
-  transform: translateY(-50%);
   place-items: center;
   padding: 0;
   border: 0;
@@ -118,6 +136,7 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+  transform: translateY(-50%);
 }
 
 .search-clear:hover {
@@ -125,14 +144,14 @@
   color: var(--text);
 }
 
-/* Right-side actions */
+/* Right-side account actions */
 .topbar-right {
   grid-area: right;
   display: flex;
   min-width: 0;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
 }
 
 .topbar-right .btn {
@@ -145,57 +164,60 @@
   stroke-width: 2;
 }
 
-/* Icon-only button (notifications bell) */
+.topbar-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .topbar-icon-btn {
   display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
   place-items: center;
   padding: 0;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--text-soft);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease,
-    border-color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .topbar-icon-btn:hover {
-  background: var(--bg-soft);
-  border-color: var(--border);
-  color: var(--ink);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
 }
 
-.topbar-icon-btn:focus-visible {
+.topbar-icon-btn:focus-visible,
+.topbar-avatar:focus-visible,
+.brand:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
 .topbar-icon-btn svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   stroke-width: 2;
 }
 
-/* Avatar link used by Header.jsx. Keep this separate from Feed's .side-avatar. */
 .topbar-avatar {
   display: block;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   overflow: hidden;
   padding: 0;
-  border: 2px solid var(--border-strong);
   border-radius: 50%;
   background: var(--bg-soft);
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow 0.15s ease;
 }
 
 .topbar-avatar:hover {
-  transform: translateY(-1px);
-  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary);
 }
 
 .topbar-avatar-image {
@@ -220,23 +242,24 @@
   grid-template-areas: "brand right";
 }
 
-.topbar-no-search .topbar-right {
-  grid-area: right;
+@media (max-width: 1100px) {
+  .topbar {
+    grid-template-columns: 200px minmax(180px, 1fr) auto;
+  }
 }
 
-/* Tablet and mobile header */
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "brand right"
       "search search";
-    gap: 10px 12px;
-    padding: 11px 18px;
+    gap: 8px 12px;
+    padding: 8px 12px;
   }
 
   .brand {
-    font-size: 22px;
+    margin-left: 0;
   }
 
   .search {
@@ -250,29 +273,28 @@
 }
 
 @media (max-width: 480px) {
-  .topbar {
-    padding: 10px 14px;
-  }
-
   .brand {
-    font-size: 21px;
+    font-size: 20px;
   }
 
   .topbar-right {
-    gap: 6px;
+    gap: 4px;
   }
 
   .topbar-right .btn {
     padding: 7px 11px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
-  .header-account-label {
+  .topbar-write-label,
+  .header-account-label,
+  .search-kbd {
     display: none;
   }
 
   .search-input {
     min-height: 42px;
+    padding-right: 40px;
     font-size: 16px;
   }
 }
@@ -280,7 +302,7 @@
 @media (max-width: 350px) {
   .topbar-right .btn {
     padding-inline: 8px;
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .topbar-avatar,
@@ -288,10 +310,5 @@
     width: 34px;
     height: 34px;
     flex-basis: 34px;
-  }
-
-  .topbar-icon-btn svg {
-    width: 17px;
-    height: 17px;
   }
 }
