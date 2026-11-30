@@ -497,6 +497,48 @@
 
 
 /* =====================================================================
+   8. Follow system
+   ===================================================================== */
+.dash-follow-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dash-count strong {
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-follows-you {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  color: var(--text-soft);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font: 600 10px/1.4 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dash-container .dash-following:hover:not(:disabled) {
+  color: var(--danger-solid);
+  border-color: var(--danger-solid);
+}
+
+.dash-follow-error {
+  color: var(--danger-solid);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+
+/* =====================================================================
    7. Responsive
    ===================================================================== */
 @media (max-width: 900px) {

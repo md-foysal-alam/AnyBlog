@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {Share, FileSymlink} from "lucide-react"
 import { postApi } from "../../api/posts.js";
+import FollowButton from "../../Components/FollowButton.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
 import "./PostDetail.css";
@@ -568,6 +569,20 @@ export default function PostDetail() {
                       post.author?.username ||
                       "Anonymous"}
                   </span>
+                  <FollowButton
+                    username={post.author?.username}
+                    account={account}
+                    token={token}
+                    onNeedAuth={needAuth}
+                    initialIsFollowing={
+                      post.author?.relationship?.isFollowing ??
+                      post.author?.isFollowing
+                    }
+                    initialFollowersCount={
+                      post.author?.stats?.followersCount ??
+                      post.author?.followersCount
+                    }
+                  />
 
                 </div>
 

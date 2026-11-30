@@ -552,3 +552,11 @@
     font-size: 11px;
   }
 }
+
+/* Follow control beside the author in each feed card. */
+.feed-card-meta .feed-follow-btn {
+  min-height: 25px;
+  margin-left: 2px;
+  padding: 3px 8px;
+  font-size: 10.5px;
+}

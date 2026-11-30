@@ -10,6 +10,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
+import FollowButton from "../../Components/FollowButton.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
 import "./Feed.css";
@@ -400,6 +401,21 @@ export default function Feed() {
                         post.author?.username ||
                         "Anonymous"}
                     </span>
+                    <FollowButton
+                      username={post.author?.username}
+                      account={account}
+                      token={token}
+                      onNeedAuth={needAuth}
+                      initialIsFollowing={
+                        post.author?.relationship?.isFollowing ??
+                        post.author?.isFollowing
+                      }
+                      initialFollowersCount={
+                        post.author?.stats?.followersCount ??
+                        post.author?.followersCount
+                      }
+                      className="feed-follow-btn"
+                    />
                     <span className="feed-sep">•</span>
                     <span className="feed-date">
                       {formatDate(post.createdAt)}

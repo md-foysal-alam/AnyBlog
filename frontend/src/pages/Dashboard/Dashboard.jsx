@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { SquarePen, Globe } from "lucide-react";
+import { SquarePen, Globe, UserPlus, UserCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
 import { userApi } from "../../api/users.js";
@@ -445,6 +445,8 @@ export default function Dashboard() {
   const [deleting, setDeleting]       = useState(null);
   const [deleteBusy, setDeleteBusy]   = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [followBusy, setFollowBusy]   = useState(false);
+  const [followError, setFollowError] = useState("");
 
   const fetchProfile = useCallback(async () => {
     if (!effectiveUsername) {
@@ -475,6 +477,52 @@ export default function Dashboard() {
   const handleSignOut = async () => {
     await signOut();
     nav("/signin");
+  };
+
+  const handleToggleFollow = async () => {
+    if (!profile) return;
+    const target = profile.account.username;
+
+    if (!account) {
+      nav("/signin", { state: { from: `/users/${target}` } });
+      return;
+    }
+    if (followBusy) return;
+
+    const previous     = profile;
+    const wasFollowing = Boolean(profile.relationship?.isFollowing);
+
+    // Optimistic update, rolled back if the request fails
+    setFollowBusy(true);
+    setFollowError("");
+    setProfile((p) => ({
+      ...p,
+      relationship: { ...p.relationship, isFollowing: !wasFollowing },
+      stats: {
+        ...p.stats,
+        followersCount: Math.max(0, (p.stats?.followersCount ?? 0) + (wasFollowing ? -1 : 1)),
+      },
+    }));
+
+    try {
+      const res = wasFollowing
+        ? await userApi.unfollow(target, token)
+        : await userApi.follow(target, token);
+      const d = res?.data ?? res;
+      setProfile((p) => ({
+        ...p,
+        relationship: {
+          isFollowing: Boolean(d.isFollowing),
+          followsYou:  Boolean(d.followsYou),
+        },
+        stats: { ...p.stats, followersCount: Number(d.followersCount ?? 0) },
+      }));
+    } catch (err) {
+      setProfile(previous);
+      setFollowError(err?.message || "Could not update follow. Please try again.");
+    } finally {
+      setFollowBusy(false);
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -522,6 +570,10 @@ export default function Dashboard() {
   const stats    = profile.stats ?? {};
   const isOwner  = Boolean(profile.isOwner) && Boolean(account);
   const allPosts = profile.posts ?? [];
+
+  const isFollowing = Boolean(profile.relationship?.isFollowing);
+  const followsYou  = Boolean(profile.relationship?.followsYou);
+  const followLabel = isFollowing ? "Following" : followsYou ? "Follow back" : "Follow";
 
   const visiblePosts  = isOwner ? allPosts : allPosts.filter((p) => p.status === "published");
   const filteredPosts = filter === "all" ? visiblePosts : visiblePosts.filter((p) => p.status === filter);
@@ -574,12 +626,25 @@ export default function Dashboard() {
 
             <div className="dash-sub">
               <span className="dash-handle">@{user.username}</span>
+              {!isOwner && account && followsYou && (
+                <span className="dash-follows-you">Follows you</span>
+              )}
               {isOwner && (
                 <>
                   <span className="dash-sub-sep">•</span>
                   <span>{account.email}</span>
                 </>
               )}
+            </div>
+
+            <div className="dash-follow-counts">
+              <span className="dash-count">
+                <strong>{stats.followersCount ?? 0}</strong>{" "}
+                {(stats.followersCount ?? 0) === 1 ? "follower" : "followers"}
+              </span>
+              <span className="dash-count">
+                <strong>{stats.followingCount ?? 0}</strong> following
+              </span>
             </div>
 
             {user.bio && <p className="dash-bio">"{user.bio}"</p>}
@@ -593,12 +658,26 @@ export default function Dashboard() {
             )}
           </div>
 
-          {isOwner && (
+          {isOwner ? (
             <div className="dash-actions">
               <Link to="/write" className="btn btn-primary">
                 <SquarePen size={16} /> Write a Post
               </Link>
               <Link to="/profile" className="btn btn-ghost">Edit Profile</Link>
+            </div>
+          ) : (
+            <div className="dash-actions">
+              <button
+                type="button"
+                className={`btn ${isFollowing ? "btn-ghost dash-following" : "btn-primary"}`}
+                onClick={handleToggleFollow}
+                disabled={followBusy}
+                aria-pressed={isFollowing}
+                title={isFollowing ? "Click to unfollow" : undefined}
+              >
+                {isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />} {followLabel}
+              </button>
+              {followError && <span className="dash-follow-error">{followError}</span>}
             </div>
           )}
         </section>

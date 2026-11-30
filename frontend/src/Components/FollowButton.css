@@ -1,0 +1,51 @@
+/* Shared follow control used in the feed and article reader. */
+.follow-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 4px 10px;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.follow-btn:hover:not(:disabled) {
+  background: var(--primary);
+  color: var(--bg);
+}
+
+.follow-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.follow-btn.following {
+  border-color: var(--border-strong);
+  background: var(--bg-soft);
+  color: var(--text-soft);
+}
+
+.follow-btn.following:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.follow-btn:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.follow-icon {
+  flex-shrink: 0;
+}
