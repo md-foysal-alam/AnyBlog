@@ -225,6 +225,33 @@ export const postReactions = pgTable(
 );
 
 /* ============================================
+ * FOLLOWS
+ * One row per (follower -> following). Unfollow deletes the row.
+ * "Follow back" = the reverse row exists.
+ * ============================================ */
+
+export const follows = pgTable(
+  "follows",
+  {
+    id:          uuid("id").defaultRandom().primaryKey(),
+    followerId:  uuid("follower_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    followingId: uuid("following_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    createdAt:   timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("follows_follower_following_unique")
+      .on(table.followerId, table.followingId),
+    index("follows_follower_idx").on(table.followerId),
+    index("follows_following_idx").on(table.followingId),
+    check("follows_no_self_follow_chk", sql`${table.followerId} <> ${table.followingId}`),
+  ]
+);
+
+/* ============================================
  * COMMENTS
  * ============================================ */
 
@@ -267,6 +294,8 @@ export const accountsRelations = relations(accounts, ({ one, many }) => ({
   posts:              many(posts),
   comments:           many(comments),
   reactions:          many(postReactions),
+  following:          many(follows, { relationName: "follower" }),
+  followers:          many(follows, { relationName: "following" }),
 }));
 
 export const credentialsRelations = relations(credentials, ({ one }) => ({
@@ -340,4 +369,17 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
     relationName: "comment_replies",
   }),
   replies: many(comments, { relationName: "comment_replies" }),
+}));
+
+export const followsRelations = relations(follows, ({ one }) => ({
+  follower: one(accounts, {
+    fields:       [follows.followerId],
+    references:   [accounts.id],
+    relationName: "follower",
+  }),
+  following: one(accounts, {
+    fields:       [follows.followingId],
+    references:   [accounts.id],
+    relationName: "following",
+  }),
 }));

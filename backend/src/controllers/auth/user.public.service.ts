@@ -1,7 +1,7 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, or, sql, desc } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
-import { accounts, posts } from "../../models/schema.ts";
+import { accounts, posts, follows } from "../../models/schema.ts";
 
 class UserPublicService {
     public async getByUsername(username: string, currentUserId?: string) {
@@ -35,8 +35,11 @@ class UserPublicService {
             ? eq(posts.authorId, account.id)
             : and(eq(posts.authorId, account.id), eq(posts.status, "published"));
 
-        // Query 2: posts. Stats are derived from this list (no 3rd query).
-        const userPosts = await db
+        // Only a signed-in viewer looking at someone else has a relationship.
+        const viewerId = currentUserId && !isOwner ? currentUserId : null;
+
+        // Queries 2 and 3 run in parallel.
+        const postsQuery = db
             .select({
                 id          : posts.id,
                 title       : posts.title,
@@ -48,6 +51,23 @@ class UserPublicService {
             .where(visibleWhere)
             .orderBy(desc(posts.createdAt));
 
+        // ONE query for follower count, following count and the viewer's relationship.
+        const followsQuery = db
+            .select({
+                followersCount : sql<number>`count(*) filter (where ${follows.followingId} = ${account.id})::int`,
+                followingCount : sql<number>`count(*) filter (where ${follows.followerId} = ${account.id})::int`,
+                isFollowing    : viewerId
+                    ? sql<boolean>`coalesce(bool_or(${follows.followerId} = ${viewerId} and ${follows.followingId} = ${account.id}), false)`
+                    : sql<boolean>`false`,
+                followsYou     : viewerId
+                    ? sql<boolean>`coalesce(bool_or(${follows.followerId} = ${account.id} and ${follows.followingId} = ${viewerId}), false)`
+                    : sql<boolean>`false`,
+            })
+            .from(follows)
+            .where(or(eq(follows.followingId, account.id), eq(follows.followerId, account.id)));
+
+        const [userPosts, [followRow]] = await Promise.all([postsQuery, followsQuery]);
+
         const publishedPosts = userPosts.filter((p) => p.status === "published").length;
 
         return {
@@ -56,6 +76,13 @@ class UserPublicService {
                 totalPosts     : userPosts.length,
                 publishedPosts,
                 draftPosts     : isOwner ? userPosts.length - publishedPosts : 0,
+                followersCount : followRow?.followersCount ?? 0,
+                followingCount : followRow?.followingCount ?? 0,
+            },
+            // How the signed-in viewer relates to this profile
+            relationship: {
+                isFollowing : Boolean(followRow?.isFollowing),
+                followsYou  : Boolean(followRow?.followsYou),
             },
             posts: userPosts,
             isOwner,

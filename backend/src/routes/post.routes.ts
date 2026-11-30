@@ -12,8 +12,8 @@ router.get("/:id/comments",  CommentController.getComments);
 
 // --- PROTECTED ---
 router.post  ("/",             VerifySession, PostController.createPost);
-router.patch ("/:id",          VerifySession, PostController.updatePost);       // 👈 NEW
-router.delete("/:id",          VerifySession, PostController.deletePost);       // 👈 NEW
+router.patch ("/:id",          VerifySession, PostController.updatePost);       
+router.delete("/:id",          VerifySession, PostController.deletePost);       
 router.post  ("/:id/comments", VerifySession, CommentController.createComment);
 router.post  ("/:id/react",    VerifySession, PostController.toggleReaction);
 
