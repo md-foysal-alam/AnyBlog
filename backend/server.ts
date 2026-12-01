@@ -5,14 +5,14 @@ import morgan from "morgan";
 import compression from "compression";
 import "dotenv/config";
 
-import authRouter from "./src/routes/auth.routes.ts";
-import postRouter from "./src/routes/post.routes.ts";
-import uploadRouter from "./src/routes/upload.routes.ts";
-import profileRouter from "./src/routes/profile.routes.ts";
-import userRouter from "./src/routes/user.routes.ts";
+import authRouter from "./src/anyblog/routes/auth.routes.ts";
+import postRouter from "./src/anyblog/routes/post.routes.ts";
+import uploadRouter from "./src/anyblog/routes/upload.routes.ts";
+import profileRouter from "./src/anyblog/routes/profile.routes.ts";
+import userRouter from "./src/anyblog/routes/user.routes.ts";
 
-import { connectDb } from "./src/db/db.ts";
-import { errorHandler } from "./src/middlewares/errorHandler.ts";
+import { connectDb } from "./src/anyblog/db/db.ts";
+import { errorHandler } from "./src/anyblog/middlewares/errorHandler.ts";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5000;
