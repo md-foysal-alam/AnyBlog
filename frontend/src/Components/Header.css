@@ -82,7 +82,7 @@
   margin: 0;
   padding: 9px 46px 9px 42px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9px;
   background: var(--bg-soft);
   box-shadow: 0 0 0 1px var(--border);
   color: var(--text);

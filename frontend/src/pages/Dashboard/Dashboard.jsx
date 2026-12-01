@@ -4,6 +4,7 @@ import { SquarePen, Globe, UserPlus, UserCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
 import { userApi } from "../../api/users.js";
+import { getPostUrl } from "../../api/postUrl.js";
 import Header from "../../Components/Header.jsx";
 import "./Dashboard.css";
 
@@ -55,10 +56,10 @@ function LinkedinIcon({ size = 14, strokeWidth = 2, ...rest }) {
 }
 
 const SOCIAL_LINKS = [
-  { key: "websiteUrl",  label: "Website",     Icon: Globe        },
-  { key: "twitterUrl",  label: "Twitter / X", Icon: TwitterIcon  },
-  { key: "githubUrl",   label: "GitHub",      Icon: GithubIcon   },
-  { key: "linkedinUrl", label: "LinkedIn",    Icon: LinkedinIcon },
+  { key: "websiteUrl", label: "Website", Icon: Globe },
+  { key: "twitterUrl", label: "Twitter / X", Icon: TwitterIcon },
+  { key: "githubUrl", label: "GitHub", Icon: GithubIcon },
+  { key: "linkedinUrl", label: "LinkedIn", Icon: LinkedinIcon },
 ];
 
 /* =====================================================================
@@ -75,8 +76,10 @@ function formatDate(value) {
 
 function getAvatarUrl(user) {
   return (
-    user.avatarUrl ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(user.username)}&background=af6a51&color=fff`
+    user?.avatarUrl ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+      user?.displayName || user?.username || "user"
+    )}&background=af6a51&color=fff`
   );
 }
 
@@ -97,23 +100,24 @@ function ModalShell({ onClose, size = "modal-sm", children }) {
  * EditPostModal
  * ===================================================================== */
 function EditPostModal({ postId, token, onClose, onSaved }) {
-  const [loading, setLoading]             = useState(true);
-  const [loadErr, setLoadErr]             = useState("");
-  const [title, setTitle]                 = useState("");
-  const [content, setContent]             = useState("");
-  const [status, setStatus]               = useState("draft");
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState("");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [status, setStatus] = useState("draft");
   const [originalImage, setOriginalImage] = useState(null);
-  const [imageFile, setImageFile]         = useState(null);
-  const [preview, setPreview]             = useState(null);
-  const [removeImage, setRemoveImage]     = useState(false);
-  const [saving, setSaving]               = useState(false);
-  const [error, setError]                 = useState("");
+  const [imageFile, setImageFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const fileRef = useRef(null);
 
-  // Load post
+  // Editing continues to use the internal database ID. Public links use slugs.
   useEffect(() => {
     let cancelled = false;
+
     postApi
       .getPost(postId, token)
       .then((res) => {
@@ -128,33 +132,41 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
       })
       .catch((err) => !cancelled && setLoadErr(err.message))
       .finally(() => !cancelled && setLoading(false));
-    return () => { cancelled = true; };
+
+    return () => {
+      cancelled = true;
+    };
   }, [postId, token]);
 
-  // Revoke stale blob preview URLs
+  // Revoke stale blob preview URLs.
   useEffect(() => {
     return () => {
       if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
     };
   }, [preview]);
 
-  // Close on Escape
+  // Close on Escape.
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   const handleFile = (file) => {
     if (!file) return;
+
     if (!file.type.startsWith("image/")) {
       setError("Please pick an image file.");
       return;
     }
+
     if (file.size > MAX_IMAGE_BYTES) {
       setError(`Image must be under ${MAX_IMAGE_MB} MB.`);
       return;
     }
+
     setError("");
     setImageFile(file);
     setPreview(URL.createObjectURL(file));
@@ -170,24 +182,32 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (!title.trim() || !content.trim()) {
       setError("Title and content are required.");
       return;
     }
+
     setSaving(true);
     setError("");
 
     try {
-      const payload = { title: title.trim(), content: content.trim(), status };
+      const payload = {
+        title: title.trim(),
+        content: content.trim(),
+        status,
+      };
 
       if (imageFile) {
         const fd = new FormData();
         fd.append("image", imageFile);
+
         const res = await fetch(`${BASE_URL}/upload`, {
           method: "POST",
           headers: { Authorization: `Bearer ${token}` },
           body: fd,
         });
+
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.message || "Image upload failed");
         payload.imageUrl = data.data.url;
@@ -198,13 +218,12 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
       await postApi.updatePost(postId, payload, token);
       onSaved();
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Could not update post.");
     } finally {
       setSaving(false);
     }
   };
 
-  /* ---------- loading ---------- */
   if (loading) {
     return (
       <ModalShell onClose={onClose}>
@@ -215,30 +234,39 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
     );
   }
 
-  /* ---------- load error ---------- */
   if (loadErr) {
     return (
       <ModalShell onClose={onClose}>
         <div className="modal-head">
           <h3>Cannot edit</h3>
-          <button type="button" className="modal-close" onClick={onClose}>✕</button>
+          <button type="button" className="modal-close" onClick={onClose}>
+            ✕
+          </button>
         </div>
         <div className="modal-body">
           <div className="alert alert-error">{loadErr}</div>
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            Close
+          </button>
         </div>
       </ModalShell>
     );
   }
 
-  /* ---------- form ---------- */
   return (
     <ModalShell onClose={onClose} size="">
       <div className="modal-head">
         <h3>Edit post</h3>
-        <button type="button" className="modal-close" onClick={onClose} disabled={saving}>✕</button>
+        <button
+          type="button"
+          className="modal-close"
+          onClick={onClose}
+          disabled={saving}
+        >
+          ✕
+        </button>
       </div>
 
       <form id="edit-post-form" className="modal-body" onSubmit={handleSubmit}>
@@ -276,7 +304,6 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
         <div className="profile-field">
           <label>Cover image</label>
 
-          {/* ONE hidden input shared by "Choose" and "Replace" */}
           <input
             ref={fileRef}
             type="file"
@@ -284,14 +311,14 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
             hidden
             onChange={(e) => {
               handleFile(e.target.files?.[0]);
-              e.target.value = ""; // allow picking the same file again
+              e.target.value = "";
             }}
           />
 
           {preview ? (
             <>
               <div className="edit-cover-preview">
-                <img src={preview} alt="cover" />
+                <img src={preview} alt="Post cover" />
                 <button
                   type="button"
                   className="edit-cover-remove"
@@ -324,10 +351,20 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
       </form>
 
       <div className="modal-foot">
-        <button type="button" className="btn btn-ghost" onClick={onClose} disabled={saving}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={onClose}
+          disabled={saving}
+        >
           Cancel
         </button>
-        <button type="submit" form="edit-post-form" className="btn btn-primary" disabled={saving}>
+        <button
+          type="submit"
+          form="edit-post-form"
+          className="btn btn-primary"
+          disabled={saving}
+        >
           {saving ? "Saving…" : "Save changes"}
         </button>
       </div>
@@ -340,7 +377,9 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
  * ===================================================================== */
 function ConfirmDeleteModal({ post, onClose, onConfirm, busy, error }) {
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape" && !busy) onClose(); };
+    const onKey = (e) => {
+      if (e.key === "Escape" && !busy) onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, busy]);
@@ -350,21 +389,39 @@ function ConfirmDeleteModal({ post, onClose, onConfirm, busy, error }) {
       <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
           <h3>Delete post?</h3>
-          <button type="button" className="modal-close" onClick={onClose} disabled={busy}>✕</button>
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={busy}
+          >
+            ✕
+          </button>
         </div>
 
         <div className="modal-body">
           {error && <div className="alert alert-error">{error}</div>}
           <p style={{ margin: 0, lineHeight: 1.55 }}>
-            "<strong>{post.title}</strong>" will be permanently deleted. This cannot be undone.
+            "<strong>{post.title}</strong>" will be permanently deleted. This
+            cannot be undone.
           </p>
         </div>
 
         <div className="modal-foot">
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={onClose}
+            disabled={busy}
+          >
             Cancel
           </button>
-          <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={onConfirm}
+            disabled={busy}
+          >
             {busy ? "Deleting…" : "Delete post"}
           </button>
         </div>
@@ -375,12 +432,16 @@ function ConfirmDeleteModal({ post, onClose, onConfirm, busy, error }) {
 
 /* =====================================================================
  * PostRow
+ * Public post links use /:username/:slug (no database UUID).
+ * Edit/delete still use post.id internally.
  * ===================================================================== */
-function PostRow({ post, isOwner, onEdit, onDelete }) {
+function PostRow({ post, username, isOwner, onEdit, onDelete }) {
+  const postUrl = getPostUrl(post, username);
+
   return (
     <div className="dash-post-row">
       <div className="dash-post-main">
-        <Link to={`/post/${post.id}`} className="dash-post-title">
+        <Link to={postUrl} className="dash-post-title">
           {post.title || "Untitled story"}
         </Link>
         <div className="dash-post-meta">
@@ -397,13 +458,23 @@ function PostRow({ post, isOwner, onEdit, onDelete }) {
       </div>
 
       <div className="dash-post-actions">
-        <Link to={`/post/${post.id}`} className="btn btn-ghost btn-sm">View</Link>
+        <Link to={postUrl} className="btn btn-ghost btn-sm">
+          View
+        </Link>
         {isOwner && (
           <>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onEdit(post.id)}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => onEdit(post.id)}
+            >
               Edit
             </button>
-            <button type="button" className="btn btn-danger-ghost btn-sm" onClick={() => onDelete(post)}>
+            <button
+              type="button"
+              className="btn btn-danger-ghost btn-sm"
+              onClick={() => onDelete(post)}
+            >
               Delete
             </button>
           </>
@@ -418,7 +489,12 @@ function PostRow({ post, isOwner, onEdit, onDelete }) {
  * ===================================================================== */
 function SocialLink({ href, label, Icon }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="dash-social">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="dash-social"
+    >
       <Icon size={14} strokeWidth={2} aria-hidden="true" />
       <span>{label}</span>
     </a>
@@ -426,26 +502,24 @@ function SocialLink({ href, label, Icon }) {
 }
 
 /* =====================================================================
- * Dashboard page  (public profile: /users/:username)
+ * Dashboard page (public profile: /users/:username)
  * ===================================================================== */
 export default function Dashboard() {
   const { username: paramUsername } = useParams();
   const { account, token, signOut, loading: authLoading } = useAuth();
   const nav = useNavigate();
 
-  // /users/jane      → public profile (guests allowed)
-  // /dashboard       → redirects to /users/<your username> (see App.jsx)
   const effectiveUsername = paramUsername || account?.username;
 
-  const [profile, setProfile]         = useState(null);
-  const [loading, setLoading]         = useState(true);
-  const [error, setError]             = useState("");
-  const [filter, setFilter]           = useState("all");
-  const [editing, setEditing]         = useState(null);
-  const [deleting, setDeleting]       = useState(null);
-  const [deleteBusy, setDeleteBusy]   = useState(false);
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [editing, setEditing] = useState(null);
+  const [deleting, setDeleting] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [followBusy, setFollowBusy]   = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
   const [followError, setFollowError] = useState("");
 
   const fetchProfile = useCallback(async () => {
@@ -454,10 +528,12 @@ export default function Dashboard() {
       setError("No username provided.");
       return;
     }
+
     setLoading(true);
     setError("");
+
     try {
-      // token is optional: guests send none, owners get drafts back
+      // Token is optional: guests get public posts; owners can get drafts too.
       const res = await userApi.getProfile(effectiveUsername, token);
       setProfile(res?.data ?? res);
     } catch (err) {
@@ -469,7 +545,7 @@ export default function Dashboard() {
   }, [effectiveUsername, token]);
 
   useEffect(() => {
-    if (authLoading) return; // wait for auth, then fetch once with the right token
+    if (authLoading) return;
     setFilter("all");
     fetchProfile();
   }, [authLoading, fetchProfile]);
@@ -481,26 +557,33 @@ export default function Dashboard() {
 
   const handleToggleFollow = async () => {
     if (!profile) return;
+
     const target = profile.account.username;
 
     if (!account) {
       nav("/signin", { state: { from: `/users/${target}` } });
       return;
     }
+
     if (followBusy) return;
 
-    const previous     = profile;
+    const previous = profile;
     const wasFollowing = Boolean(profile.relationship?.isFollowing);
 
-    // Optimistic update, rolled back if the request fails
     setFollowBusy(true);
     setFollowError("");
     setProfile((p) => ({
       ...p,
-      relationship: { ...p.relationship, isFollowing: !wasFollowing },
+      relationship: {
+        ...p.relationship,
+        isFollowing: !wasFollowing,
+      },
       stats: {
         ...p.stats,
-        followersCount: Math.max(0, (p.stats?.followersCount ?? 0) + (wasFollowing ? -1 : 1)),
+        followersCount: Math.max(
+          0,
+          (p.stats?.followersCount ?? 0) + (wasFollowing ? -1 : 1)
+        ),
       },
     }));
 
@@ -509,17 +592,23 @@ export default function Dashboard() {
         ? await userApi.unfollow(target, token)
         : await userApi.follow(target, token);
       const d = res?.data ?? res;
+
       setProfile((p) => ({
         ...p,
         relationship: {
           isFollowing: Boolean(d.isFollowing),
-          followsYou:  Boolean(d.followsYou),
+          followsYou: Boolean(d.followsYou),
         },
-        stats: { ...p.stats, followersCount: Number(d.followersCount ?? 0) },
+        stats: {
+          ...p.stats,
+          followersCount: Number(d.followersCount ?? 0),
+        },
       }));
     } catch (err) {
       setProfile(previous);
-      setFollowError(err?.message || "Could not update follow. Please try again.");
+      setFollowError(
+        err?.message || "Could not update follow. Please try again."
+      );
     } finally {
       setFollowBusy(false);
     }
@@ -527,20 +616,21 @@ export default function Dashboard() {
 
   const handleConfirmDelete = async () => {
     if (!deleting) return;
+
     setDeleteBusy(true);
     setDeleteError("");
+
     try {
       await postApi.deletePost(deleting.id, token);
       await fetchProfile();
       setDeleting(null);
     } catch (err) {
-      setDeleteError(err.message);
+      setDeleteError(err.message || "Could not delete post.");
     } finally {
       setDeleteBusy(false);
     }
   };
 
-  /* ---------- loading ---------- */
   if (authLoading || loading) {
     return (
       <>
@@ -552,50 +642,70 @@ export default function Dashboard() {
     );
   }
 
-  /* ---------- error ---------- */
   if (error || !profile) {
     return (
       <>
         <Header showSearch={false} />
         <main className="container dash-container">
-          <div className="alert alert-error">{error || "Profile not found."}</div>
-          <Link to="/" className="btn btn-ghost">Back to feed</Link>
+          <div className="alert alert-error">
+            {error || "Profile not found."}
+          </div>
+          <Link to="/" className="btn btn-ghost">
+            Back to feed
+          </Link>
         </main>
       </>
     );
   }
 
-  /* ---------- derived data ---------- */
-  const user     = profile.account;
-  const stats    = profile.stats ?? {};
-  const isOwner  = Boolean(profile.isOwner) && Boolean(account);
+  const user = profile.account;
+  const stats = profile.stats ?? {};
+  const isOwner = Boolean(profile.isOwner) && Boolean(account);
   const allPosts = profile.posts ?? [];
 
   const isFollowing = Boolean(profile.relationship?.isFollowing);
-  const followsYou  = Boolean(profile.relationship?.followsYou);
-  const followLabel = isFollowing ? "Following" : followsYou ? "Follow back" : "Follow";
+  const followsYou = Boolean(profile.relationship?.followsYou);
+  const followLabel = isFollowing
+    ? "Following"
+    : followsYou
+      ? "Follow back"
+      : "Follow";
 
-  const visiblePosts  = isOwner ? allPosts : allPosts.filter((p) => p.status === "published");
-  const filteredPosts = filter === "all" ? visiblePosts : visiblePosts.filter((p) => p.status === filter);
-  const avatarUrl     = getAvatarUrl(user);
-  const socials       = SOCIAL_LINKS
-    .map((s) => ({ ...s, url: user[s.key] }))
-    .filter((s) => Boolean(s.url));
+  const visiblePosts = isOwner
+    ? allPosts
+    : allPosts.filter((p) => p.status === "published");
+  const filteredPosts =
+    filter === "all"
+      ? visiblePosts
+      : visiblePosts.filter((p) => p.status === filter);
 
-  /* ---------- render ---------- */
+  const avatarUrl = getAvatarUrl(user);
+  const socials = SOCIAL_LINKS.map((s) => ({
+    ...s,
+    url: user[s.key],
+  })).filter((s) => Boolean(s.url));
+
   return (
     <>
       <Header showSearch={false}>
         {isOwner ? (
           <>
-            <span className="muted">{account.displayName || account.username}</span>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={handleSignOut}>
+            <span className="muted">
+              {account.displayName || account.username}
+            </span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={handleSignOut}
+            >
               Sign out
             </button>
           </>
         ) : (
           <>
-            <Link to="/" className="btn btn-ghost btn-sm">Back to feed</Link>
+            <Link to="/" className="btn btn-ghost btn-sm">
+              Back to feed
+            </Link>
             {!account && (
               <Link
                 to="/signin"
@@ -610,15 +720,20 @@ export default function Dashboard() {
       </Header>
 
       <main className="container dash-container">
-        {/* ---------- profile header ---------- */}
         <section className="dash-profile">
-          <img src={avatarUrl} alt={user.username} className="dash-avatar" />
+          <img
+            src={avatarUrl}
+            alt={user.username}
+            className="dash-avatar"
+          />
 
           <div className="dash-profile-body">
             <h1 className="dash-name">
               {user.displayName || user.username}
               {isOwner && (
-                <span className={`dash-badge ${account.emailVerified ? "ok" : "warn"}`}>
+                <span
+                  className={`dash-badge ${account.emailVerified ? "ok" : "warn"}`}
+                >
                   {account.emailVerified ? "verified" : "unverified"}
                 </span>
               )}
@@ -640,7 +755,9 @@ export default function Dashboard() {
             <div className="dash-follow-counts">
               <span className="dash-count">
                 <strong>{stats.followersCount ?? 0}</strong>{" "}
-                {(stats.followersCount ?? 0) === 1 ? "follower" : "followers"}
+                {(stats.followersCount ?? 0) === 1
+                  ? "follower"
+                  : "followers"}
               </span>
               <span className="dash-count">
                 <strong>{stats.followingCount ?? 0}</strong> following
@@ -652,7 +769,12 @@ export default function Dashboard() {
             {socials.length > 0 && (
               <div className="dash-socials">
                 {socials.map((s) => (
-                  <SocialLink key={s.key} href={s.url} label={s.label} Icon={s.Icon} />
+                  <SocialLink
+                    key={s.key}
+                    href={s.url}
+                    label={s.label}
+                    Icon={s.Icon}
+                  />
                 ))}
               </div>
             )}
@@ -663,26 +785,36 @@ export default function Dashboard() {
               <Link to="/write" className="btn btn-primary">
                 <SquarePen size={16} /> Write a Post
               </Link>
-              <Link to="/profile" className="btn btn-ghost">Edit Profile</Link>
+              <Link to="/profile" className="btn btn-ghost">
+                Edit Profile
+              </Link>
             </div>
           ) : (
             <div className="dash-actions">
               <button
                 type="button"
-                className={`btn ${isFollowing ? "btn-ghost dash-following" : "btn-primary"}`}
+                className={`btn ${
+                  isFollowing ? "btn-ghost dash-following" : "btn-primary"
+                }`}
                 onClick={handleToggleFollow}
                 disabled={followBusy}
                 aria-pressed={isFollowing}
                 title={isFollowing ? "Click to unfollow" : undefined}
               >
-                {isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />} {followLabel}
+                {isFollowing ? (
+                  <UserCheck size={16} />
+                ) : (
+                  <UserPlus size={16} />
+                )}{" "}
+                {followLabel}
               </button>
-              {followError && <span className="dash-follow-error">{followError}</span>}
+              {followError && (
+                <span className="dash-follow-error">{followError}</span>
+              )}
             </div>
           )}
         </section>
 
-        {/* ---------- stats / filters ---------- */}
         <section className="dash-stats">
           {isOwner ? (
             <>
@@ -696,10 +828,14 @@ export default function Dashboard() {
               </button>
               <button
                 type="button"
-                className={`dash-stat ${filter === "published" ? "active" : ""}`}
+                className={`dash-stat ${
+                  filter === "published" ? "active" : ""
+                }`}
                 onClick={() => setFilter("published")}
               >
-                <span className="dash-stat-num">{stats.publishedPosts ?? 0}</span>
+                <span className="dash-stat-num">
+                  {stats.publishedPosts ?? 0}
+                </span>
                 <span className="dash-stat-label">Published</span>
               </button>
               <button
@@ -713,13 +849,14 @@ export default function Dashboard() {
             </>
           ) : (
             <div className="dash-stat active">
-              <span className="dash-stat-num">{stats.publishedPosts ?? 0}</span>
+              <span className="dash-stat-num">
+                {stats.publishedPosts ?? 0}
+              </span>
               <span className="dash-stat-label">Published</span>
             </div>
           )}
         </section>
 
-        {/* ---------- posts list ---------- */}
         <section className="dash-posts">
           <div className="dash-posts-head">
             <h3>{isOwner ? "Your Posts" : "Published Posts"}</h3>
@@ -743,7 +880,9 @@ export default function Dashboard() {
                     : `No ${filter} posts.`}
                 </p>
                 {filter === "all" && (
-                  <Link to="/write" className="btn btn-primary">Write your first post</Link>
+                  <Link to="/write" className="btn btn-primary">
+                    Write your first post
+                  </Link>
                 )}
               </div>
             ) : (
@@ -755,9 +894,13 @@ export default function Dashboard() {
                 <PostRow
                   key={post.id}
                   post={post}
+                  username={user.username}
                   isOwner={isOwner}
                   onEdit={setEditing}
-                  onDelete={(p) => { setDeleteError(""); setDeleting(p); }}
+                  onDelete={(p) => {
+                    setDeleteError("");
+                    setDeleting(p);
+                  }}
                 />
               ))}
             </div>
@@ -765,7 +908,6 @@ export default function Dashboard() {
         </section>
       </main>
 
-      {/* ---------- modals ---------- */}
       {editing && isOwner && (
         <EditPostModal
           postId={editing}
@@ -781,7 +923,9 @@ export default function Dashboard() {
       {deleting && isOwner && (
         <ConfirmDeleteModal
           post={deleting}
-          onClose={() => { if (!deleteBusy) setDeleting(null); }}
+          onClose={() => {
+            if (!deleteBusy) setDeleting(null);
+          }}
           onConfirm={handleConfirmDelete}
           busy={deleteBusy}
           error={deleteError}

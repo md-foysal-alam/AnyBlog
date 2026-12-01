@@ -298,7 +298,7 @@
   gap: 5px;
   padding: 4px 11px 4px 9px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 9px;
   background: var(--primary-soft);
   color: var(--primary-hover);
   cursor: pointer;

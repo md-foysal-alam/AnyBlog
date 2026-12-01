@@ -12,6 +12,7 @@ import {
   Share2,
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
+import { getPostUrl } from "../../api/postUrl.js";
 import FollowButton from "../../Components/FollowButton.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -30,10 +31,10 @@ const avatarUrl = (user) =>
   )}&background=af6a51&color=fff`;
 
 const formatDate = (iso) => {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
     ? ""
-    : d.toLocaleDateString(undefined, {
+    : date.toLocaleDateString(undefined, {
         month: "long",
         day: "numeric",
         year: "numeric",
@@ -41,16 +42,20 @@ const formatDate = (iso) => {
 };
 
 const timeAgo = (iso) => {
-  const ts = new Date(iso).getTime();
-  if (Number.isNaN(ts)) return "";
-  const min = Math.floor((Date.now() - ts) / 60_000);
-  if (min < 1) return "just now";
-  if (min < 60) return `${min}m ago`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
-  const day = Math.floor(hr / 24);
-  if (day < 7) return `${day}d ago`;
-  return new Date(ts).toLocaleDateString(undefined, {
+  const timestamp = new Date(iso).getTime();
+  if (Number.isNaN(timestamp)) return "";
+
+  const minutes = Math.floor((Date.now() - timestamp) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+
+  return new Date(timestamp).toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -69,12 +74,12 @@ const writeStored = (key, value) => {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    /* storage unavailable — ignore */
+    // Storage may be disabled by the browser.
   }
 };
 
-const errorMessage = (err) =>
-  err?.message || "Something went wrong. Please try again.";
+const errorMessage = (error) =>
+  error?.message || "Something went wrong. Please try again.";
 
 const countAll = (nodes = []) =>
   nodes.reduce((sum, node) => sum + 1 + countAll(node.replies || []), 0);
@@ -85,8 +90,10 @@ const COMMENT_SORTS = [
   { value: "replies", label: "Most replies" },
 ];
 
+const getResponseData = (response) => response?.data ?? response;
+
 /* ------------------------------------------------------------------ */
-/* Heart / reaction button (stacked in the left rail)                  */
+/* Heart / reaction button                                             */
 /* ------------------------------------------------------------------ */
 
 function ReactButton({ post, account, token, onNeedAuth, onChange }) {
@@ -104,7 +111,6 @@ function ReactButton({ post, account, token, onNeedAuth, onChange }) {
       onNeedAuth();
       return;
     }
-
     if (busy) return;
 
     const wasLiked = liked;
@@ -115,9 +121,10 @@ function ReactButton({ post, account, token, onNeedAuth, onChange }) {
     setBusy(true);
 
     try {
-      const res = await postApi.reactToPost(post.id, token);
-      const serverLiked = Boolean(res.data.liked);
-      const serverCount = Number(res.data.likeCount);
+      const response = await postApi.reactToPost(post.id, token);
+      const data = getResponseData(response);
+      const serverLiked = Boolean(data?.liked);
+      const serverCount = Number(data?.likeCount ?? 0);
 
       setLiked(serverLiked);
       setCount(serverCount);
@@ -149,7 +156,7 @@ function ReactButton({ post, account, token, onNeedAuth, onChange }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Comment node (recursive, collapsible thread)                        */
+/* Comment node                                                        */
 /* ------------------------------------------------------------------ */
 
 function CommentItem({
@@ -233,7 +240,6 @@ function CommentItem({
           ) : (
             <>
               <div className="comment-body">{comment.content}</div>
-
               <div className="comment-actions">
                 <button
                   type="button"
@@ -302,7 +308,9 @@ function CommentItem({
 /* ------------------------------------------------------------------ */
 
 export default function PostDetail() {
-  const { id } = useParams();
+  // New route: /:username/:slug
+  // Legacy route: /post/:id
+  const { username: routeUsername, slug, id: legacyId } = useParams();
   const { account, token } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -312,6 +320,7 @@ export default function PostDetail() {
   const [newComment, setNewComment] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [newCommentId, setNewCommentId] = useState(null);
   const [commentSort, setCommentSort] = useState("oldest");
@@ -335,13 +344,22 @@ export default function PostDetail() {
   const newCommentRef = useRef(null);
   const settingsRef = useRef(null);
   const copiedTimerRef = useRef(null);
-  const submittingRef = useRef(false); // FIX: synchronous double-submit guard
+  const submittingRef = useRef(false);
 
-  // FIX: canonical URL (no hash, stable across #comments navigation)
+  // The URL shared with readers is always the canonical slug URL when available.
+  const canonicalPath = useMemo(() => {
+    if (post?.slug) return getPostUrl(post);
+    if (slug && routeUsername) {
+      return `/${encodeURIComponent(routeUsername)}/${encodeURIComponent(slug)}`;
+    }
+    if (legacyId) return `/post/${encodeURIComponent(legacyId)}`;
+    return "/";
+  }, [post, routeUsername, slug, legacyId]);
+
   const shareUrl = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    return `${window.location.origin}/post/${id}`;
-  }, [id]);
+    if (typeof window === "undefined") return canonicalPath;
+    return new URL(canonicalPath, window.location.origin).toString();
+  }, [canonicalPath]);
 
   const tweetUrl = useMemo(
     () =>
@@ -354,7 +372,10 @@ export default function PostDetail() {
   const sortedComments = useMemo(() => {
     const list = [...comments];
     const time = (comment) => new Date(comment.createdAt || 0).getTime();
-    if (commentSort === "newest") return list.sort((a, b) => time(b) - time(a));
+
+    if (commentSort === "newest") {
+      return list.sort((a, b) => time(b) - time(a));
+    }
     if (commentSort === "replies") {
       return list.sort(
         (a, b) =>
@@ -366,12 +387,11 @@ export default function PostDetail() {
   }, [comments, commentSort]);
 
   const totalComments = useMemo(() => countAll(comments), [comments]);
+  const internalPostId = post?.id;
 
   /* ------------------------- effects ------------------------- */
 
-  // FIX: reader theme is page-scoped. Capture the host theme on mount
-  // and restore it on unmount / on every change, so navigating away
-  // doesn't leave the whole app stuck in the reader theme.
+  // Reader theme is page-scoped and restored when leaving/changing the reader.
   useEffect(() => {
     const root = document.documentElement;
     const previous = root.getAttribute("data-theme");
@@ -390,61 +410,108 @@ export default function PostDetail() {
     writeStored("reader-fontFamily", fontFamily);
   }, [fontSize, fontFamily]);
 
-  // Reading-list state for this post.
-  useEffect(() => {
-    try {
-      const list = JSON.parse(readStored(SAVED_POSTS_KEY, "[]"));
-      setSaved(Array.isArray(list) && list.map(String).includes(String(id)));
-    } catch {
-      setSaved(false);
-    }
-  }, [id]);
-
+  // Fetch by public slug. UUID lookup is retained only for old /post/:id links.
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setPost(null);
-    setComments([]);
 
-    Promise.all([postApi.getPost(id, token), postApi.getComments(id)])
-      .then(([postRes, commentsRes]) => {
-        if (cancelled) return;
+    const fetchPost = async () => {
+      setLoading(true);
+      setLoadError("");
+      setPost(null);
+      setComments([]);
+      setNewCommentId(null);
 
-        const fetchedPost = postRes.data;
-        setPost(fetchedPost);
-        setComments(commentsRes.data || []);
-
-        if (fetchedPost?.content) {
-          const words = fetchedPost.content.trim().split(/\s+/).filter(Boolean)
-            .length;
-          setReadTime(Math.max(1, Math.ceil(words / 200)));
-        } else {
-          setReadTime(1);
+      try {
+        if (!slug && !legacyId) {
+          throw new Error("Invalid post URL.");
         }
-      })
-      .catch((err) => {
+
+        const postResponse = slug
+          ? await postApi.getPostBySlug(slug, token)
+          : await postApi.getPost(legacyId, token);
+
+        const fetchedPost = getResponseData(postResponse);
+        if (!fetchedPost?.id) {
+          throw new Error("Post not found.");
+        }
+
+        if (cancelled) return;
+        setPost(fetchedPost);
+
+        const words = String(fetchedPost.content || "")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
+        setReadTime(Math.max(1, Math.ceil(words / 200)));
+
+        // Comments, reactions and other related operations still use the
+        // internal UUID. The UUID is never put in the canonical public URL.
+        try {
+          const commentsResponse = await postApi.getComments(fetchedPost.id, token);
+          const commentsData = getResponseData(commentsResponse);
+          if (!cancelled) {
+            setComments(Array.isArray(commentsData) ? commentsData : []);
+          }
+        } catch (commentsError) {
+          console.error("Failed to load comments:", commentsError);
+          if (!cancelled) setComments([]);
+        }
+      } catch (error) {
         if (!cancelled) {
-          console.error("Failed to load post:", err);
+          console.error("Failed to load post:", error);
+          setLoadError(errorMessage(error));
           setPost(null);
           setComments([]);
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    };
 
+    fetchPost();
     return () => {
       cancelled = true;
     };
-  }, [id, token]);
+  }, [slug, legacyId, token]);
 
-  // Feed links to /post/:id#comments, so jump to the discussion.
+  // Redirect old UUID URLs and incorrect usernames to the canonical slug URL.
   useEffect(() => {
-    if (!post || location.hash !== "#comments") return;
-    const timer = setTimeout(() => {
+    if (!post?.slug || !post?.author?.username) return;
+
+    const correctPath = getPostUrl(post);
+    if (location.pathname !== correctPath) {
+      navigate(`${correctPath}${location.search}${location.hash}`, {
+        replace: true,
+      });
+    }
+  }, [post, location.pathname, location.search, location.hash, navigate]);
+
+  // Reading-list state continues to use the internal UUID in local storage.
+  useEffect(() => {
+    if (!internalPostId) {
+      setSaved(false);
+      return;
+    }
+
+    try {
+      const list = JSON.parse(readStored(SAVED_POSTS_KEY, "[]"));
+      setSaved(
+        Array.isArray(list) && list.map(String).includes(String(internalPostId))
+      );
+    } catch {
+      setSaved(false);
+    }
+  }, [internalPostId]);
+
+  // Jump to discussion when the slug URL has #comments.
+  useEffect(() => {
+    if (!post || location.hash !== "#comments") return undefined;
+
+    const timer = window.setTimeout(() => {
       document.getElementById("comments")?.scrollIntoView({ block: "start" });
     }, 0);
-    return () => clearTimeout(timer);
+
+    return () => window.clearTimeout(timer);
   }, [post?.id, location.hash]);
 
   useEffect(() => {
@@ -479,8 +546,8 @@ export default function PostDetail() {
 
   useEffect(() => {
     if (!newCommentId) return undefined;
-    const timer = setTimeout(() => setNewCommentId(null), 3000);
-    return () => clearTimeout(timer);
+    const timer = window.setTimeout(() => setNewCommentId(null), 3000);
+    return () => window.clearTimeout(timer);
   }, [newCommentId]);
 
   useEffect(() => {
@@ -505,14 +572,14 @@ export default function PostDetail() {
     };
   }, [showSettings]);
 
-  useEffect(() => {
-    return () => clearTimeout(copiedTimerRef.current);
-  }, []);
+  useEffect(() => () => window.clearTimeout(copiedTimerRef.current), []);
 
   /* ------------------------- handlers ------------------------- */
 
-  const needAuth = () =>
-    navigate("/signin", { state: { from: `/post/${id}` } });
+  const needAuth = useCallback(() => {
+    const from = `${canonicalPath}${location.hash || ""}`;
+    navigate("/signin", { state: { from } });
+  }, [navigate, canonicalPath, location.hash]);
 
   const handleReactionChange = useCallback((liked, likeCount) => {
     setPost((current) =>
@@ -521,18 +588,20 @@ export default function PostDetail() {
   }, []);
 
   const toggleSaved = () => {
-    const key = String(id);
+    if (!internalPostId) return;
+
+    const key = String(internalPostId);
     try {
-      const list = JSON.parse(readStored(SAVED_POSTS_KEY, "[]"));
-      const current = Array.isArray(list) ? list.map(String) : [];
+      const stored = JSON.parse(readStored(SAVED_POSTS_KEY, "[]"));
+      const current = Array.isArray(stored) ? stored.map(String) : [];
       const next = current.includes(key)
         ? current.filter((item) => item !== key)
         : [...current, key];
       writeStored(SAVED_POSTS_KEY, JSON.stringify(next));
+      setSaved(next.includes(key));
     } catch {
-      /* ignore broken storage */
+      // Ignore malformed or unavailable local storage.
     }
-    setSaved((value) => !value);
   };
 
   const scrollToComments = () =>
@@ -556,19 +625,20 @@ export default function PostDetail() {
       }
 
       setCopied(true);
-      clearTimeout(copiedTimerRef.current);
-      copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
+      window.clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* Clipboard access may be blocked by the browser. */
+      // Clipboard access may be blocked by the browser.
     }
   };
 
   const handleAddComment = async (event) => {
     event?.preventDefault();
     const text = newComment.trim();
-    // FIX: use a ref guard so rapid Ctrl+Enter double-fires can't slip
-    // through the async setState window.
-    if (!text || !token || !account || submittingRef.current) return;
+
+    if (!text || !token || !account || !internalPostId || submittingRef.current) {
+      return;
+    }
 
     submittingRef.current = true;
 
@@ -592,18 +662,17 @@ export default function PostDetail() {
     setSubmitting(true);
 
     try {
-      const res = await postApi.addComment(id, text, null, token);
+      const response = await postApi.addComment(internalPostId, text, null, token);
+      const savedComment = getResponseData(response);
+
       setComments((previous) =>
-        previous.map((comment) => (comment.id === tempId ? res.data : comment))
+        previous.map((comment) => (comment.id === tempId ? savedComment : comment))
       );
-      setNewCommentId(res.data.id);
-    } catch (err) {
-      setComments((previous) =>
-        previous.filter((comment) => comment.id !== tempId)
-      );
-      // FIX: restore the user's text so it isn't lost on failure.
+      setNewCommentId(savedComment.id);
+    } catch (error) {
+      setComments((previous) => previous.filter((comment) => comment.id !== tempId));
       setNewComment(text);
-      window.alert(errorMessage(err));
+      window.alert(errorMessage(error));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -611,31 +680,35 @@ export default function PostDetail() {
   };
 
   const submitReply = async (content, parentId, onSuccess) => {
-    // FIX: ref guard for parity with handleAddComment.
-    if (!token || submittingRef.current) return;
+    if (!token || !internalPostId || submittingRef.current) return;
+
     submittingRef.current = true;
     setSubmitting(true);
 
     try {
-      const res = await postApi.addComment(id, content, parentId, token);
+      const response = await postApi.addComment(
+        internalPostId,
+        content,
+        parentId,
+        token
+      );
+      const savedReply = getResponseData(response);
 
       const addReplyToTree = (nodes) =>
         nodes.map((node) => {
           if (node.id === parentId) {
-            return { ...node, replies: [...(node.replies || []), res.data] };
+            return { ...node, replies: [...(node.replies || []), savedReply] };
           }
-
           if (node.replies?.length) {
             return { ...node, replies: addReplyToTree(node.replies) };
           }
-
           return node;
         });
 
       setComments((previous) => addReplyToTree(previous));
       onSuccess?.();
-    } catch (err) {
-      window.alert(errorMessage(err));
+    } catch (error) {
+      window.alert(errorMessage(error));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -661,7 +734,7 @@ export default function PostDetail() {
           <div className="card center-text">
             <h2>Post not found</h2>
             <p className="muted">
-              This story may have been removed or is temporarily unavailable.
+              {loadError || "This story may have been removed or is temporarily unavailable."}
             </p>
             <Link to="/" className="btn btn-primary">
               Go back to feed
@@ -676,6 +749,7 @@ export default function PostDetail() {
     post.author?.displayName || post.author?.username || "Anonymous";
   const followers =
     post.author?.stats?.followersCount ?? post.author?.followersCount;
+  const returnToPost = `${getPostUrl(post)}${location.hash || ""}`;
 
   return (
     <>
@@ -699,6 +773,7 @@ export default function PostDetail() {
             onNeedAuth={needAuth}
             onChange={handleReactionChange}
           />
+
           <button
             type="button"
             className="rail-btn"
@@ -709,6 +784,7 @@ export default function PostDetail() {
             <MessageCircleMore />
             <span>{totalComments}</span>
           </button>
+
           <button
             type="button"
             className={`rail-btn ${saved ? "active" : ""}`}
@@ -720,6 +796,7 @@ export default function PostDetail() {
             {saved ? <BookmarkCheck /> : <Bookmark />}
             <span>{saved ? "Saved" : "Save"}</span>
           </button>
+
           <button
             type="button"
             className={`rail-btn ${copied ? "active" : ""}`}
@@ -730,6 +807,7 @@ export default function PostDetail() {
             {copied ? <Check /> : <Link2 />}
             <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
           </button>
+
           <a
             className="rail-btn"
             href={tweetUrl}
@@ -753,7 +831,7 @@ export default function PostDetail() {
             {post.media?.[0]?.url && (
               <img
                 src={post.media[0].url}
-                alt={post.title}
+                alt={post.title || "Post cover"}
                 className="post-cover"
               />
             )}
@@ -769,7 +847,6 @@ export default function PostDetail() {
                 <div className="post-meta-text">
                   <div className="post-author-line">
                     <span className="author">{authorLabel}</span>
-                    {/* FIX: only render FollowButton when we have a real username */}
                     {post.author?.username && (
                       <FollowButton
                         username={post.author.username}
@@ -868,11 +945,11 @@ export default function PostDetail() {
             ) : (
               <div className="signin-prompt">
                 <p>
-                  <Link to="/signin" state={{ from: `/post/${id}` }}>
+                  <Link to="/signin" state={{ from: returnToPost }}>
                     Sign in
                   </Link>{" "}
                   to join the discussion, or{" "}
-                  <Link to="/signup" state={{ from: `/post/${id}` }}>
+                  <Link to="/signup" state={{ from: returnToPost }}>
                     create an account
                   </Link>
                   .
@@ -902,7 +979,7 @@ export default function PostDetail() {
           </section>
         </div>
 
-        {/* Right: author card (desktop) */}
+        {/* Right: author card */}
         <aside className="post-aside" aria-label="About the author">
           <div className="author-card">
             <div className="author-card-body">
@@ -928,7 +1005,7 @@ export default function PostDetail() {
 
               {post.author?.username && (
                 <Link
-                  to={`/users/${post.author.username}`}
+                  to={`/users/${encodeURIComponent(post.author.username)}`}
                   className="btn btn-ghost btn-sm"
                 >
                   View profile
