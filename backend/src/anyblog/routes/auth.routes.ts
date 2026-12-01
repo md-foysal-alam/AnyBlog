@@ -7,7 +7,7 @@ import Signup from "../controllers/auth/signup/signup.ts";
 import Signin from "../controllers/auth/signin/auth.signin.ts";
 import VerifySigninOtp from "../controllers/auth/signin/auth.verifySigninOtp.ts";
 import ForgotPassword from "../controllers/auth/forgotPass/forgotPass.ts";
-import ResetPassword from "../controllers/auth/resetPass/auth.resetpass.ts";
+import ResetPassword from "../controllers/auth/resetPass/auth.resetPass.ts";
 import VerifyEmail from "../controllers/auth/verifyEmail/verifyEmail.ts";
 import Logout from "../controllers/auth/logout/logout.ts";
 import Me from "../controllers/auth/me/me.ts";
