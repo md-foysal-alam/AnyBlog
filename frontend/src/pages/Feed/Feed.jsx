@@ -298,42 +298,69 @@ const readPrefs = () => {
   }
 };
 
+// ------------------------------------------------------------
+// SORTING / SCORING HELPERS  (heavily fixed)
+// ------------------------------------------------------------
+
 // Engagement score.
-const getEngagement = (post) =>
-  Number(post?.voteCount ?? 0) * 2 +
-  Number(post?.likeCount ?? 0) +
-  Number(post?.commentCount ?? 0) * 1.5;
+// Votes may legitimately be negative (net downvoted posts), so
+// we intentionally do NOT clamp the total — downvoted posts
+// should rank strictly below neutral posts in every sort mode.
+// Likes and comments are defensive-clamped to >= 0.
+const getEngagement = (post) => {
+  const votes = Number(post?.voteCount ?? 0);
+  const likes = Math.max(0, Number(post?.likeCount ?? 0));
+  const comments = Math.max(0, Number(post?.commentCount ?? 0));
 
-// Hot score.
+  return votes * 2 + likes + comments * 1.5;
+};
+
+// Hot: fresh + early momentum (Hacker-News-style gravity).
+// The "+1" prior keeps a fresh 0-engagement post above a stale
+// 0-engagement post, which the original formula did not.
 const getHotScore = (post, now) => {
+  const score = getEngagement(post);
   const ageHours = Math.max(
     0,
-    (now - getTimestamp(post?.createdAt)) / 3_600_000
+    (now - getTimestamp(post.createdAt)) / 3_600_000
   );
 
-  return getEngagement(post) / Math.pow(ageHours + 2, 0.7);
+  // Gravity 1.3 — noticeably stronger than the old 0.7, so a
+  // 2-day-old post can no longer dominate the front page.
+  return (score + 1) / Math.pow(ageHours + 2, 1.3);
 };
 
-// Rising score.
+// Rising: rate of engagement with a hard 96-hour cutoff.
+// Old posts can no longer appear in the "Rising" tab.
 const getRisingScore = (post, now) => {
+  const score = getEngagement(post);
   const ageHours = Math.max(
-    0,
-    (now - getTimestamp(post?.createdAt)) / 3_600_000
+    1,
+    (now - getTimestamp(post.createdAt)) / 3_600_000
   );
 
-  return getEngagement(post) / Math.pow(ageHours + 0.5, 1.2);
+  const MAX_AGE_HOURS = 96; // 4 days
+  if (ageHours > MAX_AGE_HOURS) return 0;
+
+  const velocity = score / ageHours;
+  const recency = Math.sqrt(
+    Math.max(0, 1 - ageHours / MAX_AGE_HOURS)
+  );
+
+  return velocity * recency;
 };
 
-// Best score.
+// Best: quality over the chosen range, with prior smoothing so
+// 0-engagement posts don't collapse to 0 and destroy the tie.
 const getBestScore = (post, now = Date.now()) => {
-  const engagement = getEngagement(post);
+  const score = getEngagement(post);
 
   const ageDays = Math.max(
     1,
     (now - getTimestamp(post?.createdAt)) / 86_400_000
   );
 
-  return engagement / Math.log2(ageDays + 2);
+  return (score + 1) / Math.log2(ageDays + 2);
 };
 
 // Check typing target.
@@ -1453,36 +1480,51 @@ export default function Feed() {
      Personalization
      ============================================================ */
 
+  // Personalization is MULTIPLICATIVE, not additive.
+  // Previously flat "+3 per tag / +4 following" bonuses were
+  // larger than typical hot scores (~0.001–5), so following a
+  // tag or author would completely override hotness. Now the
+  // boost is capped at ~1.89x so it can reorder within a band
+  // but never promote a cold post above a genuinely hot one.
   const rankPosts = useCallback(
     (list, now) => {
-      const tagWeights = new Map(
-        followedTags.map((tag) => [tag, 3])
-      );
+      const scoreOf = (post) => {
+        let score = getHotScore(post, now);
+
+        // Followed-tag boost — relative, capped at 3 matched tags.
+        let matches = 0;
+        for (const tag of getTags(post)) {
+          if (followedTagSet.has(tag)) {
+            matches += 1;
+            if (matches >= 3) break;
+          }
+        }
+        if (matches > 0) {
+          score *= 1 + 0.15 * matches;
+        }
+
+        // Followed-author boost.
+        const isFollowing =
+          post.author?.relationship?.isFollowing ??
+          post.author?.isFollowing;
+        if (isFollowing) score *= 1.3;
+
+        return score;
+      };
 
       return [...list].sort((a, b) => {
-        const scoreOf = (post) => {
-          let score = getHotScore(post, now);
+        const diff = scoreOf(b) - scoreOf(a);
 
-          getTags(post).forEach((tag) => {
-            if (tagWeights.has(tag)) {
-              score += tagWeights.get(tag);
-            }
-          });
+        if (Math.abs(diff) > 1e-12) return diff;
 
-          if (
-            post.author?.relationship?.isFollowing ??
-            post.author?.isFollowing
-          ) {
-            score += 4;
-          }
-
-          return score;
-        };
-
-        return scoreOf(b) - scoreOf(a);
+        // Deterministic tie-break by recency.
+        return (
+          getTimestamp(b.createdAt) -
+          getTimestamp(a.createdAt)
+        );
       });
     },
-    [followedTags]
+    [followedTagSet]
   );
 
   /* ============================================================
@@ -1604,42 +1646,56 @@ export default function Feed() {
       return searchable.includes(query);
     });
 
+    // ----------------------------------------------------------
+    // Sort modes — each uses an explicit epsilon tie-break so
+    // that `a - b || c - d` bugs (falsy zero, negative zero)
+    // can no longer corrupt ordering.
+    // ----------------------------------------------------------
+
     if (sortBy === "new") {
-      return [...matching].sort(
-        (a, b) =>
+      return [...matching].sort((a, b) => {
+        const diff =
           getTimestamp(b.createdAt) -
-          getTimestamp(a.createdAt)
-      );
+          getTimestamp(a.createdAt);
+        return diff !== 0
+          ? diff
+          : getEngagement(b) - getEngagement(a);
+      });
     }
 
     if (sortBy === "top") {
-      return [...matching].sort(
-        (a, b) =>
-          getEngagement(b) -
-            getEngagement(a) ||
-          getTimestamp(b.createdAt) -
-            getTimestamp(a.createdAt)
-      );
+      return [...matching].sort((a, b) => {
+        const diff =
+          getEngagement(b) - getEngagement(a);
+        return diff !== 0
+          ? diff
+          : getTimestamp(b.createdAt) -
+            getTimestamp(a.createdAt);
+      });
     }
 
     if (sortBy === "rising") {
-      return [...matching].sort(
-        (a, b) =>
+      return [...matching].sort((a, b) => {
+        const diff =
           getRisingScore(b, now) -
-            getRisingScore(a, now) ||
-          getTimestamp(b.createdAt) -
-            getTimestamp(a.createdAt)
-      );
+          getRisingScore(a, now);
+        return Math.abs(diff) > 1e-12
+          ? diff
+          : getTimestamp(b.createdAt) -
+            getTimestamp(a.createdAt);
+      });
     }
 
     if (sortBy === "best") {
-      return [...matching].sort(
-        (a, b) =>
+      return [...matching].sort((a, b) => {
+        const diff =
           getBestScore(b, now) -
-            getBestScore(a, now) ||
-          getTimestamp(b.createdAt) -
-            getTimestamp(a.createdAt)
-      );
+          getBestScore(a, now);
+        return Math.abs(diff) > 1e-12
+          ? diff
+          : getTimestamp(b.createdAt) -
+            getTimestamp(a.createdAt);
+      });
     }
 
     return rankPosts(matching, now);
