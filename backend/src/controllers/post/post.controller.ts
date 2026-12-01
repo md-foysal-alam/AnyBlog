@@ -1,47 +1,63 @@
+// Copyright 2026 Foysal Alam Rohan
+// Licensed under the Apache License, Version 2.0.
+
 import type { Request, Response } from "express";
 import asyncHandler from "../../utils/asyncHandler.ts";
-import PostService from "./post.service.ts";
 import appError from "../../utils/appError.ts";
+import PostService from "./post.service.ts";
 
 class PostController {
+  public getFeed = asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as any).account?.id as string | undefined;
+    const feed = await PostService.getFeed(userId);
 
-    public getFeed = asyncHandler(async (req: Request, res: Response) => {
-        const userId = (req as any).account?.id as string | undefined;
-        const feed   = await PostService.getFeed(userId);
-
-        return res.status(200).json({
-            success : true,
-            message : "Feed loaded",
-            data    : feed,
-        });
+    return res.status(200).json({
+      success: true,
+      message: "Feed loaded",
+      data: feed,
     });
+  });
 
-    public getPost = asyncHandler(async (req: Request, res: Response) => {
-        const userId = (req as any).account?.id as string | undefined;
-        const postId = String(req.params.id);
-        const post   = await PostService.getPostById(postId, userId);
+  // Legacy UUID endpoint; keep it while old links or clients still use it.
+  public getPost = asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as any).account?.id as string | undefined;
+    const postId = String(req.params.id);
+    const post = await PostService.getPostById(postId, userId);
 
-        return res.status(200).json({
-            success : true,
-            message : "Post loaded",
-            data    : post,
-        });
+    return res.status(200).json({
+      success: true,
+      message: "Post loaded",
+      data: post,
     });
+  });
 
-    public createPost = asyncHandler(async (req: Request, res: Response) => {
-        const authorId = (req as any).account?.id;
-        if (!authorId) throw new appError("Unauthorized", 401);
+  // Public UUID-free endpoint: GET /anyblog/posts/slug/:slug
+  public getPostBySlug = asyncHandler(async (req: Request, res: Response) => {
+    const userId = (req as any).account?.id as string | undefined;
+    const slug = String(req.params.slug);
+    const post = await PostService.getPostBySlug(slug, userId);
 
-        const post = await PostService.createPost(authorId, req.body);
-
-        return res.status(201).json({
-            success : true,
-            message : "Post created",
-            data    : post,
-        });
+    return res.status(200).json({
+      success: true,
+      message: "Post loaded",
+      data: post,
     });
+  });
 
-    public updatePost = asyncHandler(async (req: Request, res: Response) => {
+  public createPost = asyncHandler(async (req: Request, res: Response) => {
+    const authorId = (req as any).account?.id;
+    if (!authorId) throw new appError("Unauthorized", 401);
+
+    const post = await PostService.createPost(authorId, req.body);
+
+    return res.status(201).json({
+      success: true,
+      message: "Post created",
+      data: post,
+    });
+  });
+
+  public updatePost = asyncHandler(async (req: Request, res: Response) => {
     const authorId = (req as any).account?.id;
     if (!authorId) throw new appError("Unauthorized", 401);
 
@@ -49,13 +65,13 @@ class PostController {
     const updated = await PostService.updatePost(postId, authorId, req.body);
 
     return res.status(200).json({
-        success : true,
-        message : "Post updated",
-        data    : updated,
+      success: true,
+      message: "Post updated",
+      data: updated,
     });
-});
+  });
 
-public deletePost = asyncHandler(async (req: Request, res: Response) => {
+  public deletePost = asyncHandler(async (req: Request, res: Response) => {
     const authorId = (req as any).account?.id;
     if (!authorId) throw new appError("Unauthorized", 401);
 
@@ -63,25 +79,24 @@ public deletePost = asyncHandler(async (req: Request, res: Response) => {
     await PostService.deletePost(postId, authorId);
 
     return res.status(200).json({
-        success : true,
-        message : "Post deleted",
+      success: true,
+      message: "Post deleted",
     });
-});
+  });
 
-    // 👇 NEW
-    public toggleReaction = asyncHandler(async (req: Request, res: Response) => {
-        const accountId = (req as any).account?.id;
-        if (!accountId) throw new appError("Unauthorized", 401);
+  public toggleReaction = asyncHandler(async (req: Request, res: Response) => {
+    const accountId = (req as any).account?.id;
+    if (!accountId) throw new appError("Unauthorized", 401);
 
-        const postId = String(req.params.id);
-        const result = await PostService.toggleReaction(postId, accountId);
+    const postId = String(req.params.id);
+    const result = await PostService.toggleReaction(postId, accountId);
 
-        return res.status(200).json({
-            success : true,
-            message : result.liked ? "Reacted" : "Reaction removed",
-            data    : result,   // { liked: boolean, likeCount: number }
-        });
+    return res.status(200).json({
+      success: true,
+      message: result.liked ? "Reacted" : "Reaction removed",
+      data: result,
     });
+  });
 }
 
 export default new PostController();
