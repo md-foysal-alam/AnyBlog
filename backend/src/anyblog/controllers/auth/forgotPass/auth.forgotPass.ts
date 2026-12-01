@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import asyncHandler from "../../../utils/asyncHandler.ts";
 import appError from "../../../utils/appError.ts";
 import { db } from "../../../db/db.ts";
-import { accounts } from "../../../models/schema.ts";
+import { accounts, credentials } from "../../../models/schema.ts";
 import AuthOtp from "../otp/auth.otp.ts";
 import Mailer from "../../../utils/mailer.ts";
 
@@ -13,8 +13,18 @@ const GENERIC_RESPONSE = {
     message : "If that email exists, a reset code has been sent.",
 };
 
+// Floor response time so an attacker can't time-side-channel account existence
+// (sending mail is much slower than a not-found lookup).
+const MIN_RESPONSE_MS = 300;
+const floorDelay = async (startedAt: number) => {
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < MIN_RESPONSE_MS)
+        await new Promise((r) => setTimeout(r, MIN_RESPONSE_MS - elapsed));
+};
+
 class AuthForgotPassword {
     public ForgotPassword = asyncHandler(async (req: Request, res: Response) => {
+        const startedAt = Date.now();
         const email = String(req.body?.email ?? "").trim().toLowerCase();
 
         if (!email || email.length > 254) throw new appError("email is required.", 400);
@@ -30,23 +40,37 @@ class AuthForgotPassword {
             .where(eq(accounts.email, email))
             .limit(1);
 
-        // identical response whether or not the account exists; work happens in background
+        // CHANGED: only issue + send if the account also has password credentials.
+        // OAuth-only accounts have nothing to reset — sending them a code is a
+        // dead end and gives them a confusing "invalid code" when they try to use it.
+        // Response stays identical either way.
         if (account) {
-            void (async () => {
-                try {
+            try {
+                const [cred] = await db
+                    .select({ id: credentials.id })
+                    .from(credentials)
+                    .where(eq(credentials.accountId, account.id))
+                    .limit(1);
+
+                if (cred) {
+                    // CHANGED: await instead of fire-and-forget. On serverless
+                    // the function freezes at res.json and the mail never leaves.
                     const issued = await AuthOtp.issue(account.id, "password_reset");
-                    if (!issued) return; // cooldown: silently ignore
-                    await Mailer.sendPasswordReset(account.email, {
-                        name      : account.displayName || account.username,
-                        otp       : issued.otp,
-                        expiresAt : issued.expiresAt,
-                    });
-                } catch (err) {
-                    console.error("Failed to send password reset OTP:", err);
+                    if (issued) {
+                        await Mailer.sendPasswordReset(account.email, {
+                            name      : account.displayName || account.username,
+                            otp       : issued.otp,
+                            expiresAt : issued.expiresAt,
+                        });
+                    }
+                    // issued === null → 60s cooldown, silently skip
                 }
-            })();
+            } catch (err) {
+                console.error("Failed to send password reset OTP:", err);
+            }
         }
 
+        await floorDelay(startedAt);
         return res.status(200).json(GENERIC_RESPONSE);
     });
 }

@@ -30,8 +30,22 @@ class ResetPassword {
             .where(eq(accounts.email, email))
             .limit(1);
 
-        if (!account) throw new appError("Invalid or expired code.", 401);
+        // CHANGED: same generic error for "no account" and "no credentials".
+        // Returning "This account does not use a password" would let an attacker
+        // probe account existence without ever knowing the OTP.
+        // (With the fix in forgot-pass, OAuth-only accounts never receive an OTP
+        //  in the first place, so this branch is purely defence-in-depth.)
+        const [cred] = account
+            ? await db
+                  .select({ id: credentials.id })
+                  .from(credentials)
+                  .where(eq(credentials.accountId, account.id))
+                  .limit(1)
+            : [];
 
+        if (!account || !cred) throw new appError("Invalid or expired code.", 401);
+
+        // Atomic: increments attempts, timing-safe compares, deletes on success.
         await AuthOtp.verifyAndConsume(account.id, "password_reset", otp);
 
         const passwordHash = await bcrypt.hash(newPassword, 12);
@@ -44,11 +58,13 @@ class ResetPassword {
                 .where(eq(credentials.accountId, account.id))
                 .returning({ id: credentials.id });
 
+            // Should be impossible given the check above, but keep the invariant.
             if (updated.length === 0)
-                throw new appError("Account has no password credentials.", 400);
+                throw new appError("Invalid or expired code.", 401);
 
             await tx.delete(sessions).where(eq(sessions.accountId, account.id));
 
+            // Treat "received reset OTP" as proof of email ownership.
             await tx
                 .update(accounts)
                 .set({ emailVerified: true, updatedAt: now })

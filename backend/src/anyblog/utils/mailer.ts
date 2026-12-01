@@ -4,9 +4,7 @@ const appName = () => process.env.APP_NAME || "anyBlog";
 const appUrl  = () => (process.env.APP_URL || "").replace(/\/+$/, "");
 const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
-/* =====================================================================
- * Helpers
- * ===================================================================== */
+/* Helpers */
 const escapeHtml = (s: string) =>
   String(s)
     .replace(/&/g, "&amp;")
@@ -29,9 +27,7 @@ const minutesLeft = (expiresAt: Date | undefined, fallback = 10) => {
   return Number.isFinite(ms) && ms > 0 ? Math.max(1, Math.ceil(ms / 60000)) : fallback;
 };
 
-/* =====================================================================
- * Design tokens (match the site: warm terracotta on soft neutrals)
- * ===================================================================== */
+/* Design tokens (match the site: warm terracotta on soft neutrals) */
 const C = {
   bg      : "#f6f1ec",
   card    : "#ffffff",
@@ -45,9 +41,7 @@ const C = {
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS  = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
-/* =====================================================================
- * Layout (table-based and inline-styled for email client compatibility)
- * ===================================================================== */
+/* Layout (table-based and inline-styled for email client compatibility) */
 type LayoutArgs = {
   preheader : string;
   heading   : string;
@@ -115,9 +109,7 @@ const button = (href: string, label: string) =>
      </tr>
    </table>`;
 
-/* =====================================================================
- * Mailer
- * ===================================================================== */
+/* Mailer */
 class Mailer {
   private async send(to: string, subject: string, html: string, text: string) {
     const apiKey = process.env.BREVO_API_KEY;

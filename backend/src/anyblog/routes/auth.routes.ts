@@ -6,7 +6,7 @@ import { authLimiter, otpLimiter, forgotLimiter } from "../middlewares/rateLimit
 import Signup from "../controllers/auth/signup/signup.ts";
 import Signin from "../controllers/auth/signin/auth.signin.ts";
 import VerifySigninOtp from "../controllers/auth/signin/auth.verifySigninOtp.ts";
-import ForgotPassword from "../controllers/auth/forgotPass/forgotPass.ts";
+import ForgotPassword from "../controllers/auth/forgotPass/auth.forgotPass.ts";
 import ResetPassword from "../controllers/auth/resetPass/auth.resetPass.ts";
 import VerifyEmail from "../controllers/auth/verifyEmail/verifyEmail.ts";
 import Logout from "../controllers/auth/logout/logout.ts";
@@ -22,9 +22,7 @@ router.post("/reset-password",    otpLimiter,    ResetPassword.ResetPassword);
 router.post("/verify-email",      VerifyEmail.VerifyEmail);
 router.get ("/verify-email",      VerifyEmail.VerifyEmail);
 
-// /me MUST run verifySession first, otherwise req.account is undefined => 401
 router.get ("/me",     verifySession, Me.Me);
 router.post("/logout", Logout.Logout);
 
 export default router;
-
