@@ -67,7 +67,7 @@ export function getPublicPostUrl(post) {
 
 export function getPublicProfileUrl(author) {
   if (!author?.username) return "";
-  return `/users/${encodeURIComponent(author.username)}`;
+  return `/user/${encodeURIComponent(author.username)}`;
 }
 
 export function getTags(post) {
