@@ -30,7 +30,7 @@ app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
 // MOUNT ROUTES
 // PUBLIC router FIRST: authRouter may have a global auth guard that would
 // otherwise return 401 to guests before userRouter is reached.
-app.use("/anyblog/users", userRouter);
+app.use("/anyblog/user", userRouter);
 
 app.use("/anyblog", authRouter);
 app.use("/anyblog/posts", postRouter);
