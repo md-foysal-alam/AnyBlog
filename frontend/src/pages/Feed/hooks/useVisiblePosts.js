@@ -1,0 +1,156 @@
+import { useMemo } from "react";
+import { KNOWN_LANGUAGE_CODES, RANGES } from "../constants.js";
+import {
+  getBestScore,
+  getEngagement,
+  getHotScore,
+  getRisingScore,
+  getTags,
+  getTimestamp,
+  readingTime,
+} from "../utils.js";
+
+// Applies every filter, then sorts. Returns the full (unpaginated) list.
+export default function useVisiblePosts({
+  posts,
+  searchQuery,
+  sortBy,
+  range,
+  filter,
+  activeTag,
+  language,
+  minRead,
+  hideRead,
+  onlyCovers,
+  isHiddenPost,
+  savedSet,
+  readSet,
+  followedTagSet,
+}) {
+  return useMemo(() => {
+    const query = searchQuery.toLocaleLowerCase();
+    const now = Date.now();
+    const rangeMs =
+      RANGES.find((item) => item.value === range)?.ms ?? Infinity;
+
+    const isFollowingAuthor = (post) =>
+      post.author?.relationship?.isFollowing ?? post.author?.isFollowing;
+
+    const matching = posts.filter((post) => {
+      const id = String(post.id);
+      const hidden = isHiddenPost(post);
+
+      if (filter === "hidden" ? !hidden : hidden) return false;
+      if (filter === "read" && !readSet.has(id)) return false;
+      if (hideRead && filter !== "read" && readSet.has(id)) return false;
+      if (filter === "saved" && !savedSet.has(id)) return false;
+      if (filter === "following" && !isFollowingAuthor(post)) return false;
+
+      if (
+        filter === "mytags" &&
+        !getTags(post).some((tag) => followedTagSet.has(tag))
+      ) {
+        return false;
+      }
+
+      if (activeTag && !getTags(post).includes(activeTag)) return false;
+
+      if (language) {
+        const postLanguage = String(post.language ?? "").trim().toLowerCase();
+
+        if (language === "other") {
+          if (!postLanguage || KNOWN_LANGUAGE_CODES.has(postLanguage)) {
+            return false;
+          }
+        } else if (postLanguage !== language) {
+          return false;
+        }
+      }
+
+      if (minRead && readingTime(post.content) < minRead) return false;
+      if (onlyCovers && !post.media?.[0]?.url) return false;
+
+      if (
+        (sortBy === "top" || sortBy === "best") &&
+        now - getTimestamp(post.createdAt) > rangeMs
+      ) {
+        return false;
+      }
+
+      if (!query) return true;
+
+      const searchable = [
+        post.title,
+        post.content,
+        post.author?.username,
+        post.author?.displayName,
+        ...getTags(post),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase();
+
+      return searchable.includes(query);
+    });
+
+    const byRecency = (a, b) =>
+      getTimestamp(b.createdAt) - getTimestamp(a.createdAt);
+
+    // Sort with a recency tie-break (epsilon-safe for float scores).
+    const sortByScore = (scoreOf) =>
+      [...matching].sort((a, b) => {
+        const diff = scoreOf(b) - scoreOf(a);
+        return Math.abs(diff) > 1e-12 ? diff : byRecency(a, b);
+      });
+
+    if (sortBy === "new") {
+      return [...matching].sort((a, b) => {
+        const diff = byRecency(a, b);
+        return diff !== 0 ? diff : getEngagement(b) - getEngagement(a);
+      });
+    }
+
+    if (sortBy === "top") {
+      return [...matching].sort((a, b) => {
+        const diff = getEngagement(b) - getEngagement(a);
+        return diff !== 0 ? diff : byRecency(a, b);
+      });
+    }
+
+    if (sortBy === "rising") return sortByScore((p) => getRisingScore(p, now));
+    if (sortBy === "best") return sortByScore((p) => getBestScore(p, now));
+
+    // Hot: multiplicative personalization (followed tags / authors).
+    return sortByScore((post) => {
+      let score = getHotScore(post, now);
+
+      let matches = 0;
+      for (const tag of getTags(post)) {
+        if (followedTagSet.has(tag)) {
+          matches += 1;
+          if (matches >= 3) break;
+        }
+      }
+      if (matches > 0) score *= 1 + 0.15 * matches;
+
+      if (isFollowingAuthor(post)) score *= 1.3;
+
+      return score;
+    });
+  }, [
+    posts,
+    searchQuery,
+    sortBy,
+    range,
+    filter,
+    activeTag,
+    language,
+    minRead,
+    hideRead,
+    onlyCovers,
+    isHiddenPost,
+    savedSet,
+    readSet,
+    followedTagSet,
+  ]);
+}

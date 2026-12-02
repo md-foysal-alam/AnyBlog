@@ -1514,6 +1514,12 @@ kbd {
   .toast {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
+  .streak-card {
+    display: none;
+  }
+  .side-feeds{
+    display: none;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1670,5 +1676,350 @@ kbd {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ==========================================
+   anyBlog — Modern PostCard Design
+   ========================================== */
+
+.feed-card {
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow 0.2s ease;
+}
+
+.feed-card:hover {
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 5px 18px rgba(0, 0, 0, 0.045);
+}
+
+.feed-card-body {
+  padding: 18px 20px 12px;
+}
+
+/* Author header */
+
+.post-author {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 11px;
+  margin-bottom: 17px;
+}
+
+.post-avatar-link {
+  display: block;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  border-radius: 50%;
+}
+
+.post-avatar {
+  display: block;
+  width: 43px;
+  height: 43px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--bg-soft);
+  outline: 2px solid var(--border);
+  outline-offset: 2px;
+  transition:
+    outline-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.post-avatar-link:hover .post-avatar {
+  outline-color: var(--primary);
+  transform: scale(1.05);
+}
+
+.post-author-info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.post-author-name {
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.post-author-name:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.post-author-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.post-meta-dot {
+  opacity: 0.6;
+}
+
+.post-new-badge {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.post-follow {
+  flex: 0 0 auto;
+}
+
+.post-follow .feed-follow-btn {
+  min-height: 30px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+/* Status */
+
+.post-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Title */
+
+.feed-card-title {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: clamp(20px, 2.1vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.feed-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.feed-card-title a:hover {
+  color: var(--primary);
+}
+
+/* Tags */
+
+.feed-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.feed-tag {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-soft);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.feed-tag:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+/* Cover image */
+
+.feed-thumb-link {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  margin: 8px 0 14px;
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.feed-thumb {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 30vw, 310px);
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.feed-thumb-link:hover .feed-thumb {
+  transform: scale(1.025);
+}
+
+/* Excerpt */
+
+.feed-card-excerpt {
+  display: -webkit-box;
+  margin: 0 0 12px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+/* Action bar */
+
+.feed-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 11px 16px 13px;
+  border-top: 1px solid var(--border);
+}
+
+.feed-actions .action-btn {
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.feed-actions .read-time {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* Featured post */
+
+.feed-card.featured .feed-card-title {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.25;
+}
+
+.feed-card.featured .featured-cover img {
+  height: clamp(220px, 36vw, 370px);
+}
+
+/* Read and hidden */
+
+.feed-card.is-read .feed-card-title a {
+  color: var(--muted);
+}
+
+.feed-card.is-hidden {
+  opacity: 0.75;
+}
+
+/* Keyboard accessibility */
+
+.post-avatar-link:focus-visible,
+.post-author-name:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 5px;
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+  .feed-card {
+    border-radius: 13px;
+  }
+
+  .feed-card-body {
+    padding: 14px 13px 10px;
+  }
+
+  .post-author {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .post-avatar,
+  .post-avatar-link {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  .post-author-name {
+    font-size: 13px;
+  }
+
+  .post-author-details {
+    font-size: 11px;
+  }
+
+  .post-follow .feed-follow-btn {
+    min-height: 28px;
+    padding: 4px 9px;
+  }
+
+  .feed-card-title {
+    font-size: 20px;
+  }
+
+  .feed-thumb {
+    height: 190px;
+  }
+
+  .feed-actions {
+    padding: 9px 10px 11px;
+    gap: 3px;
+  }
+
+  .feed-actions .action-btn {
+    padding: 5px 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .post-author-details {
+    gap: 4px;
+    font-size: 10px;
+  }
+
+  .post-follow .feed-follow-btn {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+
+  .feed-card-title {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-avatar,
+  .feed-thumb {
+    transition: none;
   }
 }

@@ -1005,7 +1005,7 @@ export default function PostDetail() {
 
               {post.author?.username && (
                 <Link
-                  to={`/users/${encodeURIComponent(post.author.username)}`}
+                  to={`/user/${encodeURIComponent(post.author.username)}`}
                   className="btn btn-ghost btn-sm"
                 >
                   View profile

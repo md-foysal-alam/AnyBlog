@@ -157,7 +157,7 @@ function MyProfileRedirect() {
 
   return (
     <Navigate
-      to={`/users/${encodeURIComponent(account.username)}`}
+      to={`/user/${encodeURIComponent(account.username)}`}
       replace
     />
   );
@@ -199,7 +199,7 @@ export default function App() {
 
       {/* Public profiles */}
       <Route
-        path="/users/:username"
+        path="/user/:username"
         element={<Dashboard />}
       />
 

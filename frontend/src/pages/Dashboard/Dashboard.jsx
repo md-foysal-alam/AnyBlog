@@ -502,7 +502,7 @@ function SocialLink({ href, label, Icon }) {
 }
 
 /* =====================================================================
- * Dashboard page (public profile: /users/:username)
+ * Dashboard page (public profile: /user/:username)
  * ===================================================================== */
 export default function Dashboard() {
   const { username: paramUsername } = useParams();
@@ -561,7 +561,7 @@ export default function Dashboard() {
     const target = profile.account.username;
 
     if (!account) {
-      nav("/signin", { state: { from: `/users/${target}` } });
+      nav("/signin", { state: { from: `/user/${target}` } });
       return;
     }
 
@@ -709,7 +709,7 @@ export default function Dashboard() {
             {!account && (
               <Link
                 to="/signin"
-                state={{ from: `/users/${user.username}` }}
+                state={{ from: `/user/${user.username}` }}
                 className="btn btn-primary btn-sm"
               >
                 Sign in

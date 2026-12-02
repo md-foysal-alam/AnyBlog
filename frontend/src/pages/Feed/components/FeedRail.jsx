@@ -1,0 +1,170 @@
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import RailCard from "./RailCard.jsx";
+import {
+  authorName,
+  getAvatarUrl,
+  getEngagement,
+  getPublicPostUrl,
+} from "../utils.js";
+
+function SeeAll({ to }) {
+  return (
+    <Link to={to} className="rail-card-more">
+      See all
+      <ChevronRight size={12} />
+    </Link>
+  );
+}
+
+// Numbered list of posts. `hash` links straight to the comments.
+function PostList({ posts, subtitle, hash = "" }) {
+  return (
+    <ol className="rail-list">
+      {posts.map((post, index) => {
+        const url = getPublicPostUrl(post);
+
+        return (
+          <li key={post.id}>
+            <Link to={url ? `${url}${hash}` : "/"}>
+              {post.title || "Untitled story"}
+            </Link>
+
+            <span className="muted">{subtitle(post, index)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+export default function FeedRail({
+  trendingPosts,
+  risingPosts,
+  bestPosts,
+  discussions,
+  topWriters,
+  savedCount,
+  onOpenSaved,
+}) {
+  return (
+    <aside className="feed-rail" aria-label="Discover">
+      {trendingPosts.length > 0 && (
+        <RailCard title="Trending now" action={<SeeAll to="/trending" />}>
+          <PostList
+            posts={trendingPosts}
+            subtitle={(post, i) =>
+              `#${i + 1} · ${authorName(post)} · ${post.commentCount ?? 0} comments`
+            }
+          />
+        </RailCard>
+      )}
+
+      {risingPosts.length > 0 && (
+        <RailCard title="Rising fast" action={<SeeAll to="/rising" />}>
+          <PostList
+            posts={risingPosts}
+            subtitle={(post, i) =>
+              `#${i + 1} · ${post.voteCount ?? 0} votes · ${
+                post.commentCount ?? 0
+              } comments`
+            }
+          />
+        </RailCard>
+      )}
+
+      {bestPosts.length > 0 && (
+        <RailCard title="Best of the week" action={<SeeAll to="/top" />}>
+          <PostList
+            posts={bestPosts}
+            subtitle={(post, i) =>
+              `#${i + 1} · ${Math.round(getEngagement(post))} pts · ${authorName(
+                post
+              )}`
+            }
+          />
+        </RailCard>
+      )}
+
+      {discussions.length > 0 && (
+        <RailCard title="Active discussions">
+          <PostList
+            posts={discussions}
+            hash="#comments"
+            subtitle={(post) => `${post.commentCount} comments`}
+          />
+        </RailCard>
+      )}
+
+      {topWriters.length > 0 && (
+        <RailCard title="Top writers">
+          <ul className="rail-writers">
+            {topWriters.map(({ key, author, count }) => (
+              <li key={key}>
+                <img src={getAvatarUrl(author)} alt="" className="feed-avatar" />
+
+                <div>
+                  <Link
+                    to={`/users/${encodeURIComponent(author?.username || key)}`}
+                    className="feed-author"
+                  >
+                    {author?.displayName || author?.username || key}
+                  </Link>
+
+                  <span className="muted">
+                    {count} {count === 1 ? "story" : "stories"}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </RailCard>
+      )}
+
+      <RailCard title="Reading list">
+        <div className="rail-reading-list">
+          <p className="muted">
+            {savedCount === 0
+              ? "Nothing saved yet."
+              : `${savedCount} saved ${savedCount === 1 ? "story" : "stories"}`}
+          </p>
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onOpenSaved}
+          >
+            Open reading list
+          </button>
+        </div>
+      </RailCard>
+
+      <div className="rail-card">
+        <h3>Keyboard shortcuts</h3>
+
+        <dl className="kbd-list">
+          <dt><kbd>/</kbd></dt>
+          <dd>Search</dd>
+
+          <dt><kbd>j</kbd> / <kbd>k</kbd></dt>
+          <dd>Next / previous story</dd>
+
+          <dt><kbd>o</kbd></dt>
+          <dd>Open story</dd>
+
+          <dt><kbd>s</kbd></dt>
+          <dd>Add to reading list</dd>
+
+          <dt><kbd>h</kbd></dt>
+          <dd>Hide / unhide story</dd>
+
+          <dt><kbd>r</kbd></dt>
+          <dd>Refresh feed</dd>
+
+          <dt><kbd>?</kbd></dt>
+          <dd>Show all shortcuts</dd>
+        </dl>
+      </div>
+    </aside>
+  );
+}
