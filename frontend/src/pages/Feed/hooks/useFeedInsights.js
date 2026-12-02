@@ -9,7 +9,6 @@ import {
   getTimestamp,
 } from "../utils.js";
 
-// Data for the sidebars: popular tags, trending, rising, best, writers...
 export default function useFeedInsights({ posts, isHiddenPost, savedSet }) {
   const openPosts = useMemo(
     () => posts.filter((post) => !isHiddenPost(post)),
@@ -66,7 +65,8 @@ export default function useFeedInsights({ posts, isHiddenPost, savedSet }) {
       [...openPosts]
         .filter((post) => Number(post.commentCount ?? 0) > 0)
         .sort(
-          (a, b) => Number(b.commentCount ?? 0) - Number(a.commentCount ?? 0)
+          (a, b) =>
+            Number(b.commentCount ?? 0) - Number(a.commentCount ?? 0)
         )
         .slice(0, 4),
     [openPosts]
@@ -91,14 +91,18 @@ export default function useFeedInsights({ posts, isHiddenPost, savedSet }) {
       byAuthor.set(key, entry);
     });
 
-    return [...byAuthor.values()].sort((a, b) => b.score - a.score).slice(0, 5);
+    return [...byAuthor.values()]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
   }, [openPosts]);
 
   const readingListPosts = useMemo(
     () =>
       posts
         .filter((post) => savedSet.has(String(post.id)))
-        .sort((a, b) => getTimestamp(b.createdAt) - getTimestamp(a.createdAt)),
+        .sort(
+          (a, b) => getTimestamp(b.createdAt) - getTimestamp(a.createdAt)
+        ),
     [posts, savedSet]
   );
 

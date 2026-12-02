@@ -8,13 +8,15 @@ import {
   writeJson,
 } from "../utils.js";
 
-// Saved / hidden / muted / followed-tags / read lists + reading streak.
-// Everything is stored in localStorage (per browser, not per account).
 export default function useFeedLists({ showToast }) {
   const [savedIds, setSavedIds] = useState(() => readList(KEYS.saved));
   const [hiddenIds, setHiddenIds] = useState(() => readList(KEYS.hidden));
-  const [mutedAuthors, setMutedAuthors] = useState(() => readList(KEYS.muted));
-  const [followedTags, setFollowedTags] = useState(() => readList(KEYS.tags));
+  const [mutedAuthors, setMutedAuthors] = useState(() =>
+    readList(KEYS.muted)
+  );
+  const [followedTags, setFollowedTags] = useState(() =>
+    readList(KEYS.tags)
+  );
   const [readIds, setReadIds] = useState(() => readList(KEYS.read));
   const [streak, setStreak] = useState(readStreak);
 
@@ -32,7 +34,9 @@ export default function useFeedLists({ showToast }) {
     (id) => {
       const key = String(id);
       updateList(setSavedIds, KEYS.saved, (list) =>
-        list.includes(key) ? list.filter((item) => item !== key) : [...list, key]
+        list.includes(key)
+          ? list.filter((item) => item !== key)
+          : [...list, key]
       );
     },
     [updateList]
@@ -98,7 +102,9 @@ export default function useFeedLists({ showToast }) {
   const toggleFollowTag = useCallback(
     (tag) =>
       updateList(setFollowedTags, KEYS.tags, (list) =>
-        list.includes(tag) ? list.filter((item) => item !== tag) : [...list, tag]
+        list.includes(tag)
+          ? list.filter((item) => item !== tag)
+          : [...list, tag]
       ),
     [updateList]
   );
@@ -136,7 +142,10 @@ export default function useFeedLists({ showToast }) {
   const mutedSet = useMemo(() => new Set(mutedAuthors), [mutedAuthors]);
   const savedSet = useMemo(() => new Set(savedIds), [savedIds]);
   const readSet = useMemo(() => new Set(readIds), [readIds]);
-  const followedTagSet = useMemo(() => new Set(followedTags), [followedTags]);
+  const followedTagSet = useMemo(
+    () => new Set(followedTags),
+    [followedTags]
+  );
 
   const isHiddenPost = useCallback(
     (post) =>

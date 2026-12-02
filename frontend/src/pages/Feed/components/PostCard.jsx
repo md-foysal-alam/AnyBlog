@@ -305,6 +305,15 @@ export default function PostCard({
 
           {/* Action bar */}
           <footer className="post-actions" onClick={stopCardClick}>
+            
+            <ReactButton
+              post={post}
+              account={account}
+              token={token}
+              onNeedAuth={onNeedAuth}
+              variant="tweet"
+            />
+
             <Link
               to={postUrl ? `${postUrl}#comments` : "/"}
               className="post-action"
@@ -314,14 +323,6 @@ export default function PostCard({
               <MessageCircle />
               <span>{commentCount > 0 ? commentCount : ""}</span>
             </Link>
-
-            <ReactButton
-              post={post}
-              account={account}
-              token={token}
-              onNeedAuth={onNeedAuth}
-              variant="tweet"
-            />
 
             <button
               type="button"
