@@ -64,8 +64,11 @@ export default function WritePost() {
     Math.ceil(wordCount / 200)
   );
 
+  // ✅ CHANGED: content is now optional — only the title is required.
+  //    This mirrors the backend, which no longer validates content
+  //    on create (the check is commented out in PostService.createPost).
   const canSubmit =
-    Boolean(title.trim() && content.trim()) &&
+    Boolean(title.trim()) &&
     !loading;
 
   /* ============================================================
@@ -505,10 +508,10 @@ export default function WritePost() {
               value={content}
               onChange={(event) => setContent(event.target.value)}
               placeholder={
-                "Tell your story…\n\nStart with an idea, a question, or a moment worth sharing."
+                "Tell your story…\n\nStart with an idea, a question, or a moment worth sharing.\n\n(Optional — you can publish a title-only post.)"
               }
               rows={16}
-              required
+              // ✅ CHANGED: `required` removed — content is optional.
               disabled={loading}
             />
           ) : (
