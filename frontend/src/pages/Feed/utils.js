@@ -1,274 +1,209 @@
-import { getPostUrl } from "../../api/postUrl.js";
-import { KEYS } from "./constants.js";
+/* =============================================================
+   Feed utilities: identity, scoring, formatting, localStorage.
+   ============================================================= */
 
-/* ---------- text / time ---------- */
+export function authorKey(post) {
+  const author = post?.author;
+  if (!author) return "";
+  return String(author.username || author.id || author.displayName || "")
+    .trim()
+    .toLowerCase();
+}
 
-export const readingTime = (content = "") => {
-  const words = String(content ?? "")
+export function authorName(post) {
+  const author = post?.author;
+  if (!author) return "Unknown author";
+  return author.displayName || author.username || "Unknown author";
+}
+
+export function excerpt(content) {
+  return String(content || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300);
+}
+
+export function formatDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const diff = Date.now() - date.getTime();
+  const minutes = Math.floor(diff / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d`;
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function getAvatarUrl(author) {
+  if (!author) return "";
+  if (author.avatarUrl) return author.avatarUrl;
+  const seed = author.username || author.id || "user";
+  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+    seed
+  )}`;
+}
+
+export function getAwardTier(post) {
+  const score = Number(post?.awardTier ?? post?.award ?? 0);
+  if (score >= 3) return "gold";
+  if (score === 2) return "silver";
+  if (score === 1) return "bronze";
+  return null;
+}
+
+export function getPublicPostUrl(post) {
+  if (!post) return "";
+  if (post.slug) return `/posts/${post.slug}`;
+  if (post.canonicalUrl) return post.canonicalUrl;
+  return "";
+}
+
+export function getPublicProfileUrl(author) {
+  if (!author?.username) return "";
+  return `/users/${encodeURIComponent(author.username)}`;
+}
+
+export function getTags(post) {
+  const tags = post?.tags ?? post?.tagList ?? [];
+  if (!Array.isArray(tags)) return [];
+  return tags
+    .map((t) => (typeof t === "string" ? t : t?.name || t?.slug || ""))
+    .filter(Boolean);
+}
+
+export function getTimestamp(value) {
+  if (!value) return 0;
+  const t = new Date(value).getTime();
+  return Number.isNaN(t) ? 0 : t;
+}
+
+export function readingTime(content) {
+  const words = String(content || "")
     .trim()
     .split(/\s+/)
     .filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+}
 
-  return Math.max(1, Math.ceil(words / 200));
-};
-
-export const excerpt = (content = "", max = 220) => {
-  const clean = String(content ?? "").replace(/\s+/g, " ").trim();
-
-  return clean.length <= max ? clean : `${clean.slice(0, max).trimEnd()}…`;
-};
-
-export const getTimestamp = (value) => {
-  const timestamp = new Date(value || 0).getTime();
-
-  return Number.isFinite(timestamp) ? timestamp : 0;
-};
-
-export const formatDate = (iso) => {
-  const ts = getTimestamp(iso);
-
-  if (!ts) return "";
-
-  const min = Math.floor((Date.now() - ts) / 60_000);
-
-  if (min < 1) return "just now";
-  if (min < 60) return `${min}m ago`;
-
-  const hr = Math.floor(min / 60);
-
-  if (hr < 24) return `${hr}h ago`;
-
-  const day = Math.floor(hr / 24);
-
-  if (day < 7) return `${day}d ago`;
-
-  return new Date(ts).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-};
-
-export const escapeRegExp = (value) =>
-  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/* ---------- post / author data ---------- */
-
-export const getAvatarUrl = (author) => {
-  if (author?.avatarUrl) return author.avatarUrl;
-
-  const name = author?.displayName || author?.username || "user";
-
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(
-    name
-  )}&background=af6a51&color=fff`;
-};
-
-export const extractPosts = (response) => {
-  const payload = response?.data ?? response;
-
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.posts)) return payload.posts;
-
-  return [];
-};
-
-export const getTags = (post) =>
-  (Array.isArray(post?.tags) ? post.tags : [])
-    .map((tag) => (typeof tag === "string" ? tag : tag?.name || tag?.slug))
-    .filter(Boolean);
-
-export const authorName = (post) =>
-  post?.author?.displayName || post?.author?.username || "Anonymous";
-
-// Author identifier used for muting.
-export const authorKey = (post) =>
-  String(post?.author?.username || post?.author?.displayName || "");
-
-/* ---------- SEO-friendly post URLs: /username/post-slug ---------- */
-
-export const getPublicPostUrl = (post) => {
-  if (!post?.slug) {
-    console.error("Post is missing its slug:", post);
-    return null;
-  }
-
-  if (!post?.author?.username) {
-    console.error("Post is missing its author's username:", post);
-    return null;
-  }
-
-  return getPostUrl(post);
-};
-
-export const getAbsolutePostUrl = (post) => {
+export function getAbsolutePostUrl(post) {
   const path = getPublicPostUrl(post);
+  if (!path) return "";
+  if (path.startsWith("http")) return path;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}${path}`;
+}
 
-  if (!path) {
-    throw new Error("Cannot generate a public URL for this post.");
-  }
+export function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-  return new URL(path, window.location.origin).toString();
-};
-
-/* ---------- localStorage ---------- */
-
-export const readList = (key) => {
-  if (typeof window === "undefined") return [];
-
-  try {
-    const value = JSON.parse(window.localStorage.getItem(key) || "[]");
-
-    return Array.isArray(value) ? value.map(String) : [];
-  } catch {
-    return [];
-  }
-};
-
-
-/* ---------- public author profile URL ---------- */
-
-export const getPublicProfileUrl = (author) => {
-  const username = String(author?.username ?? "")
-    .trim()
-    .toLowerCase();
-
-  if (!username) return null;
-
-  return `/user/${encodeURIComponent(username)}`;
-};
-
-
-export const writeJson = (key, value) => {
-  if (typeof window === "undefined") return;
-
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore unavailable storage.
-  }
-};
-
-export const readPrefs = () => {
-  if (typeof window === "undefined") return {};
-
-  try {
-    return JSON.parse(window.localStorage.getItem(KEYS.prefs) || "{}") || {};
-  } catch {
-    return {};
-  }
-};
+export function isTyping(target) {
+  if (!target) return false;
+  const tag = target.tagName?.toLowerCase();
+  if (tag === "input" || tag === "textarea" || tag === "select") return true;
+  return target.isContentEditable === true;
+}
 
 /* ---------- scoring ---------- */
 
-// Votes may be negative, so the total is intentionally not clamped.
-export const getEngagement = (post) => {
+export function getEngagement(post) {
   const votes = Number(post?.voteCount ?? 0);
-  const likes = Math.max(0, Number(post?.likeCount ?? 0));
-  const comments = Math.max(0, Number(post?.commentCount ?? 0));
+  const comments = Number(post?.commentCount ?? 0);
+  const likes = Number(post?.likeCount ?? 0);
+  return votes + comments * 2 + likes * 1.5;
+}
 
-  return votes * 2 + likes + comments * 1.5;
-};
-
-// Hot: fresh + early momentum (gravity 1.3).
-export const getHotScore = (post, now) => {
-  const score = getEngagement(post);
+export function getHotScore(post, now = Date.now()) {
   const ageHours = Math.max(
-    0,
+    0.1,
     (now - getTimestamp(post.createdAt)) / 3_600_000
   );
+  return getEngagement(post) / Math.pow(ageHours + 2, 1.5);
+}
 
-  return (score + 1) / Math.pow(ageHours + 2, 1.3);
-};
-
-// Rising: engagement velocity with a hard 96-hour cutoff.
-export const getRisingScore = (post, now) => {
-  const score = getEngagement(post);
+export function getRisingScore(post, now = Date.now()) {
   const ageHours = Math.max(
-    1,
+    0.5,
     (now - getTimestamp(post.createdAt)) / 3_600_000
   );
+  return getEngagement(post) / ageHours;
+}
 
-  const MAX_AGE_HOURS = 96;
-  if (ageHours > MAX_AGE_HOURS) return 0;
-
-  const velocity = score / ageHours;
-  const recency = Math.sqrt(Math.max(0, 1 - ageHours / MAX_AGE_HOURS));
-
-  return velocity * recency;
-};
-
-// Best: smoothed quality score.
-export const getBestScore = (post, now = Date.now()) => {
-  const score = getEngagement(post);
+export function getBestScore(post, now = Date.now()) {
   const ageDays = Math.max(
     1,
-    (now - getTimestamp(post?.createdAt)) / 86_400_000
+    (now - getTimestamp(post.createdAt)) / 86_400_000
   );
+  return getEngagement(post) / Math.pow(ageDays, 0.6);
+}
 
-  return (score + 1) / Math.log2(ageDays + 2);
-};
+/* ---------- API response helpers ---------- */
 
-export const getAwardTier = (post) => {
-  const engagement = getEngagement(post);
+export function extractPosts(response) {
+  const data = response?.data ?? response;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.posts)) return data.posts;
+  if (Array.isArray(data?.items)) return data.items;
+  return [];
+}
 
-  if (engagement >= 250) return "gold";
-  if (engagement >= 100) return "silver";
-  if (engagement >= 40) return "bronze";
+/* ---------- localStorage ---------- */
 
-  return "";
-};
-
-/* ---------- misc ---------- */
-
-export const isTyping = (target) =>
-  typeof HTMLElement !== "undefined" &&
-  target instanceof HTMLElement &&
-  (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-    target.isContentEditable);
-
-const dateKey = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
-
-export const readStreak = () => {
-  if (typeof window === "undefined") return {};
-
+export function readJson(key, fallback) {
   try {
-    return JSON.parse(window.localStorage.getItem(KEYS.streak) || "{}") || {};
+    const raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
   } catch {
-    return {};
+    return fallback;
   }
-};
+}
 
-export const bumpStreak = () => {
-  const current = readStreak();
-  const todayDate = new Date();
-  const today = dateKey(todayDate);
+export function writeJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* ignore quota errors */
+  }
+}
 
-  if (current.last === today) return current;
+export function readList(key) {
+  const value = readJson(key, []);
+  return Array.isArray(value) ? value.map(String) : [];
+}
 
-  const yesterdayDate = new Date(todayDate);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+export function readPrefs() {
+  return readJson("anyblog:feed-prefs", {}) || {};
+}
 
-  const yesterday = dateKey(yesterdayDate);
+export function readStreak() {
+  return readJson("anyblog:reading-streak", {
+    count: 0,
+    best: 0,
+    date: "",
+  });
+}
 
-  const previousCount = Number(current.count) || 0;
-  const previousBest = Number(current.best) || 0;
+export function bumpStreak() {
+  const prev = readStreak();
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86_400_000).toDateString();
 
-  const count = current.last === yesterday ? previousCount + 1 : 1;
+  let count = 1;
+  if (prev.date === today) count = prev.count || 1;
+  else if (prev.date === yesterday) count = (prev.count || 0) + 1;
 
   const next = {
-    last: today,
     count,
-    best: Math.max(previousBest, count),
+    best: Math.max(prev.best || 0, count),
+    date: today,
   };
-
-  writeJson(KEYS.streak, next);
-
+  writeJson("anyblog:reading-streak", next);
   return next;
-};
+}

@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PAGE_SIZE } from "../constants.js";
 
-// Client-side pagination with an IntersectionObserver sentinel.
-// `resetKey` is any string that changes when the list changes shape
-// (filters, sort, search) and sends you back to the first page.
 export default function useInfiniteScroll(total, resetKey) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const sentinelRef = useRef(null);
@@ -11,7 +8,7 @@ export default function useInfiniteScroll(total, resetKey) {
   const hasMore = visibleCount < total;
 
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount((count) => (count === PAGE_SIZE ? count : PAGE_SIZE));
   }, [resetKey]);
 
   useEffect(() => {

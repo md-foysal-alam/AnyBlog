@@ -1,8 +1,6 @@
 import { EyeOff, Users } from "lucide-react";
 import { RANGES } from "../constants.js";
 
-// Filter chips (All / Following / ...), "mark shown as read", time range
-// and the popular-tag chips.
 export default function FilterBar({
   filters,
   filter,
@@ -20,12 +18,18 @@ export default function FilterBar({
   return (
     <>
       <div className="feed-filters">
-        <div className="chip-row" role="group" aria-label="Filter stories">
+        <div
+          className="chip-row"
+          role="group"
+          aria-label="Filter stories"
+        >
           {filters.map((item) => (
             <button
               key={item.value}
               type="button"
-              className={`chip ${filter === item.value ? "active" : ""}`}
+              className={`chip ${
+                filter === item.value ? "active" : ""
+              }`}
               onClick={() => onFilterChange(item.value)}
               aria-pressed={filter === item.value}
             >
@@ -38,7 +42,11 @@ export default function FilterBar({
 
         <div className="feed-filter-actions">
           {canMarkRead && (
-            <button type="button" className="link-btn" onClick={onMarkAllRead}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={onMarkAllRead}
+            >
               Mark shown as read
             </button>
           )}
@@ -61,12 +69,18 @@ export default function FilterBar({
       </div>
 
       {showTagChips && popularTags.length > 0 && (
-        <div className="chip-row tag-chips" role="group" aria-label="Filter by tag">
+        <div
+          className="chip-row tag-chips"
+          role="group"
+          aria-label="Filter by tag"
+        >
           {popularTags.map(([tag]) => (
             <button
               key={tag}
               type="button"
-              className={`chip ${activeTag === tag ? "active" : ""}`}
+              className={`chip ${
+                activeTag === tag ? "active" : ""
+              }`}
               onClick={() => onTagChange(activeTag === tag ? "" : tag)}
               aria-pressed={activeTag === tag}
             >

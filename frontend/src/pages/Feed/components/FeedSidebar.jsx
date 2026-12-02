@@ -9,7 +9,6 @@ import {
 } from "lucide-react";
 import { NAV_ITEMS } from "../constants.js";
 
-// A "Your feeds" button that toggles a filter on/off.
 function FeedButton({ active, onClick, Icon, label, count }) {
   return (
     <button
@@ -58,7 +57,8 @@ export default function FeedSidebar({
   activeTag,
   onTagChange,
 }) {
-  const toggle = (value) => onFilterChange(filter === value ? "all" : value);
+  const toggle = (value) =>
+    onFilterChange(filter === value ? "all" : value);
 
   return (
     <aside className="feed-sidebar">
@@ -66,7 +66,9 @@ export default function FeedSidebar({
         <div className="side-cta">
           <h3>Welcome to anyBlog</h3>
 
-          <p className="muted">Join a community of writers and readers.</p>
+          <p className="muted">
+            Join a community of writers and readers.
+          </p>
 
           <Link to="/signup" className="btn btn-primary block">
             Create account
@@ -93,7 +95,9 @@ export default function FeedSidebar({
               {streak.count} day{streak.count === 1 ? "" : "s"} streak
             </div>
 
-            <div className="muted">Best: {streak.best || streak.count} days</div>
+            <div className="muted">
+              Best: {streak.best || streak.count} days
+            </div>
           </div>
         </div>
       )}

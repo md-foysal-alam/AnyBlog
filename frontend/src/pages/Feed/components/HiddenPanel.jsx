@@ -17,7 +17,11 @@ export default function HiddenPanel({
         </p>
 
         {hiddenCount > 0 && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onUnhideAll}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={onUnhideAll}
+          >
             <Eye size={14} />
             Unhide everything
           </button>

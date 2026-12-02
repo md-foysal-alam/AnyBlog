@@ -21,7 +21,10 @@ export default function SearchBanner({
 
         {activeTag && <strong>#{activeTag}</strong>}
 
-        <span className="muted"> · {resultCount} found in the loaded feed</span>
+        <span className="muted">
+          {" "}
+          · {resultCount} found in the loaded feed
+        </span>
       </span>
 
       <span className="banner-actions">
@@ -36,7 +39,11 @@ export default function SearchBanner({
           </button>
         )}
 
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onClear}>
+        <button
+          type="button"
+          className="btn btn-ghost btn-sm"
+          onClick={onClear}
+        >
           <X size={14} />
           Clear
         </button>

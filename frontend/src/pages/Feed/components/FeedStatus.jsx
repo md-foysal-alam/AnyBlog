@@ -1,6 +1,5 @@
 import SkeletonCard from "./SkeletonCard.jsx";
 
-// Loading skeletons, error, "no posts" and "no results" states.
 export default function FeedStatus({
   loading,
   error,
@@ -25,14 +24,20 @@ export default function FeedStatus({
       {!loading && error && (
         <div className="alert alert-error">
           {error}{" "}
-          <button type="button" className="link-btn" onClick={onRetry}>
+          <button
+            type="button"
+            className="link-btn"
+            onClick={onRetry}
+          >
             Try again
           </button>
         </div>
       )}
 
       {!loading && !error && totalPosts === 0 && (
-        <p className="muted">No posts yet. Be the first to write one!</p>
+        <p className="muted">
+          No posts yet. Be the first to write one!
+        </p>
       )}
 
       {!loading && !error && totalPosts > 0 && resultCount === 0 && (
@@ -40,7 +45,11 @@ export default function FeedStatus({
           <p className="muted">{emptyMessage}</p>
 
           {showReviewHidden && hiddenCount > 0 && (
-            <button type="button" className="link-btn" onClick={onReviewHidden}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={onReviewHidden}
+            >
               Review {hiddenCount} hidden
             </button>
           )}

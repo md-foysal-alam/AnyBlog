@@ -5,27 +5,27 @@ export default function VoteRail({ post }) {
   const count = Number(post.voteCount ?? 0);
 
   return (
-    <div className="vote-rail" role="group" aria-label={`${count} votes`}>
+    <div className="vote-rail" aria-label="Votes">
       <button
         type="button"
         className="vote-btn vote-up"
-        aria-label="Upvote"
-        title="Voting is not connected yet"
         disabled
+        aria-label="Upvote (coming soon)"
+        title="Voting is coming soon"
       >
         <ArrowBigUp />
       </button>
 
-      <span className="vote-count" aria-hidden="true">
+      <span className="vote-count" aria-label={`${count} votes`}>
         {count}
       </span>
 
       <button
         type="button"
         className="vote-btn vote-down"
-        aria-label="Downvote"
-        title="Voting is not connected yet"
         disabled
+        aria-label="Downvote (coming soon)"
+        title="Voting is coming soon"
       >
         <ArrowBigDown />
       </button>

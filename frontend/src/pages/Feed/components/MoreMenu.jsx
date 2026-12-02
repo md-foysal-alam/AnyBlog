@@ -1,16 +1,70 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 import { Ellipsis, Link2, Share2, UserX } from "lucide-react";
 import { authorName, getAbsolutePostUrl } from "../utils.js";
 
+const MENU_WIDTH = 220;
+const MENU_EST_HEIGHT = 160;
+const GAP = 4;
+const EDGE = 8;
+
 export default function MoreMenu({ post, canMute, onCopy, onMute }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const [coords, setCoords] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const positionMenu = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+
+    let left = rect.right - MENU_WIDTH;
+    if (left < EDGE) left = EDGE;
+    if (left + MENU_WIDTH > viewportW - EDGE) {
+      left = viewportW - MENU_WIDTH - EDGE;
+    }
+
+    let top = rect.bottom + GAP;
+    if (top + MENU_EST_HEIGHT > viewportH - EDGE) {
+      top = Math.max(EDGE, rect.top - MENU_EST_HEIGHT - GAP);
+    }
+
+    setCoords({ top, left });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+
+    positionMenu();
+
+    const onMove = () => positionMenu();
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
+
+    return () => {
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
+    };
+  }, [open, positionMenu]);
 
   useEffect(() => {
     if (!open) return undefined;
 
     const onDown = (event) => {
-      if (ref.current && !ref.current.contains(event.target)) setOpen(false);
+      const t = event.target;
+      if (triggerRef.current?.contains(t)) return;
+      if (menuRef.current?.contains(t)) return;
+      setOpen(false);
     };
     const onKey = (event) => {
       if (event.key === "Escape") setOpen(false);
@@ -25,23 +79,25 @@ export default function MoreMenu({ post, canMute, onCopy, onMute }) {
     };
   }, [open]);
 
-  // Slug-based public URL (never fall back to the UUID).
-  let shareUrl = "#";
+  let shareUrl = "";
   try {
-    shareUrl = getAbsolutePostUrl(post);
+    const url = getAbsolutePostUrl(post);
+    if (url) shareUrl = url;
   } catch {
-    // Post has no valid public URL yet.
+    /* no valid URL yet */
   }
+  const canShare = Boolean(shareUrl);
 
   const tweet = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
     post.title || "anyBlog story"
   )}&url=${encodeURIComponent(shareUrl)}`;
 
   return (
-    <div className="more-wrap" ref={ref}>
+    <>
       <button
+        ref={triggerRef}
         type="button"
-        className="action-btn"
+        className="post-action"
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -51,51 +107,63 @@ export default function MoreMenu({ post, canMute, onCopy, onMute }) {
         <Ellipsis />
       </button>
 
-      {open && (
-        <div className="more-menu" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            className="menu-item"
-            onClick={() => {
-              onCopy();
-              setOpen(false);
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="more-menu"
+            role="menu"
+            style={{
+              position: "fixed",
+              top: `${coords.top}px`,
+              left: `${coords.left}px`,
+              minWidth: `${MENU_WIDTH}px`,
             }}
           >
-            <Link2 />
-            Copy link
-          </button>
-
-          {shareUrl !== "#" && (
-            <a
-              role="menuitem"
-              className="menu-item"
-              href={tweet}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              <Share2 />
-              Share on X
-            </a>
-          )}
-
-          {canMute && (
             <button
               type="button"
               role="menuitem"
-              className="menu-item danger"
+              className="menu-item"
               onClick={() => {
-                onMute();
+                onCopy();
                 setOpen(false);
               }}
             >
-              <UserX />
-              Hide all from {authorName(post)}
+              <Link2 />
+              Copy link
             </button>
-          )}
-        </div>
-      )}
-    </div>
+
+            {canShare && (
+              <a
+                role="menuitem"
+                className="menu-item"
+                href={tweet}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+              >
+                <Share2 />
+                Share on X
+              </a>
+            )}
+
+            {canMute && (
+              <button
+                type="button"
+                role="menuitem"
+                className="menu-item danger"
+                onClick={() => {
+                  onMute();
+                  setOpen(false);
+                }}
+              >
+                <UserX />
+                Hide all from {authorName(post)}
+              </button>
+            )}
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

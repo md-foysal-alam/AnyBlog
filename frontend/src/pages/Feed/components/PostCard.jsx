@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Award,
@@ -6,15 +6,16 @@ import {
   BookmarkCheck,
   Eye,
   EyeOff,
-  MessageCircleMore,
-  Share2,
+  Heart,
+  MessageCircle,
+  Repeat2,
+  Share,
 } from "lucide-react";
 
 import FollowButton from "../../../Components/FollowButton.jsx";
 import Highlight from "./Highlight.jsx";
 import MoreMenu from "./MoreMenu.jsx";
 import ReactButton from "./ReactButton.jsx";
-import VoteRail from "./VoteRail.jsx";
 
 import {
   authorKey,
@@ -29,6 +30,13 @@ import {
   getTimestamp,
   readingTime,
 } from "../utils.js";
+
+// ── Tune these two numbers ───────────────────────────────
+// Collapse threshold: content longer than this many chars
+// shows the "See more" toggle.
+const SEE_MORE_CHAR_THRESHOLD = 480;
+// Preview chars shown before "See more" when collapsed.
+const SEE_MORE_PREVIEW_CHARS = 320;
 
 export default function PostCard({
   post,
@@ -64,279 +72,305 @@ export default function PostCard({
   const tags = getTags(post).slice(0, 4);
   const cover = post.media?.[0]?.url;
   const commentCount = Number(post.commentCount ?? 0);
+  const voteCount = Number(post.voteCount ?? 0);
   const award = getAwardTier(post);
+  const minutes = readingTime(post.content);
 
-  const isNew =
-    Date.now() - getTimestamp(post.createdAt) < 86_400_000;
+  const isNew = Date.now() - getTimestamp(post.createdAt) < 86_400_000;
+
+  // ── Long-post expansion state (per card) ─────────────────
+  const [expanded, setExpanded] = useState(false);
+
+  const fullBody = String(post.content || "").replace(/\s+/g, " ").trim();
+  const isLongPost = fullBody.length > SEE_MORE_CHAR_THRESHOLD;
+
+  const previewBody =
+    isLongPost && !expanded
+      ? `${fullBody.slice(0, SEE_MORE_PREVIEW_CHARS).trimEnd()}…`
+      : null;
 
   const stopCardClick = (event) => {
     event.stopPropagation();
+  };
+
+  const toggleExpanded = (event) => {
+    event.stopPropagation();
+    event.preventDefault();
+    setExpanded((value) => !value);
   };
 
   return (
     <article
       id={`post-${id}`}
       className={[
-        "feed-card",
+        "post-card",
         isActive && "kbd-active",
         isRead && "is-read",
         (isHidden || isMuted) && "is-hidden",
         featured && "featured",
-      ].filter(Boolean).join(" ")}
+        isLongPost && "has-long-body",
+        expanded && "is-expanded",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       onClick={() => onSelect(id)}
     >
-      {/* Featured cover */}
-      {featured && cover && (
-        <Link
-          to={postUrl || "/"}
-          className="featured-cover"
-          tabIndex={-1}
-          onClick={() => onMarkRead(id)}
-        >
-          <img
-            src={cover}
-            alt={post.title || "Story cover"}
-            loading="lazy"
-          />
-        </Link>
-      )}
+      <div className="post-card-inner">
+        {/* ---------- Avatar column ---------- */}
+        <div className="post-avatar-col">
+          {profileUrl ? (
+            <Link
+              to={profileUrl}
+              className="post-avatar-link"
+              onClick={stopCardClick}
+              aria-label={`Visit ${name}'s profile`}
+            >
+              <img
+                src={getAvatarUrl(author)}
+                alt=""
+                className="post-avatar"
+                loading="lazy"
+              />
+            </Link>
+          ) : (
+            <img
+              src={getAvatarUrl(author)}
+              alt=""
+              className="post-avatar"
+              loading="lazy"
+            />
+          )}
+        </div>
 
-      <div className="feed-card-layout">
-        <VoteRail post={post} />
-
-        <div className="feed-card-main">
-          <div className="feed-card-body">
-
-            {/* Author */}
-            <div className="post-author">
-
+        {/* ---------- Main content column ---------- */}
+        <div className="post-main">
+          {/* Header line */}
+          <header className="post-head">
+            <div className="post-head-left">
               {profileUrl ? (
                 <Link
                   to={profileUrl}
-                  className="post-avatar-link"
+                  className="post-author-name"
                   onClick={stopCardClick}
-                  aria-label={`Visit ${name}'s profile`}
                 >
-                  <img
-                    src={getAvatarUrl(author)}
-                    alt=""
-                    className="post-avatar"
-                    loading="lazy"
-                  />
+                  {name}
                 </Link>
               ) : (
-                <img
-                  src={getAvatarUrl(author)}
-                  alt=""
-                  className="post-avatar"
-                  loading="lazy"
-                />
+                <span className="post-author-name">{name}</span>
               )}
 
-              <div className="post-author-info">
-                {profileUrl ? (
-                  <Link
-                    to={profileUrl}
-                    className="post-author-name"
-                    onClick={stopCardClick}
-                  >
-                    {name}
-                  </Link>
-                ) : (
-                  <span className="post-author-name">
-                    {name}
-                  </span>
-                )}
-
-                <div className="post-author-details">
-                  {author?.username && (
-                    <span>@{author.username}</span>
-                  )}
-
-                  <span className="post-meta-dot">·</span>
-
-                  <time
-                    dateTime={post.createdAt}
-                    title={
-                      new Date(
-                        getTimestamp(post.createdAt)
-                      ).toLocaleString()
-                    }
-                  >
-                    {formatDate(post.createdAt)}
-                  </time>
-
-                  {isNew && (
-                    <span className="post-new-badge">
-                      NEW
-                    </span>
-                  )}
-                </div>
-              </div>
-
               {author?.username && (
-                <div
-                  className="post-follow"
-                  onClick={stopCardClick}
+                <span className="post-handle">@{author.username}</span>
+              )}
+
+              <span className="post-meta-dot">·</span>
+
+              <time
+                className="post-time"
+                dateTime={post.createdAt}
+                title={new Date(
+                  getTimestamp(post.createdAt)
+                ).toLocaleString()}
+              >
+                {formatDate(post.createdAt)}
+              </time>
+
+              {isNew && <span className="post-new-badge">NEW</span>}
+
+              {award && (
+                <span
+                  className={`award award-${award}`}
+                  title={`${award} tier`}
                 >
-                  <FollowButton
-                    username={author.username}
-                    account={account}
-                    token={token}
-                    onNeedAuth={onNeedAuth}
-                    initialIsFollowing={
-                      author?.relationship?.isFollowing ??
-                      author?.isFollowing
-                    }
-                    initialFollowersCount={
-                      author?.stats?.followersCount ??
-                      author?.followersCount
-                    }
-                    className="feed-follow-btn"
-                  />
-                </div>
+                  <Award size={14} />
+                </span>
               )}
             </div>
 
-            {/* Hidden / muted status */}
-            {(isHidden || isMuted) && (
-              <div className="post-status">
-                <EyeOff size={14} />
-                {isMuted ? "Writer muted" : "Story hidden"}
-              </div>
-            )}
+            <div className="post-head-right" onClick={stopCardClick}>
+              {author?.username && (
+                <FollowButton
+                  username={author.username}
+                  account={account}
+                  token={token}
+                  onNeedAuth={onNeedAuth}
+                  initialIsFollowing={
+                    author?.relationship?.isFollowing ??
+                    author?.isFollowing
+                  }
+                  initialFollowersCount={
+                    author?.stats?.followersCount ??
+                    author?.followersCount
+                  }
+                  className="post-follow-btn"
+                />
+              )}
 
-            {/* Title */}
-            <h2 className="feed-card-title">
-              <Link
-                to={postUrl || "/"}
-                onClick={() => onMarkRead(id)}
-              >
+              <MoreMenu
+                post={post}
+                canMute={key !== "" && !isMuted}
+                onCopy={() => onCopyLink(post)}
+                onMute={() => onMute(key, name)}
+              />
+            </div>
+          </header>
+
+          {/* Hidden / muted status */}
+          {(isHidden || isMuted) && (
+            <div className="post-status">
+              <EyeOff size={13} />
+              {isMuted ? "Writer muted" : "Story hidden"}
+            </div>
+          )}
+
+          {/* Body text */}
+          <div className="post-text">
+            <Link
+              to={postUrl || "/"}
+              className="post-title-link"
+              onClick={() => onMarkRead(id)}
+            >
+              <h2 className="post-title">
                 <Highlight
                   text={post.title || "Untitled story"}
                   query={searchQuery}
                 />
+              </h2>
+            </Link>
 
-                {award && (
-                  <span
-                    className={`award award-${award}`}
-                    title={`${award} tier`}
-                  >
-                    <Award size={16} />
-                  </span>
-                )}
-              </Link>
-            </h2>
-
-            {/* Tags */}
-            {tags.length > 0 && (
-              <div className="feed-tags">
-                {tags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className="feed-tag"
-                    onClick={(event) => {
-                      stopCardClick(event);
-                      onTagClick(tag);
-                    }}
-                  >
-                    #{tag}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Cover */}
-            {!featured && cover && (
-              <Link
-                to={postUrl || "/"}
-                className="feed-thumb-link"
-                tabIndex={-1}
-                onClick={() => onMarkRead(id)}
-              >
-                <img
-                  src={cover}
-                  alt={post.title || "Story cover"}
-                  className="feed-thumb"
-                  loading="lazy"
-                />
-              </Link>
-            )}
-
-            {/* Excerpt */}
-            <p className="feed-card-excerpt">
+            {/* Facebook-style expandable body */}
+            <p
+              className={`post-excerpt ${
+                isLongPost ? "is-clampable" : ""
+              } ${expanded ? "is-expanded" : ""}`}
+            >
               <Highlight
-                text={excerpt(post.content)}
+                text={
+                  isLongPost && !expanded ? previewBody : fullBody
+                }
                 query={searchQuery}
               />
             </p>
+
+            {isLongPost && (
+              <button
+                type="button"
+                className="post-see-more"
+                onClick={toggleExpanded}
+                aria-expanded={expanded}
+                aria-label={
+                  expanded ? "See less content" : "See more content"
+                }
+              >
+                {expanded ? "See less" : "See more"}
+              </button>
+            )}
           </div>
 
-          {/* Actions */}
-          <div
-            className="feed-actions"
-            onClick={stopCardClick}
-          >
+          {/* Tags */}
+          {tags.length > 0 && (
+            <div className="post-tags">
+              {tags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="post-tag"
+                  onClick={(event) => {
+                    stopCardClick(event);
+                    onTagClick(tag);
+                  }}
+                >
+                  #{tag}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Cover image below text */}
+          {cover && (
+            <Link
+              to={postUrl || "/"}
+              className="post-media"
+              tabIndex={-1}
+              onClick={() => onMarkRead(id)}
+            >
+              <img
+                src={cover}
+                alt={post.title || "Story cover"}
+                className="post-media-img"
+                loading="lazy"
+              />
+            </Link>
+          )}
+
+          {/* Action bar */}
+          <footer className="post-actions" onClick={stopCardClick}>
+            <Link
+              to={postUrl ? `${postUrl}#comments` : "/"}
+              className="post-action"
+              aria-label="Reply"
+              title="Reply"
+            >
+              <MessageCircle />
+              <span>{commentCount > 0 ? commentCount : ""}</span>
+            </Link>
+
             <ReactButton
               post={post}
               account={account}
               token={token}
               onNeedAuth={onNeedAuth}
+              variant="tweet"
             />
-
-            <Link
-              to={postUrl ? `${postUrl}#comments` : "/"}
-              className="action-btn"
-            >
-              <MessageCircleMore />
-              {commentCount > 0
-                ? commentCount
-                : "Comment"}
-            </Link>
 
             <button
               type="button"
-              className="action-btn"
+              className="post-action"
               onClick={() => onShare(post)}
               aria-label="Share story"
               title="Share"
             >
-              <Share2 />
+              <Repeat2 />
             </button>
 
-            <span className="read-time">
-              {readingTime(post.content)} min read
-            </span>
+            <button
+              type="button"
+              className="post-action"
+              onClick={() => onShare(post)}
+              aria-label="Share link"
+              title="Share link"
+            >
+              <Share />
+            </button>
+
+            <span className="post-read-time">{minutes} min</span>
 
             {isHidden && (
               <button
                 type="button"
-                className="action-btn action-unhide"
+                className="post-action post-action-unhide"
                 onClick={() => onUnhide(id)}
                 title="Show this story again"
               >
                 <Eye />
-                Unhide
               </button>
             )}
 
             {isMuted && (
               <button
                 type="button"
-                className="action-btn action-unhide"
+                className="post-action post-action-unhide"
                 onClick={() => onUnmute(key)}
                 title={`Show stories from ${name} again`}
               >
                 <Eye />
-                Unmute
               </button>
             )}
 
             {!isHidden && !isMuted && (
               <button
                 type="button"
-                className="action-btn action-hide"
+                className="post-action post-action-hide"
                 onClick={() => onHide(id)}
                 aria-label="Hide story"
                 title="Hide story"
@@ -345,17 +379,10 @@ export default function PostCard({
               </button>
             )}
 
-            <MoreMenu
-              post={post}
-              canMute={key !== "" && !isMuted}
-              onCopy={() => onCopyLink(post)}
-              onMute={() => onMute(key, name)}
-            />
-
             <button
               type="button"
-              className={`action-btn action-save ${
-                isSaved ? "liked" : ""
+              className={`post-action post-action-save ${
+                isSaved ? "is-saved" : ""
               }`}
               onClick={() => onToggleSaved(id)}
               aria-pressed={isSaved}
@@ -366,13 +393,17 @@ export default function PostCard({
               }
               title="Reading list"
             >
-              {isSaved ? (
-                <BookmarkCheck />
-              ) : (
-                <Bookmark />
-              )}
+              {isSaved ? <BookmarkCheck /> : <Bookmark />}
             </button>
-          </div>
+          </footer>
+
+          {/* Votes badge */}
+          {voteCount > 0 && (
+            <div className="post-votes" title={`${voteCount} votes`}>
+              <Heart size={12} />
+              {voteCount}
+            </div>
+          )}
         </div>
       </div>
     </article>

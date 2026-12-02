@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { KEYS } from "../constants.js";
 import { readPrefs, writeJson } from "../utils.js";
 
-// Sort / layout / advanced-filter preferences, persisted to localStorage.
 export default function useFeedPrefs() {
   const [prefs] = useState(readPrefs);
 

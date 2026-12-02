@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Single toast with an optional "Undo" action.
 export default function useToast(duration = 5000) {
   const [toast, setToast] = useState(null);
   const timer = useRef(null);

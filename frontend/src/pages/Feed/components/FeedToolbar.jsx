@@ -63,7 +63,9 @@ export default function FeedToolbar({
 
           <button
             type="button"
-            className={`icon-btn ${view === "compact" ? "active" : ""}`}
+            className={`icon-btn ${
+              view === "compact" ? "active" : ""
+            }`}
             onClick={() => onViewChange("compact")}
             aria-label="Compact view"
             aria-pressed={view === "compact"}

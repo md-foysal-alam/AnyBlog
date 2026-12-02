@@ -1,7 +1,6 @@
 import { useEffect } from "react";
-import { getPublicPostUrl, isTyping } from "../utils.js";
+import { authorKey, getPublicPostUrl, isTyping } from "../utils.js";
 
-// j/k move, o open, s save, h hide/unhide, r refresh, n/t sort, ? help.
 export default function useFeedShortcuts({
   shownPosts,
   activeId,
@@ -16,6 +15,8 @@ export default function useFeedShortcuts({
   toggleSaved,
   hidePost,
   unhidePost,
+  mutedSet,
+  unmuteAuthor,
   markRead,
 }) {
   useEffect(() => {
@@ -27,7 +28,6 @@ export default function useFeedShortcuts({
         return;
       }
 
-      // No shortcuts behind an open dialog, or while typing.
       if (dialogsOpen || isTyping(event.target)) return;
 
       if (event.key === "?") {
@@ -35,7 +35,6 @@ export default function useFeedShortcuts({
         return;
       }
 
-      // These work even when the list is empty.
       if (event.key === "r") {
         onRefresh();
         return;
@@ -82,8 +81,15 @@ export default function useFeedShortcuts({
       } else if (event.key === "s") {
         toggleSaved(ids[index]);
       } else if (event.key === "h") {
-        if (filter === "hidden") unhidePost(ids[index]);
-        else hidePost(ids[index]);
+        if (filter === "hidden") {
+          const post = shownPosts[index];
+          const key = authorKey(post);
+
+          if (key && mutedSet.has(key)) unmuteAuthor(key);
+          else unhidePost(ids[index]);
+        } else {
+          hidePost(ids[index]);
+        }
       }
     };
 
@@ -103,6 +109,8 @@ export default function useFeedShortcuts({
     toggleSaved,
     hidePost,
     unhidePost,
+    mutedSet,
+    unmuteAuthor,
     markRead,
   ]);
 }

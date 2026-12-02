@@ -17,7 +17,6 @@ function SeeAll({ to }) {
   );
 }
 
-// Numbered list of posts. `hash` links straight to the comments.
 function PostList({ posts, subtitle, hash = "" }) {
   return (
     <ol className="rail-list">
@@ -50,11 +49,16 @@ export default function FeedRail({
   return (
     <aside className="feed-rail" aria-label="Discover">
       {trendingPosts.length > 0 && (
-        <RailCard title="Trending now" action={<SeeAll to="/trending" />}>
+        <RailCard
+          title="Trending now"
+          action={<SeeAll to="/trending" />}
+        >
           <PostList
             posts={trendingPosts}
             subtitle={(post, i) =>
-              `#${i + 1} · ${authorName(post)} · ${post.commentCount ?? 0} comments`
+              `#${i + 1} · ${authorName(post)} · ${
+                post.commentCount ?? 0
+              } comments`
             }
           />
         </RailCard>
@@ -78,9 +82,9 @@ export default function FeedRail({
           <PostList
             posts={bestPosts}
             subtitle={(post, i) =>
-              `#${i + 1} · ${Math.round(getEngagement(post))} pts · ${authorName(
-                post
-              )}`
+              `#${i + 1} · ${Math.round(
+                getEngagement(post)
+              )} pts · ${authorName(post)}`
             }
           />
         </RailCard>
@@ -101,11 +105,17 @@ export default function FeedRail({
           <ul className="rail-writers">
             {topWriters.map(({ key, author, count }) => (
               <li key={key}>
-                <img src={getAvatarUrl(author)} alt="" className="feed-avatar" />
+                <img
+                  src={getAvatarUrl(author)}
+                  alt=""
+                  className="feed-avatar"
+                />
 
                 <div>
                   <Link
-                    to={`/users/${encodeURIComponent(author?.username || key)}`}
+                    to={`/users/${encodeURIComponent(
+                      author?.username || key
+                    )}`}
                     className="feed-author"
                   >
                     {author?.displayName || author?.username || key}
@@ -126,7 +136,9 @@ export default function FeedRail({
           <p className="muted">
             {savedCount === 0
               ? "Nothing saved yet."
-              : `${savedCount} saved ${savedCount === 1 ? "story" : "stories"}`}
+              : `${savedCount} saved ${
+                  savedCount === 1 ? "story" : "stories"
+                }`}
           </p>
 
           <button
@@ -143,25 +155,39 @@ export default function FeedRail({
         <h3>Keyboard shortcuts</h3>
 
         <dl className="kbd-list">
-          <dt><kbd>/</kbd></dt>
+          <dt>
+            <kbd>/</kbd>
+          </dt>
           <dd>Search</dd>
 
-          <dt><kbd>j</kbd> / <kbd>k</kbd></dt>
+          <dt>
+            <kbd>j</kbd> / <kbd>k</kbd>
+          </dt>
           <dd>Next / previous story</dd>
 
-          <dt><kbd>o</kbd></dt>
+          <dt>
+            <kbd>o</kbd>
+          </dt>
           <dd>Open story</dd>
 
-          <dt><kbd>s</kbd></dt>
+          <dt>
+            <kbd>s</kbd>
+          </dt>
           <dd>Add to reading list</dd>
 
-          <dt><kbd>h</kbd></dt>
+          <dt>
+            <kbd>h</kbd>
+          </dt>
           <dd>Hide / unhide story</dd>
 
-          <dt><kbd>r</kbd></dt>
+          <dt>
+            <kbd>r</kbd>
+          </dt>
           <dd>Refresh feed</dd>
 
-          <dt><kbd>?</kbd></dt>
+          <dt>
+            <kbd>?</kbd>
+          </dt>
           <dd>Show all shortcuts</dd>
         </dl>
       </div>

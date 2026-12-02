@@ -10,7 +10,6 @@ import {
   readingTime,
 } from "../utils.js";
 
-// Applies every filter, then sorts. Returns the full (unpaginated) list.
 export default function useVisiblePosts({
   posts,
   searchQuery,
@@ -56,7 +55,9 @@ export default function useVisiblePosts({
       if (activeTag && !getTags(post).includes(activeTag)) return false;
 
       if (language) {
-        const postLanguage = String(post.language ?? "").trim().toLowerCase();
+        const postLanguage = String(post.language ?? "")
+          .trim()
+          .toLowerCase();
 
         if (language === "other") {
           if (!postLanguage || KNOWN_LANGUAGE_CODES.has(postLanguage)) {
@@ -96,7 +97,6 @@ export default function useVisiblePosts({
     const byRecency = (a, b) =>
       getTimestamp(b.createdAt) - getTimestamp(a.createdAt);
 
-    // Sort with a recency tie-break (epsilon-safe for float scores).
     const sortByScore = (scoreOf) =>
       [...matching].sort((a, b) => {
         const diff = scoreOf(b) - scoreOf(a);
@@ -106,7 +106,9 @@ export default function useVisiblePosts({
     if (sortBy === "new") {
       return [...matching].sort((a, b) => {
         const diff = byRecency(a, b);
-        return diff !== 0 ? diff : getEngagement(b) - getEngagement(a);
+        return diff !== 0
+          ? diff
+          : getEngagement(b) - getEngagement(a);
       });
     }
 
@@ -117,10 +119,10 @@ export default function useVisiblePosts({
       });
     }
 
-    if (sortBy === "rising") return sortByScore((p) => getRisingScore(p, now));
+    if (sortBy === "rising")
+      return sortByScore((p) => getRisingScore(p, now));
     if (sortBy === "best") return sortByScore((p) => getBestScore(p, now));
 
-    // Hot: multiplicative personalization (followed tags / authors).
     return sortByScore((post) => {
       let score = getHotScore(post, now);
 

@@ -1,9 +1,17 @@
+
 /* =====================================================================
-   anyBlog Feed — dev.to-style layout, Reddit-style voting and sorting
-   Requires the design tokens and shared button styles in src/index.css.
+   anyBlog — FEED STYLESHEET
+   Twitter / Facebook-inspired social blogging feed
+
+   File: Feed.css
+   Dependencies: src/index.css (design tokens and shared buttons)
    ===================================================================== */
 
-/* Three columns: navigation | feed | discovery rail */
+
+/* =====================================================================
+   PART 01 — FEED LAYOUT & MAIN CONTAINER
+   ===================================================================== */
+
 .feed-layout {
   width: min(100% - 32px, 1240px);
   min-width: 0;
@@ -18,9 +26,8 @@
 .feed-sidebar,
 .feed-rail,
 .feed-main,
-.feed-card-body,
-.feed-card-main,
-.feed-card-layout {
+.post-main,
+.post-card-inner {
   min-width: 0;
 }
 
@@ -33,6 +40,11 @@
   gap: 16px;
 }
 
+
+/* =====================================================================
+   PART 02 — SHARED CARD STYLES
+   ===================================================================== */
+
 .side-cta,
 .rail-card,
 .side-tags,
@@ -40,13 +52,17 @@
 .streak-card,
 .feed-sort,
 .feed-tools,
-.feed-card,
 .empty-state,
 .hidden-panel {
   background: var(--card);
   border-radius: var(--radius);
   box-shadow: 0 0 0 1px var(--border);
 }
+
+
+/* =====================================================================
+   PART 03 — SIDEBAR CTA
+   ===================================================================== */
 
 .side-cta {
   padding: 18px 16px;
@@ -69,7 +85,11 @@
   justify-content: center;
 }
 
-/* Left navigation */
+
+/* =====================================================================
+   PART 04 — SIDEBAR NAVIGATION
+   ===================================================================== */
+
 .side-nav {
   display: flex;
   flex-direction: column;
@@ -92,7 +112,6 @@
 }
 
 .side-nav-item svg,
-.feed-actions svg,
 .feed-sort svg {
   width: 18px;
   height: 18px;
@@ -111,27 +130,11 @@
   font-weight: 700;
 }
 
-.side-nav-button {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font-family: var(--font-sans);
-  text-align: left;
-}
 
-.nav-badge {
-  margin-left: auto;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-  font-size: 11.5px;
-  font-style: normal;
-  font-weight: 700;
-}
+/* =====================================================================
+   PART 05 — SIDEBAR FEEDS
+   ===================================================================== */
 
-/* Sidebar feeds and tags */
 .side-feeds {
   padding: 8px;
   display: flex;
@@ -185,6 +188,11 @@
   font-weight: 700;
 }
 
+
+/* =====================================================================
+   PART 06 — SIDEBAR TAGS
+   ===================================================================== */
+
 .side-tags {
   padding: 8px;
 }
@@ -217,7 +225,11 @@
   font-style: normal;
 }
 
-/* Right rail */
+
+/* =====================================================================
+   PART 07 — RIGHT DISCOVERY RAIL
+   ===================================================================== */
+
 .rail-card {
   overflow: hidden;
 }
@@ -266,6 +278,11 @@
 .rail-card-more:hover {
   color: var(--primary);
 }
+
+
+/* =====================================================================
+   PART 08 — DISCOVERY RAIL LISTS
+   ===================================================================== */
 
 .rail-list,
 .rail-writers {
@@ -334,12 +351,21 @@
   align-self: flex-start;
 }
 
-/* Main column */
+
+/* =====================================================================
+   PART 09 — MAIN FEED COLUMN
+   ===================================================================== */
+
 .feed-main {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+
+
+/* =====================================================================
+   PART 10 — PAGE HEADER & TITLE
+   ===================================================================== */
 
 .page-head {
   display: flex;
@@ -369,15 +395,11 @@
   flex-wrap: wrap;
 }
 
-.page-head-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  min-height: 38px;
-}
 
-/* Sort bar and toolbar */
+/* =====================================================================
+   PART 11 — FEED TOOLBAR & SORTING
+   ===================================================================== */
+
 .feed-toolbar {
   display: flex;
   align-items: stretch;
@@ -421,6 +443,11 @@
   color: var(--primary);
 }
 
+
+/* =====================================================================
+   PART 12 — FEED TOOLS & VIEW TOGGLE
+   ===================================================================== */
+
 .feed-tools {
   display: flex;
   align-items: center;
@@ -463,15 +490,11 @@
   opacity: 0.6;
 }
 
-.spin {
-  animation: feed-spin 0.9s linear infinite;
-}
 
-@keyframes feed-spin {
-  to { transform: rotate(360deg); }
-}
+/* =====================================================================
+   PART 13 — FEED FILTERS
+   ===================================================================== */
 
-/* Filters */
 .feed-filters {
   display: flex;
   align-items: center;
@@ -527,6 +550,11 @@
   color: var(--primary-hover);
 }
 
+
+/* =====================================================================
+   PART 14 — FILTER ACTIONS & RANGE SELECT
+   ===================================================================== */
+
 .feed-filter-actions {
   display: flex;
   flex: 0 0 auto;
@@ -550,6 +578,11 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+
+/* =====================================================================
+   PART 15 — ADVANCED FILTERS
+   ===================================================================== */
 
 .feed-advanced {
   display: grid;
@@ -600,7 +633,11 @@
   accent-color: var(--primary);
 }
 
-/* Search results banner */
+
+/* =====================================================================
+   PART 16 — SEARCH RESULTS BANNER
+   ===================================================================== */
+
 .search-banner {
   display: flex;
   min-width: 0;
@@ -644,7 +681,11 @@
   flex-wrap: nowrap;
 }
 
-/* Story cards */
+
+/* =====================================================================
+   PART 17 — FEED LIST CONTAINER
+   ===================================================================== */
+
 .feed-list {
   display: flex;
   min-width: 0;
@@ -652,351 +693,544 @@
   gap: 10px;
 }
 
-.feed-card {
-  min-width: 0;
+
+/* =====================================================================
+   PART 18 — POST CARD CONTAINER
+   ===================================================================== */
+
+.post-card {
+  position: relative;
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--border);
   overflow: visible;
   transition: box-shadow 0.15s ease;
 }
 
-.feed-card:hover {
-  box-shadow: 0 0 0 1px var(--border-strong);
+.post-card:hover {
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 4px 16px rgba(0, 0, 0, 0.06);
 }
 
-.feed-card-layout {
-  display: flex;
-  min-width: 0;
-  align-items: stretch;
+.post-card.kbd-active {
+  box-shadow: 0 0 0 2px var(--primary);
 }
 
-.feed-card-main {
-  display: flex;
-  min-width: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-}
-
-.vote-rail {
-  display: flex;
-  flex: 0 0 48px;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 12px 4px;
-  background: var(--bg-soft);
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-
-.feed-card.featured .vote-rail {
-  border-radius: 0 0 0 var(--radius);
-}
-
-.vote-rail .vote-btn {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
+.post-card.is-read .post-title {
   color: var(--muted);
-  cursor: not-allowed;
-  opacity: 0.7;
 }
 
-.vote-rail .vote-btn svg {
-  width: 22px;
-  height: 22px;
+.post-card.is-hidden {
+  opacity: 0.72;
 }
 
-.vote-rail .vote-btn.vote-up {
-  color: var(--primary-hover);
-  opacity: 0.9;
+.post-card.featured {
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px var(--border-strong),
+    0 6px 22px rgba(0, 0, 0, 0.07);
 }
 
-.vote-rail .vote-count {
-  min-width: 24px;
-  padding: 2px 0;
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
 
-.vote-rail-skeleton {
-  background: var(--bg-soft);
-  border-radius: var(--radius) 0 0 var(--radius);
-}
+/* =====================================================================
+   PART 19 — POST CARD INNER LAYOUT
+   ===================================================================== */
 
-.feed-card-body {
-  padding: 18px 20px 12px;
-}
-
-.feed-card-meta {
+.post-card-inner {
   display: flex;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  align-items: flex-start;
+}
+
+.post-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+
+/* =====================================================================
+   PART 20 — POST AVATAR & PROFILE
+   ===================================================================== */
+
+.post-avatar-col {
+  flex: 0 0 44px;
+}
+
+.post-avatar-link {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.post-avatar {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg-soft);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-avatar-link:hover .post-avatar {
+  outline-color: var(--primary);
+  transform: scale(1.04);
+}
+
+
+/* =====================================================================
+   PART 21 — POST HEADER & AUTHOR
+   ===================================================================== */
+
+.post-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   min-width: 0;
+}
+
+.post-head-left {
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-bottom: 10px;
-  color: var(--muted);
-  font-size: 12.5px;
+  gap: 5px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.2;
 }
 
-.feed-avatar {
-  display: block;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  object-fit: cover;
-  border-radius: 50%;
-  background: var(--bg-soft);
-}
-
-.feed-author {
+.post-author-name {
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 700;
-  overflow-wrap: anywhere;
   text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
-.feed-sep {
-  opacity: 0.55;
+a.post-author-name:hover {
+  text-decoration: underline;
+  color: var(--ink);
 }
 
-.feed-date,
-.feed-read {
+.post-handle {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+
+.post-meta-dot {
+  color: var(--muted);
+  opacity: 0.8;
+  font-size: 13px;
+}
+
+.post-time {
+  color: var(--muted);
+  font-size: 13px;
   white-space: nowrap;
 }
 
-.feed-card-meta .feed-follow-btn {
-  min-height: 24px;
-  padding: 2px 9px;
-  font-size: 11px;
-}
 
-.feed-card-title {
-  margin: 0 0 8px;
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: clamp(20px, 2.2vw, 24px);
+/* =====================================================================
+   PART 22 — POST BADGES & AWARDS
+   ===================================================================== */
+
+.post-new-badge {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: 9px;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
+  letter-spacing: 0.04em;
 }
 
-.feed-card-title a {
+.post-head .award {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 2px;
+}
+
+.award-bronze svg {
+  color: #cd7f32;
+}
+
+.award-silver svg {
+  color: #a8a8a8;
+}
+
+.award-gold svg {
+  color: #d4a700;
+}
+
+.post-head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.post-follow-btn {
+  min-height: 26px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+
+/* =====================================================================
+   PART 23 — POST STATUS
+   ===================================================================== */
+
+.post-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: -2px 0 0;
+}
+
+
+/* =====================================================================
+   PART 24 — POST TITLE & BODY
+   ===================================================================== */
+
+.post-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.post-title-link {
   color: inherit;
   text-decoration: none;
 }
 
-.feed-card-title a:hover {
-  color: var(--primary);
-}
-
-.feed-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 0 10px -6px;
-}
-
-.feed-tag {
-  padding: 3px 7px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--text-soft);
-  font-size: 13px;
-}
-
-.feed-tag:hover {
-  background: var(--bg-soft);
-  border-color: var(--border);
+.post-title {
+  margin: 0;
   color: var(--ink);
-}
-
-button.feed-tag {
-  background: transparent;
-  cursor: pointer;
   font-family: var(--font-sans);
-}
-
-.feed-thumb-link {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  margin: 4px 0 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-soft);
-}
-
-.feed-thumb {
-  display: block;
-  width: 100%;
-  height: clamp(160px, 26vw, 280px);
-  object-fit: cover;
-}
-
-.feed-card-excerpt {
-  display: -webkit-box;
-  margin: 0 0 8px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  color: var(--text-soft);
-  font-size: 14.5px;
-  line-height: 1.65;
+  font-size: clamp(15px, 1.4vw, 17px);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
-/* Story actions */
-.feed-actions {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 0 16px 12px;
+.post-title-link:hover .post-title {
+  color: var(--primary);
 }
 
-.feed-actions .action-btn {
+
+/* =====================================================================
+   PART 25 — POST DESCRIPTION & EXCERPT
+   ===================================================================== */
+
+.post-excerpt {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.post-excerpt.is-clampable {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.post-excerpt.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+
+/* =====================================================================
+   PART 26 — SEE MORE / SEE LESS
+   ===================================================================== */
+
+.post-see-more {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: 600 13px var(--font-sans);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.post-see-more:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.post-see-more:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.post-card.is-expanded .post-see-more {
+  color: var(--primary-hover);
+}
+
+
+/* =====================================================================
+   PART 27 — POST TAGS & CATEGORIES
+   ===================================================================== */
+
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.post-tag {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font: 600 12px var(--font-sans);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.post-tag:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+
+/* =====================================================================
+   PART 28 — POST MEDIA & IMAGES
+   ===================================================================== */
+
+.post-media {
+  display: block;
+  margin-top: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-soft);
+  max-width: 100%;
+}
+
+.post-media-img {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 30vw, 320px);
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.post-media:hover .post-media-img {
+  transform: scale(1.02);
+}
+
+
+/* =====================================================================
+   PART 29 — POST ACTION BAR
+   ===================================================================== */
+
+.post-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.post-action {
   display: inline-flex;
-  min-height: 32px;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 36px;
+  min-height: 32px;
   padding: 5px 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--text-soft);
+  color: var(--muted);
   cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
+  font: 600 12.5px var(--font-sans);
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.feed-actions .action-btn:hover:not(:disabled) {
-  background: var(--bg-soft);
-  color: var(--ink);
-}
-
-.feed-actions .action-btn.liked {
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-}
-
-.feed-actions .action-btn:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.feed-actions .action-btn svg {
+.post-action svg {
   width: 17px;
   height: 17px;
 }
 
-.feed-actions .read-time {
-  margin-left: auto;
-  padding-right: 6px;
+.post-action:hover:not(:disabled) {
+  background: var(--bg-soft);
+  color: var(--ink);
 }
 
-.feed-actions .action-save {
-  margin-left: 0;
+.post-action:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
-.heart {
+.post-action.is-liked,
+.post-action-react.is-liked {
+  color: #e0245e;
+}
+
+.post-action.is-saved {
+  color: var(--primary-hover);
+}
+
+.heart-icon {
   font-size: 15px;
   line-height: 1;
 }
 
-.read-time,
-.muted {
+.post-read-time {
+  margin-left: auto;
+  padding-right: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.post-action-hide,
+.post-action-unhide {
   color: var(--muted);
 }
 
-.read-time {
-  font-size: 12px;
+.post-action-save {
+  margin-left: 2px;
 }
 
-/* Awards, new tags and search highlights */
-.badge {
-  padding: 1px 7px;
+
+/* =====================================================================
+   PART 30 — REACT & FOLLOW BUTTON STATES
+   ===================================================================== */
+
+.post-action-react.is-busy,
+.action-like.is-busy {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.post-action-react.is-busy .heart-icon,
+.action-like.is-busy .heart {
+  animation: heart-pulse 0.9s ease-in-out infinite;
+}
+
+.follow-btn.is-busy {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.follow-btn.is-busy .follow-icon {
+  animation: follow-pulse 0.9s ease-in-out infinite;
+}
+
+
+/* =====================================================================
+   PART 31 — POST VOTES
+   ===================================================================== */
+
+.post-votes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: -2px;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  background: var(--bg-soft);
+  color: var(--text-soft);
+  font-size: 11.5px;
   font-weight: 700;
 }
 
-.badge-new {
-  background: var(--primary-soft);
+.post-votes svg {
   color: var(--primary-hover);
 }
 
-.award {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 6px;
-  vertical-align: middle;
+
+/* =====================================================================
+   PART 32 — POST MORE MENU
+   ===================================================================== */
+
+.more-menu {
+  z-index: 1000;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-md);
 }
 
-.award svg {
+.more-menu .menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font: 500 14px var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+}
+
+.more-menu .menu-item:hover {
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+
+.more-menu .menu-item svg {
   width: 16px;
   height: 16px;
+  flex: 0 0 auto;
 }
 
-.award-bronze svg { color: #cd7f32; }
-.award-silver svg { color: #a8a8a8; }
-.award-gold svg { color: #d4a700; }
-
-mark.hl {
-  padding: 0 2px;
-  border-radius: 3px;
-  background: var(--primary-soft);
-  color: inherit;
+.more-menu .menu-item.danger:hover {
+  color: var(--danger-solid);
 }
 
-/* Featured card */
-.feed-card.featured .featured-cover {
-  display: block;
-  overflow: hidden;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: var(--bg-soft);
-}
 
-.feed-card.featured .featured-cover img {
-  display: block;
-  width: 100%;
-  height: clamp(200px, 34vw, 340px);
-  object-fit: cover;
-}
-
-.feed-card.featured .feed-card-title {
-  font-size: clamp(24px, 3vw, 30px);
-}
-
-/* Hidden and muted stories */
-.feed-card.is-read .feed-card-title a {
-  color: var(--muted);
-}
-
-.feed-card.is-hidden {
-  opacity: 0.75;
-}
-
-.hidden-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12.5px;
-}
+/* =====================================================================
+   PART 33 — HIDDEN POSTS & MUTED AUTHORS
+   ===================================================================== */
 
 .hidden-panel {
   display: flex;
@@ -1046,55 +1280,11 @@ mark.hl {
   font: 700 12px var(--font-sans);
 }
 
-/* More menu */
-.more-wrap {
-  position: relative;
-}
 
-.more-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 30;
-  min-width: 220px;
-  padding: 6px;
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-md);
-}
+/* =====================================================================
+   PART 34 — NEW STORIES BANNER
+   ===================================================================== */
 
-.more-menu .menu-item {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  font: 500 14px var(--font-sans);
-  text-align: left;
-  text-decoration: none;
-}
-
-.more-menu .menu-item:hover {
-  background: var(--bg-soft);
-  color: var(--ink);
-}
-
-.more-menu .menu-item svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-
-.more-menu .menu-item.danger:hover {
-  color: var(--danger-solid);
-}
-
-/* New stories banner and streak */
 .new-banner {
   display: flex;
   width: 100%;
@@ -1118,6 +1308,11 @@ mark.hl {
   width: 16px;
   height: 16px;
 }
+
+
+/* =====================================================================
+   PART 35 — STREAK CARD
+   ===================================================================== */
 
 .streak-card {
   display: flex;
@@ -1152,7 +1347,11 @@ mark.hl {
   font-size: 12px;
 }
 
-/* Skeletons */
+
+/* =====================================================================
+   PART 36 — SKELETON LOADING
+   ===================================================================== */
+
 .skeleton .sk-line {
   height: 12px;
   margin-bottom: 12px;
@@ -1167,15 +1366,31 @@ mark.hl {
   animation: feed-shimmer 1.4s ease-in-out infinite;
 }
 
-.skeleton .sk-short { width: 35%; }
-.skeleton .sk-title { width: 70%; height: 20px; }
-.skeleton .sk-mid { width: 55%; }
-
-@keyframes feed-shimmer {
-  to { background-position: -200% 0; }
+.skeleton .sk-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  margin: 0;
 }
 
-/* Empty, loading and pagination states */
+.skeleton .sk-short {
+  width: 35%;
+}
+
+.skeleton .sk-title {
+  width: 70%;
+  height: 20px;
+}
+
+.skeleton .sk-mid {
+  width: 55%;
+}
+
+
+/* =====================================================================
+   PART 37 — EMPTY STATE & PAGINATION
+   ===================================================================== */
+
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -1205,7 +1420,11 @@ mark.hl {
   text-align: center;
 }
 
-/* Dialogs and drawers */
+
+/* =====================================================================
+   PART 38 — DRAWERS & DIALOGS
+   ===================================================================== */
+
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -1298,9 +1517,10 @@ mark.hl {
   font-size: 12px;
 }
 
-@keyframes drawer-fade {
-  from { opacity: 0; }
-}
+
+/* =====================================================================
+   PART 39 — KEYBOARD SHORTCUTS
+   ===================================================================== */
 
 .kbd-list {
   display: grid;
@@ -1341,7 +1561,11 @@ kbd {
   font-weight: 700;
 }
 
-/* Toast and back-to-top */
+
+/* =====================================================================
+   PART 40 — TOAST NOTIFICATIONS
+   ===================================================================== */
+
 .toast {
   position: fixed;
   bottom: 24px;
@@ -1361,6 +1585,11 @@ kbd {
 .toast .link-btn {
   color: inherit;
 }
+
+
+/* =====================================================================
+   PART 41 — BACK TO TOP BUTTON
+   ===================================================================== */
 
 .to-top {
   position: fixed;
@@ -1384,13 +1613,119 @@ kbd {
   height: 20px;
 }
 
-/* Keyboard focus */
+
+/* =====================================================================
+   PART 42 — COMPACT FEED VIEW
+   ===================================================================== */
+
+.feed-list.compact {
+  gap: 6px;
+}
+
+.feed-list.compact .post-card-inner {
+  padding: 10px 14px 8px;
+  gap: 10px;
+}
+
+.feed-list.compact .post-avatar,
+.feed-list.compact .post-avatar-link,
+.feed-list.compact .post-avatar-col {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+}
+
+.feed-list.compact .post-excerpt,
+.feed-list.compact .post-media,
+.feed-list.compact .post-tags,
+.feed-list.compact .post-votes,
+.feed-list.compact .post-see-more {
+  display: none;
+}
+
+.feed-list.compact .post-title {
+  font-size: 14.5px;
+}
+
+.feed-list.compact .post-actions {
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.feed-list.compact .post-excerpt.is-clampable {
+  display: none;
+}
+
+
+/* =====================================================================
+   PART 43 — ANIMATIONS & KEYFRAMES
+   ===================================================================== */
+
+/* Loading spinner */
+
+.spin {
+  animation: feed-spin 0.9s linear infinite;
+}
+
+@keyframes feed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Skeleton shimmer */
+
+@keyframes feed-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Drawer fade */
+
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Heart pulse */
+
+@keyframes heart-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+/* Follow pulse */
+
+@keyframes follow-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+
+/* =====================================================================
+   PART 44 — ACCESSIBILITY & KEYBOARD FOCUS
+   ===================================================================== */
+
 .feed-tab:focus-visible,
 .side-nav-item:focus-visible,
-.feed-actions .action-btn:focus-visible,
+.post-action:focus-visible,
 .icon-btn:focus-visible,
 .chip:focus-visible,
-.feed-tag:focus-visible,
+.post-tag:focus-visible,
 .side-feed-btn:focus-visible,
 .side-tag:focus-visible,
 .link-btn:focus-visible {
@@ -1398,45 +1733,12 @@ kbd {
   outline-offset: 2px;
 }
 
-.feed-card.kbd-active {
-  box-shadow: 0 0 0 2px var(--primary);
-}
 
-/* Compact list view */
-.feed-list.compact {
-  gap: 6px;
-}
+/* =====================================================================
+   PART 45 — RESPONSIVE DESIGN: TABLET
+   Breakpoint: 1100px
+   ===================================================================== */
 
-.feed-list.compact .feed-card-body {
-  padding: 10px 16px 4px;
-}
-
-.feed-list.compact .feed-card-excerpt,
-.feed-list.compact .feed-thumb-link,
-.feed-list.compact .feed-tags {
-  display: none;
-}
-
-.feed-list.compact .feed-card-title {
-  margin-bottom: 4px;
-  font-size: 17px;
-}
-
-.feed-list.compact .feed-avatar {
-  width: 22px;
-  height: 22px;
-  flex-basis: 22px;
-}
-
-.feed-list.compact .feed-actions {
-  padding-bottom: 8px;
-}
-
-.feed-list.compact .vote-rail {
-  display: none;
-}
-
-/* Responsive: hide discovery rail and shrink sidebar */
 @media (max-width: 1100px) {
   .feed-layout {
     grid-template-columns: 200px minmax(0, 1fr);
@@ -1448,7 +1750,12 @@ kbd {
   }
 }
 
-/* Tablet and phones: bottom navigation */
+
+/* =====================================================================
+   PART 46 — RESPONSIVE DESIGN: MOBILE LAYOUT
+   Breakpoint: 860px
+   ===================================================================== */
+
 @media (max-width: 860px) {
   .feed-layout {
     width: min(100% - 24px, 760px);
@@ -1461,6 +1768,8 @@ kbd {
   .feed-sidebar {
     position: static;
   }
+
+  /* Bottom navigation */
 
   .side-nav {
     position: fixed;
@@ -1506,23 +1815,27 @@ kbd {
     white-space: nowrap;
   }
 
-  .side-nav-button .nav-badge {
-    display: none;
-  }
-
   .to-top,
   .toast {
     bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
-  .streak-card {
-    display: none;
-  }
-  .side-feeds{
+
+  .streak-card,
+  .side-feeds {
     display: none;
   }
 }
 
+
+/* =====================================================================
+   PART 47 — RESPONSIVE DESIGN: MOBILE
+   Breakpoint: 640px
+   ===================================================================== */
+
 @media (max-width: 640px) {
+
+  /* Toolbar */
+
   .feed-toolbar {
     flex-direction: row;
     align-items: stretch;
@@ -1555,6 +1868,8 @@ kbd {
     height: 14px;
   }
 
+  /* Feed tools */
+
   .feed-tools {
     flex: 1 1 100%;
     justify-content: space-between;
@@ -1576,46 +1891,81 @@ kbd {
     gap: 0;
   }
 
-  .feed-card-body {
-    padding: 14px 14px 10px;
+  /* Post cards */
+
+  .post-card {
+    border-radius: 12px;
   }
 
-  .feed-actions {
-    padding: 0 10px 10px;
+  .post-card-inner {
+    padding: 12px 12px 10px;
+    gap: 10px;
   }
 
-  .feed-actions .action-btn {
+  /* Avatar */
+
+  .post-avatar,
+  .post-avatar-link,
+  .post-avatar-col {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+
+  /* Author */
+
+  .post-author-name {
+    font-size: 13.5px;
+  }
+
+  .post-handle,
+  .post-time {
+    font-size: 12px;
+  }
+
+  /* Content */
+
+  .post-title {
+    font-size: 15px;
+  }
+
+  .post-excerpt {
+    font-size: 13.5px;
+    -webkit-line-clamp: 3;
+  }
+
+  .post-excerpt.is-clampable {
+    -webkit-line-clamp: 3;
+  }
+
+  /* See more */
+
+  .post-see-more {
+    font-size: 12.5px;
+  }
+
+  /* Images */
+
+  .post-media-img {
+    height: 200px;
+  }
+
+  /* Actions */
+
+  .post-action {
     padding: 5px 8px;
+    min-height: 30px;
   }
 
-  .read-time,
-  .feed-actions .read-time {
+  .post-read-time {
     display: none;
   }
 
-  .feed-actions .action-hide {
-    margin-left: auto;
+  .post-follow-btn {
+    display: none;
   }
 
-  .vote-rail {
-    flex-basis: 38px;
-    padding: 8px 2px;
-  }
-
-  .vote-rail .vote-btn {
-    width: 30px;
-    height: 30px;
-  }
-
-  .vote-rail .vote-btn svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .vote-rail .vote-count {
-    min-width: 20px;
-    font-size: 12px;
-  }
+  /* Search banner */
 
   .search-banner {
     align-items: flex-start;
@@ -1627,24 +1977,28 @@ kbd {
     flex-wrap: wrap;
   }
 
+  /* Filters */
+
   .feed-filter-actions {
     width: 100%;
     justify-content: space-between;
   }
-
-  .page-head-cta {
-    width: 100%;
-    justify-content: center;
-  }
 }
 
+
+/* =====================================================================
+   PART 48 — RESPONSIVE DESIGN: SMALL MOBILE
+   Breakpoint: 380px
+   ===================================================================== */
+
 @media (max-width: 380px) {
-  .feed-card-meta {
-    font-size: 11.5px;
+
+  .post-handle {
+    display: none;
   }
 
-  .feed-card-title {
-    font-size: 18px;
+  .post-title {
+    font-size: 14.5px;
   }
 
   .side-nav-item span {
@@ -1665,7 +2019,13 @@ kbd {
   }
 }
 
+
+/* =====================================================================
+   PART 49 — REDUCED MOTION & ACCESSIBILITY
+   ===================================================================== */
+
 @media (prefers-reduced-motion: reduce) {
+
   .spin,
   .skeleton .sk-line {
     animation: none;
@@ -1677,349 +2037,23 @@ kbd {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-
-/* ==========================================
-   anyBlog — Modern PostCard Design
-   ========================================== */
-
-.feed-card {
-  overflow: hidden;
-  border-radius: 16px;
-  background: var(--card);
-  box-shadow: 0 0 0 1px var(--border);
-  transition: box-shadow 0.2s ease;
-}
-
-.feed-card:hover {
-  box-shadow:
-    0 0 0 1px var(--border-strong),
-    0 5px 18px rgba(0, 0, 0, 0.045);
-}
-
-.feed-card-body {
-  padding: 18px 20px 12px;
-}
-
-/* Author header */
-
-.post-author {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  gap: 11px;
-  margin-bottom: 17px;
-}
-
-.post-avatar-link {
-  display: block;
-  width: 43px;
-  height: 43px;
-  flex: 0 0 43px;
-  border-radius: 50%;
-}
-
-.post-avatar {
-  display: block;
-  width: 43px;
-  height: 43px;
-  object-fit: cover;
-  border-radius: 50%;
-  background: var(--bg-soft);
-  outline: 2px solid var(--border);
-  outline-offset: 2px;
-  transition:
-    outline-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.post-avatar-link:hover .post-avatar {
-  outline-color: var(--primary);
-  transform: scale(1.05);
-}
-
-.post-author-info {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.post-author-name {
-  width: fit-content;
-  max-width: 100%;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 750;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-a.post-author-name:hover {
-  color: var(--primary);
-  text-decoration: underline;
-}
-
-.post-author-details {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.post-meta-dot {
-  opacity: 0.6;
-}
-
-.post-new-badge {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-.post-follow {
-  flex: 0 0 auto;
-}
-
-.post-follow .feed-follow-btn {
-  min-height: 30px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-}
-
-/* Status */
-
-.post-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-/* Title */
-
-.feed-card-title {
-  margin: 0 0 10px;
-  color: var(--ink);
-  font-size: clamp(20px, 2.1vw, 25px);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.35;
-}
-
-.feed-card-title a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.feed-card-title a:hover {
-  color: var(--primary);
-}
-
-/* Tags */
-
-.feed-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-
-.feed-tag {
-  padding: 4px 9px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--bg-soft);
-  color: var(--text-soft);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.feed-tag:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-}
-
-/* Cover image */
-
-.feed-thumb-link {
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  margin: 8px 0 14px;
-  border-radius: 12px;
-  background: var(--bg-soft);
-}
-
-.feed-thumb {
-  display: block;
-  width: 100%;
-  height: clamp(180px, 30vw, 310px);
-  object-fit: cover;
-  transition: transform 0.35s ease;
-}
-
-.feed-thumb-link:hover .feed-thumb {
-  transform: scale(1.025);
-}
-
-/* Excerpt */
-
-.feed-card-excerpt {
-  display: -webkit-box;
-  margin: 0 0 12px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  color: var(--text-soft);
-  font-size: 14px;
-  line-height: 1.75;
-  overflow-wrap: anywhere;
-}
-
-/* Action bar */
-
-.feed-actions {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 11px 16px 13px;
-  border-top: 1px solid var(--border);
-}
-
-.feed-actions .action-btn {
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 650;
-}
-
-.feed-actions .read-time {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 11.5px;
-}
-
-/* Featured post */
-
-.feed-card.featured .feed-card-title {
-  font-size: clamp(24px, 3vw, 32px);
-  line-height: 1.25;
-}
-
-.feed-card.featured .featured-cover img {
-  height: clamp(220px, 36vw, 370px);
-}
-
-/* Read and hidden */
-
-.feed-card.is-read .feed-card-title a {
-  color: var(--muted);
-}
-
-.feed-card.is-hidden {
-  opacity: 0.75;
-}
-
-/* Keyboard accessibility */
-
-.post-avatar-link:focus-visible,
-.post-author-name:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 4px;
-  border-radius: 5px;
-}
-
-/* Mobile */
-
-@media (max-width: 640px) {
-  .feed-card {
-    border-radius: 13px;
-  }
-
-  .feed-card-body {
-    padding: 14px 13px 10px;
-  }
-
-  .post-author {
-    gap: 10px;
-    margin-bottom: 14px;
-  }
 
   .post-avatar,
-  .post-avatar-link {
-    width: 38px;
-    height: 38px;
-    flex-basis: 38px;
-  }
-
-  .post-author-name {
-    font-size: 13px;
-  }
-
-  .post-author-details {
-    font-size: 11px;
-  }
-
-  .post-follow .feed-follow-btn {
-    min-height: 28px;
-    padding: 4px 9px;
-  }
-
-  .feed-card-title {
-    font-size: 20px;
-  }
-
-  .feed-thumb {
-    height: 190px;
-  }
-
-  .feed-actions {
-    padding: 9px 10px 11px;
-    gap: 3px;
-  }
-
-  .feed-actions .action-btn {
-    padding: 5px 7px;
-  }
-}
-
-@media (max-width: 380px) {
-  .post-author-details {
-    gap: 4px;
-    font-size: 10px;
-  }
-
-  .post-follow .feed-follow-btn {
-    padding: 4px 7px;
-    font-size: 10px;
-  }
-
-  .feed-card-title {
-    font-size: 18px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .post-avatar,
-  .feed-thumb {
+  .post-media-img {
     transition: none;
   }
+
+  .post-action-react.is-busy .heart-icon,
+  .action-like.is-busy .heart {
+    animation: none;
+  }
+
+  .follow-btn.is-busy .follow-icon {
+    animation: none;
+  }
 }
+
+
+/* =====================================================================
+   END OF anyBlog FEED STYLESHEET
+   ===================================================================== */

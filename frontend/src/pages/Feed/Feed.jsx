@@ -120,7 +120,10 @@ export default function Feed() {
         const url = getAbsolutePostUrl(post);
 
         if (navigator.share) {
-          await navigator.share({ title: post.title || "anyBlog story", url });
+          await navigator.share({
+            title: post.title || "anyBlog story",
+            url,
+          });
           return;
         }
 
@@ -181,6 +184,8 @@ export default function Feed() {
     toggleSaved: lists.toggleSaved,
     hidePost: lists.hidePost,
     unhidePost: lists.unhidePost,
+    mutedSet: lists.mutedSet,
+    unmuteAuthor: lists.unmuteAuthor,
     markRead: lists.markRead,
   });
 
@@ -188,7 +193,9 @@ export default function Feed() {
   const filters = [
     { value: "all", label: "All" },
     ...(account ? [{ value: "following", label: "Following" }] : []),
-    ...(lists.followedTags.length ? [{ value: "mytags", label: "My tags" }] : []),
+    ...(lists.followedTags.length
+      ? [{ value: "mytags", label: "My tags" }]
+      : []),
     {
       value: "saved",
       label: `Reading list${
@@ -333,7 +340,9 @@ export default function Feed() {
           />
 
           <div
-            className={`feed-list ${prefs.view === "compact" ? "compact" : ""}`}
+            className={`feed-list ${
+              prefs.view === "compact" ? "compact" : ""
+            }`}
           >
             {shownPosts.map((post) => {
               const id = String(post.id);
@@ -372,7 +381,11 @@ export default function Feed() {
 
           {hasMore && (
             <div ref={sentinelRef} className="load-more">
-              <button type="button" className="btn btn-ghost" onClick={loadMore}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={loadMore}
+              >
                 Load more stories
               </button>
             </div>
