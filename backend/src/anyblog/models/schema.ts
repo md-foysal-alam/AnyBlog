@@ -184,7 +184,7 @@ export const posts = pgTable(
     // Unique human-readable identifier used in public post URLs.
     slug: text("slug").notNull(),
 
-    content: text("content").notNull(),
+    content: text("content"),
     status: postStatusEnum("status").default("draft").notNull(),
     publishedAt: timestamp("published_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),

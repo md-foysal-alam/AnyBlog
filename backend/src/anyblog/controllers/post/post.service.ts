@@ -29,9 +29,9 @@ class PostService {
     const content = String(input.content ?? "").trim();
     const status = input.status === "published" ? "published" : "draft";
 
-    if (!title || !content) {
-      throw new appError("title and content are required.", 400);
-    }
+    // if (!title || !content) {
+    //   throw new appError("title and content are required.", 400);
+    // }
 
     const now = new Date();
     const publishedAt = status === "published" ? now : null;
