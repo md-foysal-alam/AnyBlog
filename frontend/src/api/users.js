@@ -2,16 +2,16 @@ import { request } from "./base.js";
 
 export const userApi = {
   getProfile: (username, token) =>
-    request(`/users/${encodeURIComponent(username)}`, { token }),
+    request(`/user/${encodeURIComponent(username)}`, { token }),
 
   follow: (username, token) =>
-    request(`/users/${encodeURIComponent(username)}/follow`, {
+    request(`/user/${encodeURIComponent(username)}/follow`, {
       method: "POST",
       token,
     }),
 
   unfollow: (username, token) =>
-    request(`/users/${encodeURIComponent(username)}/follow`, {
+    request(`/user/${encodeURIComponent(username)}/follow`, {
       method: "DELETE",
       token,
     }),
