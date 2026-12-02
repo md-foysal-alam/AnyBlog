@@ -1,3 +1,17 @@
+// Copyright 2026 Foysal Alam Rohan
+
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import crypto from "crypto";
 import type { Request, Response } from "express";
 import { eq } from "drizzle-orm";
@@ -11,76 +25,86 @@ import AuthOtp from "../otp/auth.otp.ts";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 class VerifySigninOtp {
-    public VerifySigninOtp = asyncHandler(async (req: Request, res: Response) => {
-        const identifier = String(req.body?.identifier ?? "").trim().toLowerCase();
-        const otp        = String(req.body?.otp ?? "").trim();
+    public VerifySigninOtp = asyncHandler(
+        async (req: Request, res: Response) => {
+            const identifier = String(req.body?.identifier ?? "")
+                .trim()
+                .toLowerCase();
+            const otp = String(req.body?.otp ?? "").trim();
 
-        if (!identifier || !otp)
-            throw new appError("identifier and otp are required.", 400);
-        if (identifier.length > 254)
-            throw new appError("Invalid or expired code.", 401);
+            if (!identifier || !otp)
+                throw new appError("identifier and otp are required.", 400);
+            if (identifier.length > 254)
+                throw new appError("Invalid or expired code.", 401);
 
-        const [account] = await db
-            .select({
-                id            : accounts.id,
-                email         : accounts.email,
-                username      : accounts.username,
-                displayName   : accounts.displayName,
-                avatarUrl     : accounts.avatarUrl,
-                emailVerified : accounts.emailVerified,
-            })
-            .from(accounts)
-            .where(
-                identifier.includes("@")
-                    ? eq(accounts.email, identifier)
-                    : eq(accounts.username, identifier),
-            )
-            .limit(1);
+            const [account] = await db
+                .select({
+                    id: accounts.id,
+                    email: accounts.email,
+                    username: accounts.username,
+                    displayName: accounts.displayName,
+                    avatarUrl: accounts.avatarUrl,
+                    emailVerified: accounts.emailVerified,
+                })
+                .from(accounts)
+                .where(
+                    identifier.includes("@")
+                        ? eq(accounts.email, identifier)
+                        : eq(accounts.username, identifier),
+                )
+                .limit(1);
 
-        if (!account) throw new appError("Invalid or expired code.", 401);
+            if (!account) throw new appError("Invalid or expired code.", 401);
 
-        await AuthOtp.verifyAndConsume(account.id, "signin", otp);
+            await AuthOtp.verifyAndConsume(account.id, "signin", otp);
 
-        const rawToken  = crypto.randomBytes(32).toString("hex");
-        const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
-        const now       = new Date();
-        const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
+            const rawToken = crypto.randomBytes(32).toString("hex");
+            const tokenHash = crypto
+                .createHash("sha256")
+                .update(rawToken)
+                .digest("hex");
+            const now = new Date();
+            const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
 
-        await db.transaction(async (tx) => {
-            await tx.insert(sessions).values({
-                accountId : account.id,
-                tokenHash,
-                userAgent : (req.headers["user-agent"] || "").toString().slice(0, 255) || null,
-                ipAddress : req.ip || null,
-                expiresAt,
-                createdAt : now,
+            await db.transaction(async (tx) => {
+                await tx.insert(sessions).values({
+                    accountId: account.id,
+                    tokenHash,
+                    userAgent:
+                        (req.headers["user-agent"] || "")
+                            .toString()
+                            .slice(0, 255) || null,
+                    ipAddress: req.ip || null,
+                    expiresAt,
+                    createdAt: now,
+                });
+
+                if (!account.emailVerified) {
+                    await tx
+                        .update(accounts)
+                        .set({ emailVerified: true, updatedAt: now })
+                        .where(eq(accounts.id, account.id));
+                }
             });
 
-            if (!account.emailVerified) {
-                await tx
-                    .update(accounts)
-                    .set({ emailVerified: true, updatedAt: now })
-                    .where(eq(accounts.id, account.id));
-            }
-        });
-
-        return res.status(200).json({
-            success : true,
-            message : "Signed in.",
-            data    : {
-                token     : rawToken,
-                expiresAt,
-                account   : {
-                    id            : account.id,
-                    email         : account.email,
-                    username      : account.username,
-                    displayName   : account.displayName,
-                    avatarUrl     : account.avatarUrl,
-                    emailVerified : true,
+            return res.status(200).json({
+                success: true,
+                message: "Signed in.",
+                data: {
+                    token: rawToken,
+                    expiresAt,
+                    account: {
+                        id: account.id,
+                        email: account.email,
+                        username: account.username,
+                        displayName: account.displayName,
+                        avatarUrl: account.avatarUrl,
+                        emailVerified: true,
+                    },
                 },
-            },
-        });
-    });
+            });
+        },
+    );
 }
 
 export default new VerifySigninOtp();

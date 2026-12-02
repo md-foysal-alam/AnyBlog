@@ -21,16 +21,17 @@ import { db } from "../../../db/db.ts";
 import { accounts, emailVerifications } from "../../../models/schema.ts";
 
 class AuthVerifyEmail {
-
     public async AuthVerifyEmail(rawToken: string) {
-
         const token = String(rawToken ?? "").trim();
 
         if (!/^[a-f0-9]{64}$/.test(token))
-        throw new appError("Invalid or expired verification link.", 400);
+            throw new appError("Invalid or expired verification link.", 400);
 
-        const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
-        const now       = new Date();
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(token)
+            .digest("hex");
+        const now = new Date();
 
         await db.transaction(async (tx) => {
             const [record] = await tx
@@ -40,13 +41,16 @@ class AuthVerifyEmail {
                     and(
                         eq(emailVerifications.tokenHash, tokenHash),
                         isNull(emailVerifications.usedAt),
-                        gt(emailVerifications.expiresAt, now)
-                    )
+                        gt(emailVerifications.expiresAt, now),
+                    ),
                 )
                 .returning({ accountId: emailVerifications.accountId });
 
             if (!record)
-            throw new appError("Invalid or expired verification link.", 400);
+                throw new appError(
+                    "Invalid or expired verification link.",
+                    400,
+                );
 
             await tx
                 .update(accounts)
@@ -56,7 +60,6 @@ class AuthVerifyEmail {
 
         return { verified: true };
     }
-
 }
 
 export default new AuthVerifyEmail();

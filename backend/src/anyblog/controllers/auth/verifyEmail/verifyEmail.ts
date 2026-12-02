@@ -18,28 +18,24 @@ import asyncHandler from "../../../utils/asyncHandler.ts";
 import AuthVerifyEmail from "./auth.verifyEmail.ts";
 
 class VerifyEmail {
+    public VerifyEmail = asyncHandler(async (req: Request, res: Response) => {
+        const token = req.body?.token || req.query.token;
 
-    public VerifyEmail = asyncHandler(
-        async (req: Request, res: Response) => {
-            const token = req.body?.token || req.query.token;
-
-            if (!token || typeof token !== "string") {
-                return res.status(400).json({
-                    success : false,
-                    message : "token is required",
-                });
-            }
-
-            const result = await AuthVerifyEmail.AuthVerifyEmail(token);
-
-            return res.status(200).json({
-                success : true,
-                message : "Email verified successfully",
-                data    : result,
+        if (!token || typeof token !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "token is required",
             });
         }
-    )
 
+        const result = await AuthVerifyEmail.AuthVerifyEmail(token);
+
+        return res.status(200).json({
+            success: true,
+            message: "Email verified successfully",
+            data: result,
+        });
+    });
 }
 
 export default new VerifyEmail();

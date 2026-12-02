@@ -1,7 +1,25 @@
+// Copyright 2026 Foysal Alam Rohan
+
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import { Router } from "express";
 
 import verifySession from "../controllers/auth/verifySession/verifySession.ts";
-import { authLimiter, otpLimiter, forgotLimiter } from "../middlewares/rateLimit.ts";
+import {
+    authLimiter,
+    otpLimiter,
+    forgotLimiter,
+} from "../middlewares/rateLimit.ts";
 
 import Signup from "../controllers/auth/signup/signup.ts";
 import Signin from "../controllers/auth/signin/auth.signin.ts";
@@ -14,15 +32,15 @@ import Me from "../controllers/auth/me/me.ts";
 
 const router = Router();
 
-router.post("/signup",            authLimiter,   Signup.Signup);
-router.post("/signin",            authLimiter,   Signin.Signin);
-router.post("/signin/verify-otp", otpLimiter,    VerifySigninOtp.VerifySigninOtp);
-router.post("/forgot-password",   forgotLimiter, ForgotPassword.ForgotPassword);
-router.post("/reset-password",    otpLimiter,    ResetPassword.ResetPassword);
-router.post("/verify-email",      VerifyEmail.VerifyEmail);
-router.get ("/verify-email",      VerifyEmail.VerifyEmail);
+router.post("/signup", authLimiter, Signup.Signup);
+router.post("/signin", authLimiter, Signin.Signin);
+router.post("/signin/verify-otp", otpLimiter, VerifySigninOtp.VerifySigninOtp);
+router.post("/forgot-password", forgotLimiter, ForgotPassword.ForgotPassword);
+router.post("/reset-password", otpLimiter, ResetPassword.ResetPassword);
+router.post("/verify-email", VerifyEmail.VerifyEmail);
+router.get("/verify-email", VerifyEmail.VerifyEmail);
 
-router.get ("/me",     verifySession, Me.Me);
+router.get("/me", verifySession, Me.Me);
 router.post("/logout", Logout.Logout);
 
 export default router;

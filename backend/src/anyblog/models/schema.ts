@@ -14,16 +14,16 @@
 
 import { relations, sql } from "drizzle-orm";
 import {
-  pgTable,
-  uuid,
-  text,
-  timestamp,
-  pgEnum,
-  boolean,
-  integer,
-  index,
-  uniqueIndex,
-  check,
+    pgTable,
+    uuid,
+    text,
+    timestamp,
+    pgEnum,
+    boolean,
+    integer,
+    index,
+    uniqueIndex,
+    check,
 } from "drizzle-orm/pg-core";
 
 /* ============================================
@@ -32,44 +32,47 @@ import {
 
 export const mediaTypeEnum = pgEnum("media_type", ["photo", "video"]);
 export const postStatusEnum = pgEnum("post_status", ["draft", "published"]);
-export const otpPurposeEnum = pgEnum("otp_purpose", ["signin", "password_reset"]);
+export const otpPurposeEnum = pgEnum("otp_purpose", [
+    "signin",
+    "password_reset",
+]);
 
 /* ============================================
  * ACCOUNTS
  * ============================================ */
 
 export const accounts = pgTable(
-  "accounts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    email: text("email").notNull().unique(),
-    username: text("username").notNull().unique(),
-    displayName: text("display_name"),
-    avatarUrl: text("avatar_url"),
-    bio: text("bio"),
-    websiteUrl: text("website_url"),
-    twitterUrl: text("twitter_url"),
-    githubUrl: text("github_url"),
-    linkedinUrl: text("linkedin_url"),
+    "accounts",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        email: text("email").notNull().unique(),
+        username: text("username").notNull().unique(),
+        displayName: text("display_name"),
+        avatarUrl: text("avatar_url"),
+        bio: text("bio"),
+        websiteUrl: text("website_url"),
+        twitterUrl: text("twitter_url"),
+        githubUrl: text("github_url"),
+        linkedinUrl: text("linkedin_url"),
 
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-  },
-  (table) => [
-    // Signup already lowercases both; the database enforces it too.
-    check(
-      "accounts_username_lowercase_chk",
-      sql`${table.username} = lower(${table.username})`,
-    ),
-    check(
-      "accounts_email_lowercase_chk",
-      sql`${table.email} = lower(${table.email})`,
-    ),
-  ],
+        emailVerified: boolean("email_verified").default(false).notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .notNull()
+            .$onUpdate(() => new Date()),
+    },
+    (table) => [
+        // Signup already lowercases both; the database enforces it too.
+        check(
+            "accounts_username_lowercase_chk",
+            sql`${table.username} = lower(${table.username})`,
+        ),
+        check(
+            "accounts_email_lowercase_chk",
+            sql`${table.email} = lower(${table.email})`,
+        ),
+    ],
 );
 
 /* ============================================
@@ -77,20 +80,20 @@ export const accounts = pgTable(
  * ============================================ */
 
 export const credentials = pgTable(
-  "credentials",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    accountId: uuid("account_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    passwordHash: text("password_hash").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-  },
-  (table) => [uniqueIndex("credentials_account_idx").on(table.accountId)],
+    "credentials",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        accountId: uuid("account_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        passwordHash: text("password_hash").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .notNull()
+            .$onUpdate(() => new Date()),
+    },
+    (table) => [uniqueIndex("credentials_account_idx").on(table.accountId)],
 );
 
 /* ============================================
@@ -98,22 +101,22 @@ export const credentials = pgTable(
  * ============================================ */
 
 export const sessions = pgTable(
-  "sessions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    accountId: uuid("account_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull().unique(),
-    userAgent: text("user_agent"),
-    ipAddress: text("ip_address"),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    index("sessions_account_idx").on(table.accountId),
-    index("sessions_expires_idx").on(table.expiresAt),
-  ],
+    "sessions",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        accountId: uuid("account_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        tokenHash: text("token_hash").notNull().unique(),
+        userAgent: text("user_agent"),
+        ipAddress: text("ip_address"),
+        expiresAt: timestamp("expires_at").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [
+        index("sessions_account_idx").on(table.accountId),
+        index("sessions_expires_idx").on(table.expiresAt),
+    ],
 );
 
 /* ============================================
@@ -121,21 +124,21 @@ export const sessions = pgTable(
  * ============================================ */
 
 export const emailVerifications = pgTable(
-  "email_verifications",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    accountId: uuid("account_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull().unique(),
-    expiresAt: timestamp("expires_at").notNull(),
-    usedAt: timestamp("used_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    index("email_verifications_account_idx").on(table.accountId),
-    index("email_verifications_expires_idx").on(table.expiresAt),
-  ],
+    "email_verifications",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        accountId: uuid("account_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        tokenHash: text("token_hash").notNull().unique(),
+        expiresAt: timestamp("expires_at").notNull(),
+        usedAt: timestamp("used_at"),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [
+        index("email_verifications_account_idx").on(table.accountId),
+        index("email_verifications_expires_idx").on(table.expiresAt),
+    ],
 );
 
 /* ============================================
@@ -143,25 +146,25 @@ export const emailVerifications = pgTable(
  * ============================================ */
 
 export const otpCodes = pgTable(
-  "otp_codes",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    accountId: uuid("account_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    purpose: otpPurposeEnum("purpose").notNull(),
-    codeHash: text("code_hash").notNull(),
-    attempts: integer("attempts").default(0).notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    uniqueIndex("otp_codes_account_purpose_unique").on(
-      table.accountId,
-      table.purpose,
-    ),
-    index("otp_codes_expires_idx").on(table.expiresAt),
-  ],
+    "otp_codes",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        accountId: uuid("account_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        purpose: otpPurposeEnum("purpose").notNull(),
+        codeHash: text("code_hash").notNull(),
+        attempts: integer("attempts").default(0).notNull(),
+        expiresAt: timestamp("expires_at").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [
+        uniqueIndex("otp_codes_account_purpose_unique").on(
+            table.accountId,
+            table.purpose,
+        ),
+        index("otp_codes_expires_idx").on(table.expiresAt),
+    ],
 );
 
 /* ============================================
@@ -173,35 +176,35 @@ export const otpCodes = pgTable(
  * ============================================ */
 
 export const posts = pgTable(
-  "posts",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    authorId: uuid("author_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    title: text("title").notNull(),
+    "posts",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        authorId: uuid("author_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        title: text("title").notNull(),
 
-    // Unique human-readable identifier used in public post URLs.
-    slug: text("slug").notNull(),
+        // Unique human-readable identifier used in public post URLs.
+        slug: text("slug").notNull(),
 
-    content: text("content"),
-    status: postStatusEnum("status").default("draft").notNull(),
-    publishedAt: timestamp("published_at"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-  },
-  (table) => [
-    uniqueIndex("posts_slug_unique").on(table.slug),
-    index("posts_author_status_created_idx").on(
-      table.authorId,
-      table.status,
-      table.createdAt,
-    ),
-    index("posts_published_at_idx").on(table.publishedAt),
-  ],
+        content: text("content"),
+        status: postStatusEnum("status").default("draft").notNull(),
+        publishedAt: timestamp("published_at"),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .notNull()
+            .$onUpdate(() => new Date()),
+    },
+    (table) => [
+        uniqueIndex("posts_slug_unique").on(table.slug),
+        index("posts_author_status_created_idx").on(
+            table.authorId,
+            table.status,
+            table.createdAt,
+        ),
+        index("posts_published_at_idx").on(table.publishedAt),
+    ],
 );
 
 /* ============================================
@@ -209,18 +212,18 @@ export const posts = pgTable(
  * ============================================ */
 
 export const media = pgTable(
-  "media",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    postId: uuid("post_id")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    type: mediaTypeEnum("type").notNull(),
-    url: text("url").notNull(),
-    altText: text("alt_text"),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [index("media_post_idx").on(table.postId)],
+    "media",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        postId: uuid("post_id")
+            .notNull()
+            .references(() => posts.id, { onDelete: "cascade" }),
+        type: mediaTypeEnum("type").notNull(),
+        url: text("url").notNull(),
+        altText: text("alt_text"),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [index("media_post_idx").on(table.postId)],
 );
 
 /* ============================================
@@ -229,25 +232,25 @@ export const media = pgTable(
  * ============================================ */
 
 export const postReactions = pgTable(
-  "post_reactions",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    postId: uuid("post_id")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    accountId: uuid("account_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    uniqueIndex("post_reactions_post_account_unique").on(
-      table.postId,
-      table.accountId,
-    ),
-    index("post_reactions_post_idx").on(table.postId),
-    index("post_reactions_account_idx").on(table.accountId),
-  ],
+    "post_reactions",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        postId: uuid("post_id")
+            .notNull()
+            .references(() => posts.id, { onDelete: "cascade" }),
+        accountId: uuid("account_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [
+        uniqueIndex("post_reactions_post_account_unique").on(
+            table.postId,
+            table.accountId,
+        ),
+        index("post_reactions_post_idx").on(table.postId),
+        index("post_reactions_account_idx").on(table.accountId),
+    ],
 );
 
 /* ============================================
@@ -257,29 +260,29 @@ export const postReactions = pgTable(
  * ============================================ */
 
 export const follows = pgTable(
-  "follows",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    followerId: uuid("follower_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    followingId: uuid("following_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-  },
-  (table) => [
-    uniqueIndex("follows_follower_following_unique").on(
-      table.followerId,
-      table.followingId,
-    ),
-    index("follows_follower_idx").on(table.followerId),
-    index("follows_following_idx").on(table.followingId),
-    check(
-      "follows_no_self_follow_chk",
-      sql`${table.followerId} <> ${table.followingId}`,
-    ),
-  ],
+    "follows",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        followerId: uuid("follower_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        followingId: uuid("following_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [
+        uniqueIndex("follows_follower_following_unique").on(
+            table.followerId,
+            table.followingId,
+        ),
+        index("follows_follower_idx").on(table.followerId),
+        index("follows_following_idx").on(table.followingId),
+        check(
+            "follows_no_self_follow_chk",
+            sql`${table.followerId} <> ${table.followingId}`,
+        ),
+    ],
 );
 
 /* ============================================
@@ -287,30 +290,30 @@ export const follows = pgTable(
  * ============================================ */
 
 export const comments = pgTable(
-  "comments",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    postId: uuid("post_id")
-      .notNull()
-      .references(() => posts.id, { onDelete: "cascade" }),
-    authorId: uuid("author_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "cascade" }),
-    parentId: uuid("parent_id").references((): any => comments.id, {
-      onDelete: "cascade",
-    }),
-    content: text("content").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date()),
-  },
-  (table) => [
-    index("comments_post_idx").on(table.postId),
-    index("comments_author_idx").on(table.authorId),
-    index("comments_parent_idx").on(table.parentId),
-  ],
+    "comments",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        postId: uuid("post_id")
+            .notNull()
+            .references(() => posts.id, { onDelete: "cascade" }),
+        authorId: uuid("author_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        parentId: uuid("parent_id").references((): any => comments.id, {
+            onDelete: "cascade",
+        }),
+        content: text("content").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .notNull()
+            .$onUpdate(() => new Date()),
+    },
+    (table) => [
+        index("comments_post_idx").on(table.postId),
+        index("comments_author_idx").on(table.authorId),
+        index("comments_parent_idx").on(table.parentId),
+    ],
 );
 
 /* ============================================
@@ -318,105 +321,105 @@ export const comments = pgTable(
  * ============================================ */
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
-  credential: one(credentials, {
-    fields: [accounts.id],
-    references: [credentials.accountId],
-  }),
-  sessions: many(sessions),
-  emailVerifications: many(emailVerifications),
-  otpCodes: many(otpCodes),
-  posts: many(posts),
-  comments: many(comments),
-  reactions: many(postReactions),
-  following: many(follows, { relationName: "follower" }),
-  followers: many(follows, { relationName: "following" }),
+    credential: one(credentials, {
+        fields: [accounts.id],
+        references: [credentials.accountId],
+    }),
+    sessions: many(sessions),
+    emailVerifications: many(emailVerifications),
+    otpCodes: many(otpCodes),
+    posts: many(posts),
+    comments: many(comments),
+    reactions: many(postReactions),
+    following: many(follows, { relationName: "follower" }),
+    followers: many(follows, { relationName: "following" }),
 }));
 
 export const credentialsRelations = relations(credentials, ({ one }) => ({
-  account: one(accounts, {
-    fields: [credentials.accountId],
-    references: [accounts.id],
-  }),
+    account: one(accounts, {
+        fields: [credentials.accountId],
+        references: [accounts.id],
+    }),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
-  account: one(accounts, {
-    fields: [sessions.accountId],
-    references: [accounts.id],
-  }),
+    account: one(accounts, {
+        fields: [sessions.accountId],
+        references: [accounts.id],
+    }),
 }));
 
 export const emailVerificationsRelations = relations(
-  emailVerifications,
-  ({ one }) => ({
-    account: one(accounts, {
-      fields: [emailVerifications.accountId],
-      references: [accounts.id],
+    emailVerifications,
+    ({ one }) => ({
+        account: one(accounts, {
+            fields: [emailVerifications.accountId],
+            references: [accounts.id],
+        }),
     }),
-  }),
 );
 
 export const otpCodesRelations = relations(otpCodes, ({ one }) => ({
-  account: one(accounts, {
-    fields: [otpCodes.accountId],
-    references: [accounts.id],
-  }),
+    account: one(accounts, {
+        fields: [otpCodes.accountId],
+        references: [accounts.id],
+    }),
 }));
 
 export const postsRelations = relations(posts, ({ one, many }) => ({
-  author: one(accounts, {
-    fields: [posts.authorId],
-    references: [accounts.id],
-  }),
-  media: many(media),
-  comments: many(comments),
-  reactions: many(postReactions),
+    author: one(accounts, {
+        fields: [posts.authorId],
+        references: [accounts.id],
+    }),
+    media: many(media),
+    comments: many(comments),
+    reactions: many(postReactions),
 }));
 
 export const mediaRelations = relations(media, ({ one }) => ({
-  post: one(posts, {
-    fields: [media.postId],
-    references: [posts.id],
-  }),
+    post: one(posts, {
+        fields: [media.postId],
+        references: [posts.id],
+    }),
 }));
 
 export const postReactionsRelations = relations(postReactions, ({ one }) => ({
-  post: one(posts, {
-    fields: [postReactions.postId],
-    references: [posts.id],
-  }),
-  account: one(accounts, {
-    fields: [postReactions.accountId],
-    references: [accounts.id],
-  }),
+    post: one(posts, {
+        fields: [postReactions.postId],
+        references: [posts.id],
+    }),
+    account: one(accounts, {
+        fields: [postReactions.accountId],
+        references: [accounts.id],
+    }),
 }));
 
 export const commentsRelations = relations(comments, ({ one, many }) => ({
-  post: one(posts, {
-    fields: [comments.postId],
-    references: [posts.id],
-  }),
-  author: one(accounts, {
-    fields: [comments.authorId],
-    references: [accounts.id],
-  }),
-  parent: one(comments, {
-    fields: [comments.parentId],
-    references: [comments.id],
-    relationName: "comment_replies",
-  }),
-  replies: many(comments, { relationName: "comment_replies" }),
+    post: one(posts, {
+        fields: [comments.postId],
+        references: [posts.id],
+    }),
+    author: one(accounts, {
+        fields: [comments.authorId],
+        references: [accounts.id],
+    }),
+    parent: one(comments, {
+        fields: [comments.parentId],
+        references: [comments.id],
+        relationName: "comment_replies",
+    }),
+    replies: many(comments, { relationName: "comment_replies" }),
 }));
 
 export const followsRelations = relations(follows, ({ one }) => ({
-  follower: one(accounts, {
-    fields: [follows.followerId],
-    references: [accounts.id],
-    relationName: "follower",
-  }),
-  following: one(accounts, {
-    fields: [follows.followingId],
-    references: [accounts.id],
-    relationName: "following",
-  }),
+    follower: one(accounts, {
+        fields: [follows.followerId],
+        references: [accounts.id],
+        relationName: "follower",
+    }),
+    following: one(accounts, {
+        fields: [follows.followingId],
+        references: [accounts.id],
+        relationName: "following",
+    }),
 }));

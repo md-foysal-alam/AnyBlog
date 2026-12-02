@@ -1,3 +1,17 @@
+// Copyright 2026 Foysal Alam Rohan
+
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import { eq, and, or, sql, desc } from "drizzle-orm";
 import appError from "../../../utils/appError.ts";
 import { db } from "../../../db/db.ts";
@@ -12,16 +26,16 @@ class UserPublicService {
         // on the lowercased handle uses the existing unique index on username.
         const [account] = await db
             .select({
-                id          : accounts.id,
-                username    : accounts.username,
-                displayName : accounts.displayName,
-                avatarUrl   : accounts.avatarUrl,
-                bio         : accounts.bio,
-                websiteUrl  : accounts.websiteUrl,
-                twitterUrl  : accounts.twitterUrl,
-                githubUrl   : accounts.githubUrl,
-                linkedinUrl : accounts.linkedinUrl,
-                createdAt   : accounts.createdAt,
+                id: accounts.id,
+                username: accounts.username,
+                displayName: accounts.displayName,
+                avatarUrl: accounts.avatarUrl,
+                bio: accounts.bio,
+                websiteUrl: accounts.websiteUrl,
+                twitterUrl: accounts.twitterUrl,
+                githubUrl: accounts.githubUrl,
+                linkedinUrl: accounts.linkedinUrl,
+                createdAt: accounts.createdAt,
             })
             .from(accounts)
             .where(eq(accounts.username, handle.toLowerCase()))
@@ -33,7 +47,10 @@ class UserPublicService {
 
         const visibleWhere = isOwner
             ? eq(posts.authorId, account.id)
-            : and(eq(posts.authorId, account.id), eq(posts.status, "published"));
+            : and(
+                  eq(posts.authorId, account.id),
+                  eq(posts.status, "published"),
+              );
 
         // Only a signed-in viewer looking at someone else has a relationship.
         const viewerId = currentUserId && !isOwner ? currentUserId : null;
@@ -41,11 +58,11 @@ class UserPublicService {
         // Queries 2 and 3 run in parallel.
         const postsQuery = db
             .select({
-                id          : posts.id,
-                title       : posts.title,
-                status      : posts.status,
-                publishedAt : posts.publishedAt,
-                createdAt   : posts.createdAt,
+                id: posts.id,
+                title: posts.title,
+                status: posts.status,
+                publishedAt: posts.publishedAt,
+                createdAt: posts.createdAt,
             })
             .from(posts)
             .where(visibleWhere)
@@ -54,35 +71,45 @@ class UserPublicService {
         // ONE query for follower count, following count and the viewer's relationship.
         const followsQuery = db
             .select({
-                followersCount : sql<number>`count(*) filter (where ${follows.followingId} = ${account.id})::int`,
-                followingCount : sql<number>`count(*) filter (where ${follows.followerId} = ${account.id})::int`,
-                isFollowing    : viewerId
+                followersCount: sql<number>`count(*) filter (where ${follows.followingId} = ${account.id})::int`,
+                followingCount: sql<number>`count(*) filter (where ${follows.followerId} = ${account.id})::int`,
+                isFollowing: viewerId
                     ? sql<boolean>`coalesce(bool_or(${follows.followerId} = ${viewerId} and ${follows.followingId} = ${account.id}), false)`
                     : sql<boolean>`false`,
-                followsYou     : viewerId
+                followsYou: viewerId
                     ? sql<boolean>`coalesce(bool_or(${follows.followerId} = ${account.id} and ${follows.followingId} = ${viewerId}), false)`
                     : sql<boolean>`false`,
             })
             .from(follows)
-            .where(or(eq(follows.followingId, account.id), eq(follows.followerId, account.id)));
+            .where(
+                or(
+                    eq(follows.followingId, account.id),
+                    eq(follows.followerId, account.id),
+                ),
+            );
 
-        const [userPosts, [followRow]] = await Promise.all([postsQuery, followsQuery]);
+        const [userPosts, [followRow]] = await Promise.all([
+            postsQuery,
+            followsQuery,
+        ]);
 
-        const publishedPosts = userPosts.filter((p) => p.status === "published").length;
+        const publishedPosts = userPosts.filter(
+            (p) => p.status === "published",
+        ).length;
 
         return {
             account,
             stats: {
-                totalPosts     : userPosts.length,
+                totalPosts: userPosts.length,
                 publishedPosts,
-                draftPosts     : isOwner ? userPosts.length - publishedPosts : 0,
-                followersCount : followRow?.followersCount ?? 0,
-                followingCount : followRow?.followingCount ?? 0,
+                draftPosts: isOwner ? userPosts.length - publishedPosts : 0,
+                followersCount: followRow?.followersCount ?? 0,
+                followingCount: followRow?.followingCount ?? 0,
             },
             // How the signed-in viewer relates to this profile
             relationship: {
-                isFollowing : Boolean(followRow?.isFollowing),
-                followsYou  : Boolean(followRow?.followsYou),
+                isFollowing: Boolean(followRow?.isFollowing),
+                followsYou: Boolean(followRow?.followsYou),
             },
             posts: userPosts,
             isOwner,

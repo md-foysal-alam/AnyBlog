@@ -17,10 +17,10 @@
  * ========================================================================= */
 
 export type SignupInput = {
-    email        : string;
-    username     : string;
-    password     : string;
-    displayName? : string;
+    email: string;
+    username: string;
+    password: string;
+    displayName?: string;
 };
 
 /* =========================================================================
@@ -28,13 +28,13 @@ export type SignupInput = {
  * ========================================================================= */
 
 export type SigninInput = {
-    identifier : string;   // email OR username
-    password   : string;
+    identifier: string; // email OR username
+    password: string;
 };
 
 export type VerifySigninOtpInput = {
-    identifier : string;
-    otp        : string;
+    identifier: string;
+    otp: string;
 };
 
 // Backward-compatible alias
@@ -45,7 +45,7 @@ export type LoginInput = SigninInput;
  * ========================================================================= */
 
 export type VerifyEmailInput = {
-    token : string;
+    token: string;
 };
 
 /* =========================================================================
@@ -57,13 +57,13 @@ export type VerifyEmailInput = {
  * ========================================================================= */
 
 export type RequestPasswordResetInput = {
-    email : string;
+    email: string;
 };
 
 export type ResetPasswordInput = {
-    email       : string;
-    newPassword : string;
-    otp      : string;   
+    email: string;
+    newPassword: string;
+    otp: string;
 };
 
 /* =========================================================================
@@ -75,13 +75,13 @@ export type ResetPasswordInput = {
  * ========================================================================= */
 
 export type UpdateProfileInput = {
-    displayName? : string | null;
-    bio?         : string | null;
-    avatarUrl?   : string | null;
-    websiteUrl?  : string | null;
-    twitterUrl?  : string | null;
-    githubUrl?   : string | null;
-    linkedinUrl? : string | null;
+    displayName?: string | null;
+    bio?: string | null;
+    avatarUrl?: string | null;
+    websiteUrl?: string | null;
+    twitterUrl?: string | null;
+    githubUrl?: string | null;
+    linkedinUrl?: string | null;
 };
 
 /* =========================================================================
@@ -89,10 +89,10 @@ export type UpdateProfileInput = {
  * ========================================================================= */
 
 export type CreatePostInput = {
-    title    : string;
-    content  : string;
-    status   : "draft" | "published";
-    imageUrl? : string | null;
+    title: string;
+    content: string;
+    status: "draft" | "published";
+    imageUrl?: string | null;
 };
 
 /**
@@ -113,11 +113,11 @@ export type CreatePostInput = {
  * uploading a new file → imageUrl; clearing → removeImage.
  */
 export type UpdatePostInput = {
-    title?       : string;
-    content?     : string;
-    status?      : "draft" | "published";
-    imageUrl?    : string;
-    removeImage? : boolean;
+    title?: string;
+    content?: string;
+    status?: "draft" | "published";
+    imageUrl?: string;
+    removeImage?: boolean;
 };
 
 /* =========================================================================
@@ -125,8 +125,8 @@ export type UpdatePostInput = {
  * ========================================================================= */
 
 export type CreateCommentInput = {
-    content   : string;
-    parentId? : string | null;
+    content: string;
+    parentId?: string | null;
 };
 
 /* =========================================================================
@@ -134,23 +134,23 @@ export type CreateCommentInput = {
  * ========================================================================= */
 
 export interface SessionAccount {
-    id            : string;
-    email         : string;
-    username      : string;
-    displayName   : string | null;
-    avatarUrl     : string | null;
-    bio           : string | null;
-    websiteUrl    : string | null;
-    twitterUrl    : string | null;
-    githubUrl     : string | null;
-    linkedinUrl   : string | null;
-    emailVerified : boolean;
+    id: string;
+    email: string;
+    username: string;
+    displayName: string | null;
+    avatarUrl: string | null;
+    bio: string | null;
+    websiteUrl: string | null;
+    twitterUrl: string | null;
+    githubUrl: string | null;
+    linkedinUrl: string | null;
+    emailVerified: boolean;
 }
 
 declare global {
     namespace Express {
         interface Request {
-            account?  : SessionAccount;
+            account?: SessionAccount;
             sessionId?: string;
         }
     }

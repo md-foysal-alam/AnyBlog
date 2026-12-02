@@ -1,3 +1,17 @@
+// Copyright 2026 Foysal Alam Rohan
+
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
@@ -16,8 +30,10 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 12);
 
 class Signin {
     public Signin = asyncHandler(async (req: Request, res: Response) => {
-        const identifier = String(req.body?.identifier ?? "").trim().toLowerCase();
-        const password   = String(req.body?.password ?? "");
+        const identifier = String(req.body?.identifier ?? "")
+            .trim()
+            .toLowerCase();
+        const password = String(req.body?.password ?? "");
 
         if (!identifier || !password)
             throw new appError("identifier and password are required.", 400);
@@ -26,11 +42,11 @@ class Signin {
 
         const [account] = await db
             .select({
-                id           : accounts.id,
-                email        : accounts.email,
-                username     : accounts.username,
-                displayName  : accounts.displayName,
-                passwordHash : credentials.passwordHash,
+                id: accounts.id,
+                email: accounts.email,
+                username: accounts.username,
+                displayName: accounts.displayName,
+                passwordHash: credentials.passwordHash,
             })
             .from(accounts)
             .leftJoin(credentials, eq(credentials.accountId, accounts.id))
@@ -41,19 +57,25 @@ class Signin {
             )
             .limit(1);
 
-        const ok = await bcrypt.compare(password, account?.passwordHash ?? DUMMY_HASH);
+        const ok = await bcrypt.compare(
+            password,
+            account?.passwordHash ?? DUMMY_HASH,
+        );
         if (!account || !account.passwordHash || !ok)
             throw new appError("Invalid credentials.", 401);
 
         const issued = await AuthOtp.issue(account.id, "signin");
         if (!issued)
-            throw new appError("Please wait a minute before requesting a new code.", 429);
+            throw new appError(
+                "Please wait a minute before requesting a new code.",
+                429,
+            );
 
         try {
             await Mailer.sendSigninOtp(account.email, {
-                name      : account.displayName || account.username,
-                otp       : issued.otp,
-                expiresAt : issued.expiresAt,
+                name: account.displayName || account.username,
+                otp: issued.otp,
+                expiresAt: issued.expiresAt,
             });
         } catch (err) {
             // log the real reason; user can use "Resend" after 60s if nothing arrives
@@ -61,12 +83,12 @@ class Signin {
         }
 
         return res.status(200).json({
-            success : true,
-            message : "OTP sent to your email.",
-            data    : {
-                otpRequired : true,
-                identifier  : account.username,
-                maskedEmail : maskEmail(account.email),
+            success: true,
+            message: "OTP sent to your email.",
+            data: {
+                otpRequired: true,
+                identifier: account.username,
+                maskedEmail: maskEmail(account.email),
             },
         });
     });

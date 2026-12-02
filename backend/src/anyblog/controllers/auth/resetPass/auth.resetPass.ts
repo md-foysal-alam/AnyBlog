@@ -1,3 +1,17 @@
+// Copyright 2026 Foysal Alam Rohan
+
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+
+//     http://www.apache.org/licenses/LICENSE-2.0
+
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 import type { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import { eq } from "drizzle-orm";
@@ -13,12 +27,17 @@ const MAX_PASSWORD_LEN = 128;
 
 class ResetPassword {
     public ResetPassword = asyncHandler(async (req: Request, res: Response) => {
-        const email       = String(req.body?.email       ?? "").trim().toLowerCase();
-        const otp         = String(req.body?.otp         ?? "").trim();
+        const email = String(req.body?.email ?? "")
+            .trim()
+            .toLowerCase();
+        const otp = String(req.body?.otp ?? "").trim();
         const newPassword = String(req.body?.newPassword ?? "");
 
         if (!email || !otp || !newPassword)
-            throw new appError("email, otp, and newPassword are required.", 400);
+            throw new appError(
+                "email, otp, and newPassword are required.",
+                400,
+            );
         if (newPassword.length < MIN_PASSWORD_LEN)
             throw new appError("Password must be at least 8 characters.", 400);
         if (newPassword.length > MAX_PASSWORD_LEN)
@@ -43,13 +62,14 @@ class ResetPassword {
                   .limit(1)
             : [];
 
-        if (!account || !cred) throw new appError("Invalid or expired code.", 401);
+        if (!account || !cred)
+            throw new appError("Invalid or expired code.", 401);
 
         // Atomic: increments attempts, timing-safe compares, deletes on success.
         await AuthOtp.verifyAndConsume(account.id, "password_reset", otp);
 
         const passwordHash = await bcrypt.hash(newPassword, 12);
-        const now          = new Date();
+        const now = new Date();
 
         await db.transaction(async (tx) => {
             const updated = await tx
@@ -72,8 +92,8 @@ class ResetPassword {
         });
 
         return res.status(200).json({
-            success : true,
-            message : "Password reset. Please sign in again.",
+            success: true,
+            message: "Password reset. Please sign in again.",
         });
     });
 }
