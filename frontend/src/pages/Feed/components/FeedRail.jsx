@@ -3,7 +3,6 @@ import { ChevronRight } from "lucide-react";
 import RailCard from "./RailCard.jsx";
 import {
   authorName,
-  getAvatarUrl,
   getEngagement,
   getPublicPostUrl,
 } from "../utils.js";
@@ -42,7 +41,6 @@ export default function FeedRail({
   risingPosts,
   bestPosts,
   discussions,
-  topWriters,
   savedCount,
   onOpenSaved,
 }) {
@@ -100,7 +98,7 @@ export default function FeedRail({
         </RailCard>
       )}
 
-      {topWriters.length > 0 && (
+      {/* {topWriters.length > 0 && (
         <RailCard title="Top writers">
           <ul className="rail-writers">
             {topWriters.map(({ key, author, count }) => (
@@ -129,7 +127,7 @@ export default function FeedRail({
             ))}
           </ul>
         </RailCard>
-      )}
+      )} */}
 
       <RailCard title="Reading list">
         <div className="rail-reading-list">
