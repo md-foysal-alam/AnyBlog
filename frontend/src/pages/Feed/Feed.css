@@ -1,7 +1,5 @@
-
 /* =====================================================================
    anyBlog — FEED STYLESHEET
-   Twitter / Facebook-inspired social blogging feed
 
    File: Feed.css
    Dependencies: src/index.css (design tokens and shared buttons)
@@ -756,10 +754,6 @@
    PART 20 — POST AVATAR & PROFILE
    ===================================================================== */
 
-.post-avatar-col {
-  flex: 0 0 44px;
-}
-
 .post-avatar-link {
   display: block;
   width: 44px;
@@ -782,6 +776,20 @@
 .post-avatar-link:hover .post-avatar {
   outline-color: var(--primary);
   transform: scale(1.04);
+}
+
+
+/* =====================================================================
+   PART 20A — POST SIDE COLUMN (VOTERAIL + AVATAR)
+   ===================================================================== */
+
+.post-side-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  align-self: flex-start;
 }
 
 
@@ -1161,7 +1169,7 @@ a.post-author-name:hover {
 
 
 /* =====================================================================
-   PART 31 — POST VOTES
+   PART 31 — POST VOTES (legacy badge — hidden when VoteRail renders)
    ===================================================================== */
 
 .post-votes {
@@ -1180,6 +1188,76 @@ a.post-author-name:hover {
 
 .post-votes svg {
   color: var(--primary-hover);
+}
+
+/* Hide the legacy badge — VoteRail in the side column now owns vote display */
+.post-card .post-votes {
+  display: none;
+}
+
+
+/* =====================================================================
+   PART 31A — VOTE RAIL
+   Vertical upvote / count / downvote rail.
+   Buttons are disabled until backend voting lands.
+   ===================================================================== */
+
+.vote-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  user-select: none;
+}
+
+.vote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.55;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.vote-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Ready-to-use hover states for when voting is enabled */
+.vote-btn:not(:disabled):hover {
+  background: var(--bg-soft);
+  color: var(--ink);
+}
+
+.vote-btn.vote-up:not(:disabled):hover {
+  color: var(--primary-hover);
+}
+
+.vote-btn.vote-down:not(:disabled):hover {
+  color: #e0245e;
+}
+
+.vote-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.vote-count {
+  min-height: 14px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 
@@ -1627,12 +1705,36 @@ kbd {
   gap: 10px;
 }
 
+.feed-list.compact .post-side-col {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.feed-list.compact .vote-rail {
+  flex-direction: row;
+  padding: 0;
+}
+
+.feed-list.compact .vote-btn {
+  width: 22px;
+  height: 22px;
+}
+
+.feed-list.compact .vote-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.feed-list.compact .vote-count {
+  font-size: 11px;
+  min-height: unset;
+}
+
 .feed-list.compact .post-avatar,
-.feed-list.compact .post-avatar-link,
-.feed-list.compact .post-avatar-col {
+.feed-list.compact .post-avatar-link {
   width: 32px;
   height: 32px;
-  flex-basis: 32px;
 }
 
 .feed-list.compact .post-excerpt,
@@ -1728,7 +1830,8 @@ kbd {
 .post-tag:focus-visible,
 .side-feed-btn:focus-visible,
 .side-tag:focus-visible,
-.link-btn:focus-visible {
+.link-btn:focus-visible,
+.vote-btn:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -1902,14 +2005,27 @@ kbd {
     gap: 10px;
   }
 
+  /* VoteRail — tighter on mobile */
+  .vote-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  .vote-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .vote-count {
+    font-size: 11px;
+  }
+
   /* Avatar */
 
   .post-avatar,
-  .post-avatar-link,
-  .post-avatar-col {
+  .post-avatar-link {
     width: 38px;
     height: 38px;
-    flex-basis: 38px;
   }
 
   /* Author */
@@ -2016,6 +2132,11 @@ kbd {
 
   .feed-filter-actions .link-btn {
     font-size: 12px;
+  }
+
+  /* Hide VoteRail on tiny screens to preserve space */
+  .post-card:not(.featured) .vote-rail {
+    display: none;
   }
 }
 

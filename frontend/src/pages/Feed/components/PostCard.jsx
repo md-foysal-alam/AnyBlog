@@ -16,6 +16,7 @@ import FollowButton from "../../../Components/FollowButton.jsx";
 import Highlight from "./Highlight.jsx";
 import MoreMenu from "./MoreMenu.jsx";
 import ReactButton from "./ReactButton.jsx";
+import VoteRail from "./VoteRail.jsx";
 
 import {
   authorKey,
@@ -32,10 +33,7 @@ import {
 } from "../utils.js";
 
 // ── Tune these two numbers ───────────────────────────────
-// Collapse threshold: content longer than this many chars
-// shows the "See more" toggle.
 const SEE_MORE_CHAR_THRESHOLD = 480;
-// Preview chars shown before "See more" when collapsed.
 const SEE_MORE_PREVIEW_CHARS = 320;
 
 export default function PostCard({
@@ -116,30 +114,35 @@ export default function PostCard({
       onClick={() => onSelect(id)}
     >
       <div className="post-card-inner">
-        {/* ---------- Avatar column ---------- */}
-        <div className="post-avatar-col">
-          {profileUrl ? (
-            <Link
-              to={profileUrl}
-              className="post-avatar-link"
-              onClick={stopCardClick}
-              aria-label={`Visit ${name}'s profile`}
-            >
+        {/* ---------- Left column: VoteRail + Avatar ---------- */}
+        <div className="post-side-col">
+          
+
+          <div className="post-avatar-col">
+            {profileUrl ? (
+              <Link
+                to={profileUrl}
+                className="post-avatar-link"
+                onClick={stopCardClick}
+                aria-label={`Visit ${name}'s profile`}
+              >
+                <img
+                  src={getAvatarUrl(author)}
+                  alt=""
+                  className="post-avatar"
+                  loading="lazy"
+                />
+              </Link>
+            ) : (
               <img
                 src={getAvatarUrl(author)}
                 alt=""
                 className="post-avatar"
                 loading="lazy"
               />
-            </Link>
-          ) : (
-            <img
-              src={getAvatarUrl(author)}
-              alt=""
-              className="post-avatar"
-              loading="lazy"
-            />
-          )}
+            )}
+          </div>
+          <VoteRail post={post} />
         </div>
 
         {/* ---------- Main content column ---------- */}
@@ -305,7 +308,6 @@ export default function PostCard({
 
           {/* Action bar */}
           <footer className="post-actions" onClick={stopCardClick}>
-            
             <ReactButton
               post={post}
               account={account}
@@ -398,7 +400,7 @@ export default function PostCard({
             </button>
           </footer>
 
-          {/* Votes badge */}
+          {/* Votes badge (kept for compact contexts, hidden when VoteRail shows) */}
           {voteCount > 0 && (
             <div className="post-votes" title={`${voteCount} votes`}>
               <Heart size={12} />

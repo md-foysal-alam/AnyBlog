@@ -183,10 +183,10 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!title.trim() || !content.trim()) {
-      setError("Title and content are required.");
-      return;
-    }
+    // if (!title.trim() || !content.trim()) {
+    //   setError("Title and content are required.");
+    //   return;
+    // }
 
     setSaving(true);
     setError("");
