@@ -1,17 +1,25 @@
 /* =====================================================================
-   Dashboard.css — profile page, restyled to match the feed
-   (dev.to flat cards + Reddit-style pills)
-   Owns: .dash-* page, .modal edit/delete dialogs, .edit-cover-* controls
-   Assumes global: .container .btn(-primary/-ghost/-danger/-danger-ghost/-sm)
-   .alert .alert-error .muted .stack .profile-field and the theme tokens
-   (--card --border --border-strong --bg-soft --text --text-soft --muted
-   --ink --primary --primary-soft --primary-hover --ok --ok-bg --warn
-   --warn-bg --danger-solid --overlay --radius --radius-sm --shadow-md
-   --shadow-lg --font-sans)
+   Dashboard.css — profile page + dialogs, organized by component.
+   Every section is headed by the component that owns the selectors.
+
+   Sections:
+     1. ModalShell
+     2. EditPostModal
+     3. ConfirmDeleteModal
+     4. Dashboard (page container)
+     5. Dashboard — profile header
+     6. Dashboard — stats bar
+     7. Dashboard — posts section
+     8. PostRow
+     9. SocialLink
+    10. Focus styles
+    11. Responsive
+
+   Assumes global tokens/classes from the foundation stylesheet.
    ===================================================================== */
 
 /* =====================================================================
-   1. Modals
+   1. ModalShell
    ===================================================================== */
 .modal-overlay {
   position: fixed;
@@ -103,7 +111,7 @@
 }
 
 /* =====================================================================
-   2. Edit modal: cover image controls
+   2. EditPostModal — cover image controls
    ===================================================================== */
 .edit-cover-preview {
   position: relative;
@@ -189,7 +197,13 @@
 }
 
 /* =====================================================================
-   3. Page container: narrower reading column, like dev.to profiles
+   3. ConfirmDeleteModal
+   Uses ModalShell primitives (.modal-overlay, .modal, .modal-head, .modal-body,
+   .modal-foot, .btn .btn-ghost .btn-danger). No unique selectors.
+   ===================================================================== */
+
+/* =====================================================================
+   4. Dashboard — page container
    ===================================================================== */
 .dash-container {
   width: min(100% - 32px, 1000px);
@@ -209,7 +223,7 @@
 }
 
 /* =====================================================================
-   4. Profile card: accent banner + overlapping avatar
+   5. Dashboard — profile header (avatar, name, bio, socials, actions)
    ===================================================================== */
 .dash-container .dash-profile {
   position: relative;
@@ -321,23 +335,6 @@
   margin-top: 14px;
 }
 
-.dash-container .dash-social {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  color: var(--text-soft);
-  background: var(--bg-soft);
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 600;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.dash-container .dash-social:hover {
-  color: var(--primary-hover);
-  background: var(--primary-soft);
-}
-
 .dash-container .dash-actions {
   display: flex;
   flex-direction: column;
@@ -357,7 +354,7 @@
 }
 
 /* =====================================================================
-   5. Stats: Reddit-style pill tabs in one flat bar
+   6. Dashboard — stats bar (Reddit-style pill tabs)
    ===================================================================== */
 .dash-container .dash-stats {
   display: flex;
@@ -406,7 +403,7 @@
 }
 
 /* =====================================================================
-   6. Posts: flat list, each row is a feed-style card
+   7. Dashboard — posts section (wrapper, header, clear-filter, empty)
    ===================================================================== */
 .dash-container .dash-posts {
   padding: 0;
@@ -447,6 +444,30 @@
   gap: 10px;
 }
 
+.dash-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 36px 16px;
+  text-align: center;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.dash-empty p { margin: 0; }
+
+.dash-posts > .muted {
+  padding: 24px;
+  text-align: center;
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+/* =====================================================================
+   8. PostRow
+   ===================================================================== */
 .dash-post-row {
   display: flex;
   align-items: center;
@@ -506,28 +527,29 @@
   gap: 6px;
 }
 
-.dash-empty {
-  display: flex;
-  flex-direction: column;
+/* =====================================================================
+   9. SocialLink
+   ===================================================================== */
+.dash-container .dash-social {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 36px 16px;
-  text-align: center;
-  background: var(--card);
-  border-radius: var(--radius);
-  box-shadow: 0 0 0 1px var(--border);
+  gap: 6px;
+  padding: 5px 11px;
+  color: var(--text-soft);
+  background: var(--bg-soft);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: color 0.15s ease, background 0.15s ease;
 }
-.dash-empty p { margin: 0; }
-
-.dash-posts > .muted {
-  padding: 24px;
-  text-align: center;
-  background: var(--card);
-  border-radius: var(--radius);
-  box-shadow: 0 0 0 1px var(--border);
+.dash-container .dash-social:hover {
+  color: var(--primary-hover);
+  background: var(--primary-soft);
 }
 
-/* Focus */
+/* =====================================================================
+   10. Focus styles
+   ===================================================================== */
 .dash-container .dash-stat:focus-visible,
 .dash-container .dash-social:focus-visible,
 .dash-clear-filter:focus-visible {
@@ -536,7 +558,7 @@
 }
 
 /* =====================================================================
-   7. Responsive
+   11. Responsive
    ===================================================================== */
 @media (max-width: 900px) {
   .dash-container {
