@@ -88,13 +88,10 @@ class PostService {
 
         if (input.title !== undefined) {
             const title = String(input.title).trim();
-            // if (!title) {
-            //     throw new appError("Title cannot be empty.", 400);
-            // }
+            if (!title) {
+                throw new appError("Title cannot be empty.", 400);
+            }
             patch.title = title;
-
-            // Keep the existing slug when a title changes. This preserves shared
-            // links and bookmarks. The slug is intentionally stable after creation.
         }
 
         if (input.content !== undefined) {

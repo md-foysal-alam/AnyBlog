@@ -182,7 +182,7 @@ export const posts = pgTable(
         authorId: uuid("author_id")
             .notNull()
             .references(() => accounts.id, { onDelete: "cascade" }),
-        title: text("title"),
+        title: text("title").notNull(),
 
         // Unique human-readable identifier used in public post URLs.
         slug: text("slug").notNull(),

@@ -188,6 +188,11 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
     //   return;
     // }
 
+    if(!title.trim()) {
+      setError("Title are required.");
+      return;
+    }
+
     setSaving(true);
     setError("");
 
@@ -278,6 +283,7 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
+            required
           />
         </div>
 
