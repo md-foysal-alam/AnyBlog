@@ -278,7 +278,6 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
-            required
           />
         </div>
 
@@ -288,7 +287,6 @@ function EditPostModal({ postId, token, onClose, onSaved }) {
             value={content}
             onChange={(e) => setContent(e.target.value)}
             rows={10}
-            required
             style={{ resize: "vertical" }}
           />
         </div>
