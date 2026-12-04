@@ -15,9 +15,14 @@ import "./Notifications.css";
 
 const PAGE_SIZE = 20;
 
+const mergeUnique = (current, incoming) => {
+  const byId = new Map(current.map((item) => [item.id, item]));
+  for (const item of incoming) byId.set(item.id, item);
+  return [...byId.values()];
+};
+
 export default function Notifications() {
   const { token } = useAuth();
-
   const [items, setItems] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -27,13 +32,19 @@ export default function Notifications() {
   const hasUnread = items.some((item) => !item.read);
 
   const loadFirstPage = useCallback(async () => {
+    if (!token) {
+      setItems([]);
+      setNextCursor(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError("");
-
     try {
       const data = await notificationApi.list({ limit: PAGE_SIZE }, token);
-      setItems(data.items);
-      setNextCursor(data.nextCursor);
+      setItems(Array.isArray(data?.items) ? data.items : []);
+      setNextCursor(data?.nextCursor ?? null);
     } catch (err) {
       setError(err.message || "Couldn't load notifications.");
     } finally {
@@ -46,18 +57,19 @@ export default function Notifications() {
   }, [loadFirstPage]);
 
   const loadMore = async () => {
-    if (!nextCursor || loadingMore) return;
+    if (!token || !nextCursor || loadingMore) return;
 
     setLoadingMore(true);
     setError("");
-
     try {
       const data = await notificationApi.list(
         { limit: PAGE_SIZE, before: nextCursor },
         token
       );
-      setItems((current) => [...current, ...data.items]);
-      setNextCursor(data.nextCursor);
+      setItems((current) =>
+        mergeUnique(current, Array.isArray(data?.items) ? data.items : [])
+      );
+      setNextCursor(data?.nextCursor ?? null);
     } catch (err) {
       setError(err.message || "Couldn't load more notifications.");
     } finally {
@@ -82,8 +94,9 @@ export default function Notifications() {
   };
 
   const markAllRead = async () => {
-    setItems((current) => current.map((entry) => ({ ...entry, read: true })));
+    if (!hasUnread) return;
 
+    setItems((current) => current.map((entry) => ({ ...entry, read: true })));
     try {
       await notificationApi.markAllRead(token);
     } catch {
@@ -93,7 +106,6 @@ export default function Notifications() {
 
   const remove = async (item) => {
     setItems((current) => current.filter((entry) => entry.id !== item.id));
-
     try {
       await notificationApi.remove(item.id, token);
     } catch {
@@ -104,12 +116,10 @@ export default function Notifications() {
   return (
     <>
       <Header />
-
       <main className="container">
         <section className="card wide notif-page">
           <div className="split notif-page-head">
             <h2>Notifications</h2>
-
             <button
               type="button"
               className="btn btn-ghost btn-sm"
@@ -149,7 +159,6 @@ export default function Notifications() {
             <ul className="notif-list">
               {items.map((item) => {
                 const Icon = TYPE_ICON[item.type] || Bell;
-
                 return (
                   <li
                     key={item.id}
@@ -173,23 +182,18 @@ export default function Notifications() {
                           <Icon />
                         </span>
                       </span>
-
                       <span className="notif-content">
                         <span className="notif-text">
                           <NotificationText item={item} />
                         </span>
-
                         {item.comment?.preview && (
                           <span className="notif-preview">
                             {item.comment.preview}
                           </span>
                         )}
-
                         <span className="notif-time">
                           {timeAgo(item.createdAt)}
-                          {!item.read && (
-                            <span className="sr-only"> (unread)</span>
-                          )}
+                          {!item.read && <span className="sr-only"> (unread)</span>}
                         </span>
                       </span>
                     </Link>

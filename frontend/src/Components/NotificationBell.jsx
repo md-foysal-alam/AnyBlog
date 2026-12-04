@@ -13,12 +13,8 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { notificationApi } from "../api/notifications.js";
 import "../pages/Notifications/Notifications.css";
 
-/* ============================================================
-   Config
-   ============================================================ */
-
 const PAGE_SIZE = 15;
-const POLL_MS = 30000;
+const POLL_MS = 15000;
 
 export const TYPE_ICON = {
   reaction: Heart,
@@ -26,10 +22,6 @@ export const TYPE_ICON = {
   reply: Reply,
   follow: UserPlus,
 };
-
-/* ============================================================
-   Helpers
-   ============================================================ */
 
 export const getAvatarUrl = (user) =>
   user?.avatarUrl ||
@@ -41,49 +33,51 @@ const getActorName = (actor) =>
   actor?.displayName || actor?.username || "Someone";
 
 export function timeAgo(value) {
-  const seconds = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(value).getTime()) / 1000)
-  );
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
 
+  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
   if (seconds < 60) return "now";
+
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return `${minutes}m`;
+
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h`;
+
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d`;
 
-  return new Date(value).toLocaleDateString(undefined, {
+  return date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
   });
 }
 
-// Follow notifications open the follower's profile; the rest open the post.
 export function getHref(item) {
-  if (item.type === "follow") {
+  if (item?.type === "follow") {
     return item.actor?.username
       ? `/user/${encodeURIComponent(item.actor.username)}`
       : "/";
   }
 
-  const username = item.post?.author?.username;
-  const slug = item.post?.slug;
+  const username = item?.post?.author?.username;
+  const slug = item?.post?.slug;
   return username && slug
     ? `/${encodeURIComponent(username)}/${encodeURIComponent(slug)}`
     : "/";
 }
 
 export function NotificationText({ item }) {
-  const name = <strong>{getActorName(item.actor)}</strong>;
-  const title = item.post?.title ? (
+  const name = <strong>{getActorName(item?.actor)}</strong>;
+  const title = item?.post?.title ? (
     <span className="notif-quote">{item.post.title}</span>
   ) : (
     "your post"
   );
 
-  switch (item.type) {
+  switch (item?.type) {
     case "reaction":
       return <>{name} liked {title}</>;
     case "comment":
@@ -97,13 +91,14 @@ export function NotificationText({ item }) {
   }
 }
 
-/* ============================================================
-   Component
-   ============================================================ */
+const mergeUnique = (current, incoming) => {
+  const byId = new Map(current.map((item) => [item.id, item]));
+  for (const item of incoming) byId.set(item.id, item);
+  return [...byId.values()];
+};
 
 export default function NotificationBell() {
   const { token } = useAuth();
-
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
@@ -111,71 +106,77 @@ export default function NotificationBell() {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
-
   const rootRef = useRef(null);
 
-  /* ---------- Unread badge (poll while the tab is visible) ---------- */
-
   const loadUnread = useCallback(async () => {
+    if (!token) return;
     try {
       const data = await notificationApi.unreadCount(token);
-      setUnread(data.unreadCount);
+      setUnread(Number(data?.unreadCount) || 0);
     } catch {
-      // The badge is non-critical; keep the last known count.
+      // Keep the last successful count if a background refresh fails.
     }
   }, [token]);
 
+  const loadFirstPage = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!token) return;
+      if (!silent) setLoading(true);
+      setError("");
+
+      try {
+        const data = await notificationApi.list({ limit: PAGE_SIZE }, token);
+        setItems(Array.isArray(data?.items) ? data.items : []);
+        setNextCursor(data?.nextCursor ?? null);
+      } catch (err) {
+        setError(err.message || "Couldn't load notifications.");
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [token]
+  );
+
+  // Refresh the badge periodically. When the dropdown is open, refresh its
+  // actual list too; otherwise a new comment could update the badge but remain
+  // invisible in the already-open panel.
   useEffect(() => {
-    if (!token) return undefined;
+    if (!token) {
+      setUnread(0);
+      setItems([]);
+      return undefined;
+    }
+
+    const refresh = () => {
+      if (document.hidden) return;
+      loadUnread();
+      if (open) loadFirstPage({ silent: true });
+    };
 
     loadUnread();
-
-    const timer = setInterval(() => {
-      if (!document.hidden) loadUnread();
-    }, POLL_MS);
-
-    const onVisible = () => {
-      if (!document.hidden) loadUnread();
-    };
-
-    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setInterval(refresh, POLL_MS);
+    document.addEventListener("visibilitychange", refresh);
 
     return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [token, loadUnread]);
-
-  /* ---------- List ---------- */
-
-  const loadFirstPage = useCallback(async () => {
-    setLoading(true);
-    setError("");
-
-    try {
-      const data = await notificationApi.list({ limit: PAGE_SIZE }, token);
-      setItems(data.items);
-      setNextCursor(data.nextCursor);
-    } catch (err) {
-      setError(err.message || "Couldn't load notifications.");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+  }, [token, open, loadUnread, loadFirstPage]);
 
   const loadMore = async () => {
-    if (!nextCursor || loadingMore) return;
+    if (!token || !nextCursor || loadingMore) return;
 
     setLoadingMore(true);
     setError("");
-
     try {
       const data = await notificationApi.list(
         { limit: PAGE_SIZE, before: nextCursor },
         token
       );
-      setItems((current) => [...current, ...data.items]);
-      setNextCursor(data.nextCursor);
+      setItems((current) =>
+        mergeUnique(current, Array.isArray(data?.items) ? data.items : [])
+      );
+      setNextCursor(data?.nextCursor ?? null);
     } catch (err) {
       setError(err.message || "Couldn't load more notifications.");
     } finally {
@@ -191,8 +192,6 @@ export default function NotificationBell() {
     setOpen((value) => !value);
   };
 
-  /* ---------- Close on outside click / Escape ---------- */
-
   useEffect(() => {
     if (!open) return undefined;
 
@@ -201,21 +200,17 @@ export default function NotificationBell() {
         setOpen(false);
       }
     };
-
     const onKeyDown = (event) => {
       if (event.key === "Escape") setOpen(false);
     };
 
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
-
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
-
-  /* ---------- Actions (optimistic, resync on failure) ---------- */
 
   const markRead = async (item) => {
     setOpen(false);
@@ -232,6 +227,7 @@ export default function NotificationBell() {
       await notificationApi.markRead(item.id, token);
     } catch {
       loadUnread();
+      loadFirstPage({ silent: true });
     }
   };
 
@@ -240,12 +236,11 @@ export default function NotificationBell() {
 
     setItems((current) => current.map((entry) => ({ ...entry, read: true })));
     setUnread(0);
-
     try {
       await notificationApi.markAllRead(token);
     } catch {
       loadUnread();
-      loadFirstPage();
+      loadFirstPage({ silent: true });
     }
   };
 
@@ -257,11 +252,9 @@ export default function NotificationBell() {
       await notificationApi.remove(item.id, token);
     } catch {
       loadUnread();
-      loadFirstPage();
+      loadFirstPage({ silent: true });
     }
   };
-
-  /* ---------- Render ---------- */
 
   const badge = unread > 99 ? "99+" : String(unread);
 
@@ -273,9 +266,7 @@ export default function NotificationBell() {
         onClick={toggleOpen}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={
-          unread > 0 ? `Notifications, ${unread} unread` : "Notifications"
-        }
+        aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
         title="Notifications"
       >
         <Bell />
@@ -290,7 +281,6 @@ export default function NotificationBell() {
         <div className="notif-panel" role="dialog" aria-label="Notifications">
           <div className="notif-head">
             <h3 className="notif-title">Notifications</h3>
-
             <button
               type="button"
               className="link-btn notif-mark-all"
@@ -313,7 +303,7 @@ export default function NotificationBell() {
                 <button
                   type="button"
                   className="btn btn-ghost btn-sm"
-                  onClick={loadFirstPage}
+                  onClick={() => loadFirstPage()}
                 >
                   Try again
                 </button>
@@ -333,7 +323,6 @@ export default function NotificationBell() {
               <ul className="notif-list">
                 {items.map((item) => {
                   const Icon = TYPE_ICON[item.type] || Bell;
-
                   return (
                     <li
                       key={item.id}
@@ -357,23 +346,18 @@ export default function NotificationBell() {
                             <Icon />
                           </span>
                         </span>
-
                         <span className="notif-content">
                           <span className="notif-text">
                             <NotificationText item={item} />
                           </span>
-
                           {item.comment?.preview && (
                             <span className="notif-preview">
                               {item.comment.preview}
                             </span>
                           )}
-
                           <span className="notif-time">
                             {timeAgo(item.createdAt)}
-                            {!item.read && (
-                              <span className="sr-only"> (unread)</span>
-                            )}
+                            {!item.read && <span className="sr-only"> (unread)</span>}
                           </span>
                         </span>
                       </Link>
@@ -411,11 +395,7 @@ export default function NotificationBell() {
             )}
           </div>
 
-          <Link
-            to="/notifications"
-            className="notif-see-all"
-            onClick={() => setOpen(false)}
-          >
+          <Link to="/notifications" className="notif-see-all" onClick={() => setOpen(false)}>
             See all notifications
           </Link>
         </div>
