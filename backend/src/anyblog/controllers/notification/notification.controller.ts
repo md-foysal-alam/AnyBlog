@@ -12,16 +12,16 @@ import {
     followService,
 } from "./notification.service.ts";
 
-/* ============================================================
-   NOTIFICATION CONTROLLER
-   ============================================================ */
+const getAccountId = (req: Request): string => {
+    const accountId = (req as any).account?.id;
+    if (!accountId) throw new appError("Unauthorized", 401);
+    return String(accountId);
+};
 
 class NotificationController {
     public getNotifications = asyncHandler(
         async (req: Request, res: Response) => {
-            const accountId = (req as any).account?.id;
-            if (!accountId) throw new appError("Unauthorized", 401);
-
+            const accountId = getAccountId(req);
             const result = await notificationService.getNotifications(
                 accountId,
                 {
@@ -43,10 +43,9 @@ class NotificationController {
 
     public getUnreadCount = asyncHandler(
         async (req: Request, res: Response) => {
-            const accountId = (req as any).account?.id;
-            if (!accountId) throw new appError("Unauthorized", 401);
-
-            const result = await notificationService.getUnreadCount(accountId);
+            const result = await notificationService.getUnreadCount(
+                getAccountId(req),
+            );
 
             return res.status(200).json({
                 success: true,
@@ -57,13 +56,9 @@ class NotificationController {
     );
 
     public markAsRead = asyncHandler(async (req: Request, res: Response) => {
-        const accountId = (req as any).account?.id;
-        if (!accountId) throw new appError("Unauthorized", 401);
-
-        const notificationId = String(req.params.id);
         const result = await notificationService.markAsRead(
-            notificationId,
-            accountId,
+            String(req.params.id),
+            getAccountId(req),
         );
 
         return res.status(200).json({
@@ -75,10 +70,9 @@ class NotificationController {
 
     public markAllAsRead = asyncHandler(
         async (req: Request, res: Response) => {
-            const accountId = (req as any).account?.id;
-            if (!accountId) throw new appError("Unauthorized", 401);
-
-            const result = await notificationService.markAllAsRead(accountId);
+            const result = await notificationService.markAllAsRead(
+                getAccountId(req),
+            );
 
             return res.status(200).json({
                 success: true,
@@ -90,13 +84,9 @@ class NotificationController {
 
     public deleteNotification = asyncHandler(
         async (req: Request, res: Response) => {
-            const accountId = (req as any).account?.id;
-            if (!accountId) throw new appError("Unauthorized", 401);
-
-            const notificationId = String(req.params.id);
             await notificationService.deleteNotification(
-                notificationId,
-                accountId,
+                String(req.params.id),
+                getAccountId(req),
             );
 
             return res.status(200).json({
@@ -107,17 +97,12 @@ class NotificationController {
     );
 }
 
-/* ============================================================
-   REACTION CONTROLLER
-   ============================================================ */
-
 class ReactionController {
     public toggle = asyncHandler(async (req: Request, res: Response) => {
-        const accountId = (req as any).account?.id;
-        if (!accountId) throw new appError("Unauthorized", 401);
-
-        const postId = String(req.params.postId);
-        const result = await reactionService.toggle(postId, accountId);
+        const result = await reactionService.toggle(
+            String(req.params.postId),
+            getAccountId(req),
+        );
 
         return res.status(200).json({
             success: true,
@@ -127,22 +112,20 @@ class ReactionController {
     });
 }
 
-/* ============================================================
-   COMMENT CONTROLLER
-   ============================================================ */
-
 class CommentController {
     public create = asyncHandler(async (req: Request, res: Response) => {
-        const accountId = (req as any).account?.id;
-        if (!accountId) throw new appError("Unauthorized", 401);
-
+        const accountId = getAccountId(req);
         const postId = String(req.params.postId);
         const { content, parentId } = req.body ?? {};
+
+        if (typeof content !== "string" || !content.trim()) {
+            throw new appError("Comment cannot be empty.", 400);
+        }
 
         const comment = await commentService.create({
             postId,
             accountId,
-            content: String(content ?? "").trim(),
+            content: content.trim(),
             parentId: parentId ? String(parentId) : null,
         });
 
@@ -154,17 +137,12 @@ class CommentController {
     });
 }
 
-/* ============================================================
-   FOLLOW CONTROLLER
-   ============================================================ */
-
 class FollowController {
     public follow = asyncHandler(async (req: Request, res: Response) => {
-        const accountId = (req as any).account?.id;
-        if (!accountId) throw new appError("Unauthorized", 401);
-
-        const followingId = String(req.params.userId);
-        const result = await followService.follow(accountId, followingId);
+        const result = await followService.follow(
+            getAccountId(req),
+            String(req.params.userId),
+        );
 
         return res.status(200).json({
             success: true,
@@ -174,11 +152,10 @@ class FollowController {
     });
 
     public unfollow = asyncHandler(async (req: Request, res: Response) => {
-        const accountId = (req as any).account?.id;
-        if (!accountId) throw new appError("Unauthorized", 401);
-
-        const followingId = String(req.params.userId);
-        const result = await followService.unfollow(accountId, followingId);
+        const result = await followService.unfollow(
+            getAccountId(req),
+            String(req.params.userId),
+        );
 
         return res.status(200).json({
             success: true,
@@ -188,15 +165,9 @@ class FollowController {
     });
 }
 
-/* ============================================================
-   EXPORTS
-   ============================================================ */
-
 export const notificationController = new NotificationController();
 export const reactionController = new ReactionController();
 export const commentController = new CommentController();
 export const followController = new FollowController();
 
-// Keep a default export of the notification controller for backwards
-// compatibility with any existing `import NotificationController from ...`.
 export default notificationController;

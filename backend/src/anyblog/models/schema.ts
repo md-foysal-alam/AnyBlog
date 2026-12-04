@@ -402,6 +402,14 @@ export const accountsRelations = relations(accounts, ({ one, many }) => ({
     reactions: many(postReactions),
     following: many(follows, { relationName: "follower" }),
     followers: many(follows, { relationName: "following" }),
+
+    // Notifications received by this account and notifications created by it.
+    notificationsReceived: many(notifications, {
+        relationName: "notification_recipient",
+    }),
+    notificationsSent: many(notifications, {
+        relationName: "notification_actor",
+    }),
 }));
 
 export const credentialsRelations = relations(credentials, ({ one }) => ({
@@ -443,6 +451,7 @@ export const postsRelations = relations(posts, ({ one, many }) => ({
     media: many(media),
     comments: many(comments),
     reactions: many(postReactions),
+    notifications: many(notifications),
 }));
 
 export const mediaRelations = relations(media, ({ one }) => ({
@@ -478,6 +487,7 @@ export const commentsRelations = relations(comments, ({ one, many }) => ({
         relationName: "comment_replies",
     }),
     replies: many(comments, { relationName: "comment_replies" }),
+    notifications: many(notifications),
 }));
 
 export const followsRelations = relations(follows, ({ one }) => ({

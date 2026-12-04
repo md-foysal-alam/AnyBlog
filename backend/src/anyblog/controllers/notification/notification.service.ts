@@ -2,7 +2,15 @@
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
 
-import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import {
+    and,
+    desc,
+    eq,
+    isNull,
+    lt,
+    or,
+    sql,
+} from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
 import {
@@ -14,7 +22,7 @@ import {
     posts,
 } from "../../models/schema.ts";
 
-// Either the shared db or a transaction handle, so callers can notify atomically.
+// A database connection or the transaction handle passed by a caller.
 type Executor =
     | typeof db
     | Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -41,7 +49,52 @@ type CreateCommentInput = {
     parentId?: string | null;
 };
 
+type NotificationCursor = {
+    createdAt: string;
+    id?: string;
+};
+
 const COMMENT_PREVIEW_LENGTH = 120;
+
+/**
+ * Cursors are opaque to the frontend. Including both createdAt and id makes
+ * pagination deterministic when several notifications share a timestamp.
+ */
+function encodeCursor(row: { createdAt: Date; id: string }): string {
+    const cursor: NotificationCursor = {
+        createdAt: row.createdAt.toISOString(),
+        id: row.id,
+    };
+
+    return Buffer.from(JSON.stringify(cursor), "utf8").toString("base64url");
+}
+
+function decodeCursor(value: string): NotificationCursor {
+    // Backwards compatibility with the old ISO-date-only cursor.
+    const legacyDate = new Date(value);
+    if (!Number.isNaN(legacyDate.getTime())) {
+        return { createdAt: legacyDate.toISOString() };
+    }
+
+    try {
+        const parsed = JSON.parse(
+            Buffer.from(value, "base64url").toString("utf8"),
+        ) as NotificationCursor;
+        const date = new Date(parsed.createdAt);
+
+        if (
+            Number.isNaN(date.getTime()) ||
+            typeof parsed.createdAt !== "string" ||
+            (parsed.id !== undefined && typeof parsed.id !== "string")
+        ) {
+            throw new Error("Invalid cursor");
+        }
+
+        return { createdAt: date.toISOString(), id: parsed.id };
+    } catch {
+        throw new appError("Invalid notification cursor.", 400);
+    }
+}
 
 /* ============================================================
    NOTIFICATION SERVICE
@@ -49,17 +102,15 @@ const COMMENT_PREVIEW_LENGTH = 120;
 
 class NotificationService {
     /**
-     * Used by ReactionService, CommentService and FollowService.
-     * Never notifies a user about their own action. Duplicate reactions
-     * and follows are ignored by the partial unique indexes.
+     * All notification-producing services use this method. It skips
+     * self-notifications and accepts a transaction so the action and its
+     * notification either both commit or both roll back.
      */
     public async create(
         input: CreateNotificationInput,
         executor: Executor = db,
     ) {
-        if (input.recipientId === input.actorId) {
-            return null;
-        }
+        if (input.recipientId === input.actorId) return null;
 
         const [created] = await executor
             .insert(notifications)
@@ -76,7 +127,6 @@ class NotificationService {
         return created ?? null;
     }
 
-    /** Called on unlike so the notification does not linger. */
     public async removeReaction(
         postId: string,
         actorId: string,
@@ -93,7 +143,6 @@ class NotificationService {
             );
     }
 
-    /** Called on unfollow. */
     public async removeFollow(
         recipientId: string,
         actorId: string,
@@ -112,20 +161,30 @@ class NotificationService {
 
     public async getNotifications(recipientId: string, options: ListOptions) {
         const limit = Math.min(Math.max(Number(options.limit) || 20, 1), 50);
-
         const conditions = [eq(notifications.recipientId, recipientId)];
 
         if (options.before) {
-            const before = new Date(options.before);
-            if (Number.isNaN(before.getTime())) {
-                throw new appError("Invalid cursor.", 400);
+            const cursor = decodeCursor(options.before);
+            const cursorDate = new Date(cursor.createdAt);
+
+            if (cursor.id) {
+                const olderThanCursor = or(
+                    lt(notifications.createdAt, cursorDate),
+                    and(
+                        eq(notifications.createdAt, cursorDate),
+                        lt(notifications.id, cursor.id),
+                    ),
+                );
+                if (olderThanCursor) conditions.push(olderThanCursor);
+            } else {
+                // Supports clients that still send the previous ISO cursor.
+                conditions.push(lt(notifications.createdAt, cursorDate));
             }
-            conditions.push(lt(notifications.createdAt, before));
         }
 
         const rows = await db.query.notifications.findMany({
             where: and(...conditions),
-            orderBy: [desc(notifications.createdAt)],
+            orderBy: [desc(notifications.createdAt), desc(notifications.id)],
             limit: limit + 1,
             with: {
                 actor: {
@@ -172,9 +231,10 @@ class NotificationService {
 
         return {
             items,
-            nextCursor: hasMore
-                ? page[page.length - 1].createdAt.toISOString()
-                : null,
+            nextCursor:
+                hasMore && page.length > 0
+                    ? encodeCursor(page[page.length - 1])
+                    : null,
         };
     }
 
@@ -204,10 +264,7 @@ class NotificationService {
             )
             .returning({ id: notifications.id });
 
-        if (!updated) {
-            throw new appError("Notification not found.", 404);
-        }
-
+        if (!updated) throw new appError("Notification not found.", 404);
         return { id: updated.id };
     }
 
@@ -240,10 +297,7 @@ class NotificationService {
             )
             .returning({ id: notifications.id });
 
-        if (!deleted) {
-            throw new appError("Notification not found.", 404);
-        }
-
+        if (!deleted) throw new appError("Notification not found.", 404);
         return { id: deleted.id };
     }
 }
@@ -253,25 +307,15 @@ class NotificationService {
    ============================================================ */
 
 class ReactionService {
-    /**
-     * Toggle a like on a post.
-     *  - Inserting a reaction → creates a "reaction" notification for the post author.
-     *  - Deleting a reaction  → removes the matching notification.
-     * Both steps run inside one transaction so the tables never diverge.
-     */
     public async toggle(postId: string, accountId: string) {
-        return await db.transaction(async (trx) => {
-            // 1. Load the post so we know who to notify.
+        return db.transaction(async (trx) => {
             const post = await trx.query.posts.findFirst({
                 where: eq(posts.id, postId),
                 columns: { id: true, authorId: true },
             });
 
-            if (!post) {
-                throw new appError("Post not found.", 404);
-            }
+            if (!post) throw new appError("Post not found.", 404);
 
-            // 2. Is there already a reaction from this user?
             const existing = await trx.query.postReactions.findFirst({
                 where: and(
                     eq(postReactions.postId, postId),
@@ -281,36 +325,32 @@ class ReactionService {
             });
 
             if (existing) {
-                // ── UNLIKE ─────────────────────────────────────────
                 await trx
                     .delete(postReactions)
                     .where(eq(postReactions.id, existing.id));
 
-                await notificationService.removeReaction(
-                    postId,
-                    accountId,
-                    trx,
-                );
-
+                await notificationService.removeReaction(postId, accountId, trx);
                 return { liked: false };
             }
 
-            // ── LIKE ───────────────────────────────────────────────
-            await trx
+            const [reaction] = await trx
                 .insert(postReactions)
                 .values({ postId, accountId })
-                .onConflictDoNothing();
+                .onConflictDoNothing()
+                .returning({ id: postReactions.id });
 
-            // create() silently skips self-notifications.
-            await notificationService.create(
-                {
-                    recipientId: post.authorId,
-                    actorId: accountId,
-                    type: "reaction",
-                    postId,
-                },
-                trx,
-            );
+            // Only create a notification for an actual inserted reaction.
+            if (reaction) {
+                await notificationService.create(
+                    {
+                        recipientId: post.authorId,
+                        actorId: accountId,
+                        type: "reaction",
+                        postId,
+                    },
+                    trx,
+                );
+            }
 
             return { liked: true };
         });
@@ -323,26 +363,25 @@ class ReactionService {
 
 class CommentService {
     /**
-     * Create a top-level comment or a reply.
-     *  - Top-level → notifies the post author with type "comment".
-     *  - Reply     → notifies the parent comment's author with type "reply".
-     * Self-notifications are filtered inside NotificationService.create().
+     * A top-level comment notifies the post author. A reply notifies the
+     * author of the parent comment. Self-notifications are skipped.
      */
     public async create(input: CreateCommentInput) {
-        const { postId, accountId, content, parentId = null } = input;
+        const postId = input.postId;
+        const accountId = input.accountId;
+        const content = input.content.trim();
+        const parentId = input.parentId ?? null;
 
-        return await db.transaction(async (trx) => {
-            // 1. Verify the post and capture its author.
+        if (!content) throw new appError("Comment cannot be empty.", 400);
+
+        return db.transaction(async (trx) => {
             const post = await trx.query.posts.findFirst({
                 where: eq(posts.id, postId),
                 columns: { id: true, authorId: true },
             });
 
-            if (!post) {
-                throw new appError("Post not found.", 404);
-            }
+            if (!post) throw new appError("Post not found.", 404);
 
-            // 2. If this is a reply, verify the parent belongs to the same post.
             let parentAuthorId: string | null = null;
 
             if (parentId) {
@@ -358,7 +397,6 @@ class CommentService {
                 parentAuthorId = parent.authorId;
             }
 
-            // 3. Insert the comment.
             const [comment] = await trx
                 .insert(comments)
                 .values({
@@ -369,17 +407,21 @@ class CommentService {
                 })
                 .returning();
 
-            // 4. Fire the notification.
-            await notificationService.create(
-                {
-                    recipientId: parentId ? parentAuthorId! : post.authorId,
-                    actorId: accountId,
-                    type: parentId ? "reply" : "comment",
-                    postId,
-                    commentId: comment.id,
-                },
-                trx,
-            );
+            if (!comment) throw new appError("Could not create comment.", 500);
+
+            const recipientId = parentId ? parentAuthorId : post.authorId;
+            if (recipientId) {
+                await notificationService.create(
+                    {
+                        recipientId,
+                        actorId: accountId,
+                        type: parentId ? "reply" : "comment",
+                        postId,
+                        commentId: comment.id,
+                    },
+                    trx,
+                );
+            }
 
             return comment;
         });
@@ -396,23 +438,20 @@ class FollowService {
             throw new appError("You cannot follow yourself.", 400);
         }
 
-        return await db.transaction(async (trx) => {
+        return db.transaction(async (trx) => {
             const target = await trx.query.accounts.findFirst({
                 where: eq(accounts.id, followingId),
                 columns: { id: true },
             });
 
-            if (!target) {
-                throw new appError("User not found.", 404);
-            }
+            if (!target) throw new appError("User not found.", 404);
 
             const [row] = await trx
                 .insert(follows)
                 .values({ followerId, followingId })
                 .onConflictDoNothing()
-                .returning();
+                .returning({ id: follows.id });
 
-            // Only notify on an *actual* new follow.
             if (row) {
                 await notificationService.create(
                     {
@@ -429,7 +468,7 @@ class FollowService {
     }
 
     public async unfollow(followerId: string, followingId: string) {
-        return await db.transaction(async (trx) => {
+        return db.transaction(async (trx) => {
             const [deleted] = await trx
                 .delete(follows)
                 .where(
@@ -438,7 +477,7 @@ class FollowService {
                         eq(follows.followingId, followingId),
                     ),
                 )
-                .returning();
+                .returning({ id: follows.id });
 
             if (deleted) {
                 await notificationService.removeFollow(
@@ -453,15 +492,9 @@ class FollowService {
     }
 }
 
-/* ============================================================
-   EXPORTS
-   ============================================================ */
-
 export const notificationService = new NotificationService();
 export const reactionService = new ReactionService();
 export const commentService = new CommentService();
 export const followService = new FollowService();
 
-// Keep a default export of the notification service for backwards
-// compatibility with any existing `import NotificationService from ...`.
 export default notificationService;
