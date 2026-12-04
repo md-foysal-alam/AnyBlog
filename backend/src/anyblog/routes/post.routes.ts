@@ -16,18 +16,18 @@ import { Router } from "express";
 import PostController from "../controllers/post/post.controller.ts";
 import CommentController from "../controllers/comment/comment.controller.ts";
 import VerifySession, {
-    optionalSession,
+    
 } from "../controllers/auth/verifySession/verifySession.ts";
 
 const router = Router();
 
 // Public routes (optional authentication supplies like state for signed-in users).
-router.get("/", optionalSession, PostController.getFeed);
-router.get("/slug/:slug", optionalSession, PostController.getPostBySlug);
+router.get("/",  PostController.getFeed);
+router.get("/slug/:slug",  PostController.getPostBySlug);
 router.get("/:id/comments", CommentController.getComments);
 
 // Legacy UUID route. Keep during transition; public frontend URLs should use slugs.
-router.get("/:id", optionalSession, PostController.getPost);
+router.get("/:id",  PostController.getPost);
 
 // Protected routes.
 router.post("/", VerifySession, PostController.createPost);
