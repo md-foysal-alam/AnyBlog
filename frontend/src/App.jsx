@@ -27,11 +27,7 @@ import Notifications from "./pages/Notifications/Notifications.jsx";
    ============================================================ */
 
 function Splash() {
-  return (
-    <div className="center">
-      Loading…
-    </div>
-  );
+  return <div className="center">Loading…</div>;
 }
 
 function NotFound() {
@@ -39,17 +35,8 @@ function NotFound() {
     <div className="center">
       <div className="card center-text">
         <h2>Page not found</h2>
-
-        <p className="muted">
-          The page you're looking for doesn't exist.
-        </p>
-
-        <Link
-          to="/"
-          className="btn btn-primary block"
-        >
-          Go to Home
-        </Link>
+        <p className="muted">The page you're looking for doesn't exist.</p>
+        <Link to="/" className="btn btn-primary block">Go to Home</Link>
       </div>
     </div>
   );
@@ -60,16 +47,8 @@ function AccountLoadError({ message, onRetry }) {
     <div className="center">
       <div className="card center-text">
         <h2>Couldn't load your account</h2>
-
-        <p className="muted">
-          {message || "Please check your connection."}
-        </p>
-
-        <button
-          type="button"
-          className="btn btn-primary block"
-          onClick={onRetry}
-        >
+        <p className="muted">{message || "Please check your connection."}</p>
+        <button type="button" className="btn btn-primary block" onClick={onRetry}>
           Retry
         </button>
       </div>
@@ -81,86 +60,44 @@ function AccountLoadError({ message, onRetry }) {
    Route guards
    ============================================================ */
 
-// Protected pages require authentication.
 function ProtectedRoute({ children }) {
-  const {
-    token,
-    account,
-    loading,
-    loadError,
-    refreshAccount,
-  } = useAuth();
-
+  const { token, account, loading, loadError, refreshAccount } = useAuth();
   const location = useLocation();
 
-  if (loading) {
-    return <Splash />;
-  }
+  if (loading) return <Splash />;
 
   if (!token) {
-    const from =
-      `${location.pathname}${location.search}${location.hash}`;
-
-    return (
-      <Navigate
-        to="/signin"
-        state={{ from }}
-        replace
-      />
-    );
+    const from = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to="/signin" state={{ from }} replace />;
   }
 
   if (!account) {
-    return (
-      <AccountLoadError
-        message={loadError}
-        onRetry={refreshAccount}
-      />
-    );
+    return <AccountLoadError message={loadError} onRetry={refreshAccount} />;
   }
 
   return children;
 }
 
-// Auth pages are only accessible to guests.
 function GuestRoute({ children }) {
   const { token, account, loading } = useAuth();
-
   const location = useLocation();
 
-  if (loading) {
-    return <Splash />;
-  }
+  if (loading) return <Splash />;
 
   if (token && account) {
-    return (
-      <Navigate
-        to={location.state?.from || "/dashboard"}
-        replace
-      />
-    );
+    return <Navigate to={location.state?.from || "/dashboard"} replace />;
   }
 
   return children;
 }
 
-/* ============================================================
-   Dashboard redirect
-   ============================================================ */
-
-// /dashboard redirects to the current user's profile.
 function MyProfileRedirect() {
   const { account } = useAuth();
 
-  if (!account?.username) {
-    return <Navigate to="/" replace />;
-  }
+  if (!account?.username) return <Navigate to="/" replace />;
 
   return (
-    <Navigate
-      to={`/user/${encodeURIComponent(account.username)}`}
-      replace
-    />
+    <Navigate to={`/user/${encodeURIComponent(account.username)}`} replace />
   );
 }
 
@@ -168,17 +105,8 @@ function MyProfileRedirect() {
    Route helpers
    ============================================================ */
 
-const protect = (element) => (
-  <ProtectedRoute>
-    {element}
-  </ProtectedRoute>
-);
-
-const guestOnly = (element) => (
-  <GuestRoute>
-    {element}
-  </GuestRoute>
-);
+const protect = (element) => <ProtectedRoute>{element}</ProtectedRoute>;
+const guestOnly = (element) => <GuestRoute>{element}</GuestRoute>;
 
 /* ============================================================
    App routes
@@ -187,133 +115,37 @@ const guestOnly = (element) => (
 export default function App() {
   return (
     <Routes>
+      {/* PUBLIC */}
+      <Route path="/" element={<Feed />} />
 
-      {/* ======================================================
-          PUBLIC PAGES
-      ====================================================== */}
+      <Route path="/user/:username" element={<Dashboard />} />
+      <Route path="/u/:username" element={<Dashboard />} />
+      <Route path="/dashboard/:username" element={<Dashboard />} />
 
-      {/* Homepage / Feed */}
-      <Route
-        path="/"
-        element={<Feed />}
-      />
+      {/* POST DETAIL */}
+      <Route path="/:username/:slug" element={<PostDetail />} />
+      <Route path="/post/:id" element={<PostDetail />} />
 
-      {/* Public profiles */}
-      <Route
-        path="/user/:username"
-        element={<Dashboard />}
-      />
+      {/* NOTIFICATIONS */}
+      <Route path="/notifications" element={protect(<Notifications />)} />
 
-      <Route
-        path="/u/:username"
-        element={<Dashboard />}
-      />
+      {/* GUEST-ONLY AUTH */}
+      <Route path="/signup" element={guestOnly(<Signup />)} />
+      <Route path="/signin" element={guestOnly(<Signin />)} />
+      <Route path="/forgot-password" element={guestOnly(<ForgotPassword />)} />
 
-      <Route
-        path="/dashboard/:username"
-        element={<Dashboard />}
-      />
+      {/* EMAIL VERIFICATION */}
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/verify-email/:token" element={<VerifyEmail />} />
+      <Route path="/verify/:token" element={<VerifyEmail />} />
 
-      {/* ======================================================
-          POST DETAIL ROUTES
-      ====================================================== */}
+      {/* PROTECTED */}
+      <Route path="/dashboard" element={protect(<MyProfileRedirect />)} />
+      <Route path="/profile" element={protect(<Profile />)} />
+      <Route path="/write" element={protect(<WritePost />)} />
 
-      {/* New SEO-friendly post URL.
-          Example:
-          /foysal-alam-rohan/my-first-blog-a1b2c3d4
-      */}
-      <Route
-        path="/:username/:slug"
-        element={<PostDetail />}
-      />
-
-      {/* Old URL compatibility.
-          Example:
-          /post/80ce2d67-c1d5-4c3a-9dc8-a17774e15f4c
-
-          PostDetail should load the post using its UUID,
-          then redirect to the canonical slug URL.
-      */}
-      <Route
-        path="/post/:id"
-        element={<PostDetail />}
-      />
-
-      {/* Notifications */}
-<Route
-  path="/notifications"
-  element={protect(<Notifications />)}
-/>
-
-      {/* ======================================================
-          GUEST-ONLY AUTH PAGES
-      ====================================================== */}
-
-      <Route
-        path="/signup"
-        element={guestOnly(<Signup />)}
-      />
-
-      <Route
-        path="/signin"
-        element={guestOnly(<Signin />)}
-      />
-
-      <Route
-        path="/forgot-password"
-        element={guestOnly(<ForgotPassword />)}
-      />
-
-      {/* ======================================================
-          EMAIL VERIFICATION
-      ====================================================== */}
-
-      <Route
-        path="/verify-email"
-        element={<VerifyEmail />}
-      />
-
-      <Route
-        path="/verify-email/:token"
-        element={<VerifyEmail />}
-      />
-
-      <Route
-        path="/verify/:token"
-        element={<VerifyEmail />}
-      />
-
-      {/* ======================================================
-          PROTECTED PAGES
-      ====================================================== */}
-
-      {/* Current user's dashboard */}
-      <Route
-        path="/dashboard"
-        element={protect(<MyProfileRedirect />)}
-      />
-
-      {/* Edit profile */}
-      <Route
-        path="/profile"
-        element={protect(<Profile />)}
-      />
-
-      {/* Create post */}
-      <Route
-        path="/write"
-        element={protect(<WritePost />)}
-      />
-
-      {/* ======================================================
-          404
-      ====================================================== */}
-
-      <Route
-        path="*"
-        element={<NotFound />}
-      />
-
+      {/* 404 */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

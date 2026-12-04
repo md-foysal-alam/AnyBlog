@@ -4,7 +4,8 @@ import { SquarePen } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./Header.css";
 
-import NotificationBell from "../pages/Notifications/Notifications.jsx";
+// ✅ FIX: import the bell component, NOT the notifications page.
+import NotificationBell from "../Components/NotificationBell.jsx";
 
 const getAvatarUrl = (user) =>
   user?.avatarUrl ||
@@ -29,7 +30,7 @@ export default function Header({
     setQuery(currentQuery);
   }, [currentQuery]);
 
-  // Pressing / focuses this search field, except while editing another field.
+  // Pressing "/" focuses this search field, except while editing another field.
   useEffect(() => {
     if (!showSearch) return undefined;
 
@@ -132,14 +133,8 @@ export default function Header({
                 </Link>
               )}
 
-              <button
-                type="button"
-                className="topbar-icon-btn"
-                aria-label="Notifications"
-                title="Notifications"
-              >
-                <NotificationBell />
-              </button>
+              {/* ✅ FIX: bell renders its own <button>; no wrapper needed. */}
+              <NotificationBell />
 
               <Link
                 to="/dashboard"
