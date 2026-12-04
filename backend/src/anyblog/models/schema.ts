@@ -316,9 +316,78 @@ export const comments = pgTable(
     ],
 );
 
+export const notificationTypeEnum = pgEnum("notification_type", [
+    "reaction",
+    "comment",
+    "reply",
+    "follow",
+]);
+
+export const notifications = pgTable(
+    "notifications",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        recipientId: uuid("recipient_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        actorId: uuid("actor_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        type: notificationTypeEnum("type").notNull(),
+        postId: uuid("post_id").references(() => posts.id, {
+            onDelete: "cascade",
+        }),
+        commentId: uuid("comment_id").references(() => comments.id, {
+            onDelete: "cascade",
+        }),
+        readAt: timestamp("read_at"),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+    },
+    (table) => [
+        index("notifications_recipient_created_idx").on(
+            table.recipientId,
+            table.createdAt,
+        ),
+        index("notifications_recipient_unread_idx")
+            .on(table.recipientId)
+            .where(sql`${table.readAt} is null`),
+        uniqueIndex("notifications_reaction_unique")
+            .on(table.recipientId, table.actorId, table.postId)
+            .where(sql`${table.type} = 'reaction'`),
+        uniqueIndex("notifications_follow_unique")
+            .on(table.recipientId, table.actorId)
+            .where(sql`${table.type} = 'follow'`),
+        check(
+            "notifications_no_self_chk",
+            sql`${table.recipientId} <> ${table.actorId}`,
+        ),
+    ],
+);
+
 /* ============================================
  * RELATIONS
  * ============================================ */
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+    recipient: one(accounts, {
+        fields: [notifications.recipientId],
+        references: [accounts.id],
+        relationName: "notification_recipient",
+    }),
+    actor: one(accounts, {
+        fields: [notifications.actorId],
+        references: [accounts.id],
+        relationName: "notification_actor",
+    }),
+    post: one(posts, {
+        fields: [notifications.postId],
+        references: [posts.id],
+    }),
+    comment: one(comments, {
+        fields: [notifications.commentId],
+        references: [comments.id],
+    }),
+}));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
     credential: one(credentials, {

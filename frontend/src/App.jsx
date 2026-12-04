@@ -20,6 +20,7 @@ import Feed from "./pages/Feed/Feed.jsx";
 import WritePost from "./pages/WritePost/WritePost.jsx";
 import PostDetail from "./pages/PostDetail/PostDetail.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
+import Notifications from "./pages/Notifications/Notifications.jsx";
 
 /* ============================================================
    Shared screens
@@ -237,6 +238,12 @@ export default function App() {
         path="/post/:id"
         element={<PostDetail />}
       />
+
+      {/* Notifications */}
+<Route
+  path="/notifications"
+  element={protect(<Notifications />)}
+/>
 
       {/* ======================================================
           GUEST-ONLY AUTH PAGES

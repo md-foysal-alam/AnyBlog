@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { SquarePen, BellCheck } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./Header.css";
+
+import NotificationBell from "../pages/Notifications/Notifications.jsx";
 
 const getAvatarUrl = (user) =>
   user?.avatarUrl ||
@@ -136,7 +138,7 @@ export default function Header({
                 aria-label="Notifications"
                 title="Notifications"
               >
-                <BellCheck />
+                <NotificationBell />
               </button>
 
               <Link

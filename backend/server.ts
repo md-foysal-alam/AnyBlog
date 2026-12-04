@@ -10,6 +10,7 @@ import postRouter from "./src/anyblog/routes/post.routes.ts";
 import uploadRouter from "./src/anyblog/routes/upload.routes.ts";
 import profileRouter from "./src/anyblog/routes/profile.routes.ts";
 import userRouter from "./src/anyblog/routes/user.routes.ts";
+import notificationRoutes from "./src/anyblog/routes/notification.routes.ts";
 
 import { connectDb } from "./src/anyblog/db/db.ts";
 import { errorHandler } from "./src/anyblog/middlewares/errorHandler.ts";
@@ -35,6 +36,7 @@ app.use("/anyblog/user", userRouter);
 app.use("/anyblog", authRouter);
 app.use("/anyblog/posts", postRouter);
 app.use("/anyblog/upload", uploadRouter);
+app.use("/anyblog/notifications", notificationRoutes);
 app.use("/anyblog/profile", profileRouter);
 
 app.use((_req, res) =>
