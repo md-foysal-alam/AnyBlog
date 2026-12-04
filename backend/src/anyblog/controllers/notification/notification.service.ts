@@ -1,21 +1,18 @@
 // Copyright 2026 Foysal Alam Rohan
-
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-
-//     http://www.apache.org/licenses/LICENSE-2.0
-
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
 
 import { and, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { db } from "../../db/db.ts";
-import { notifications } from "../../models/schema.ts";
+import {
+    accounts,
+    comments,
+    follows,
+    notifications,
+    postReactions,
+    posts,
+} from "../../models/schema.ts";
 
 // Either the shared db or a transaction handle, so callers can notify atomically.
 type Executor =
@@ -37,11 +34,22 @@ type ListOptions = {
     before?: string;
 };
 
+type CreateCommentInput = {
+    postId: string;
+    accountId: string;
+    content: string;
+    parentId?: string | null;
+};
+
 const COMMENT_PREVIEW_LENGTH = 120;
+
+/* ============================================================
+   NOTIFICATION SERVICE
+   ============================================================ */
 
 class NotificationService {
     /**
-     * Internal helper used by other services (posts, comments, follows).
+     * Used by ReactionService, CommentService and FollowService.
      * Never notifies a user about their own action. Duplicate reactions
      * and follows are ignored by the partial unique indexes.
      */
@@ -115,7 +123,6 @@ class NotificationService {
             conditions.push(lt(notifications.createdAt, before));
         }
 
-        // Fetch one extra row to know whether another page exists.
         const rows = await db.query.notifications.findMany({
             where: and(...conditions),
             orderBy: [desc(notifications.createdAt)],
@@ -241,4 +248,220 @@ class NotificationService {
     }
 }
 
-export default new NotificationService();
+/* ============================================================
+   REACTION SERVICE
+   ============================================================ */
+
+class ReactionService {
+    /**
+     * Toggle a like on a post.
+     *  - Inserting a reaction → creates a "reaction" notification for the post author.
+     *  - Deleting a reaction  → removes the matching notification.
+     * Both steps run inside one transaction so the tables never diverge.
+     */
+    public async toggle(postId: string, accountId: string) {
+        return await db.transaction(async (trx) => {
+            // 1. Load the post so we know who to notify.
+            const post = await trx.query.posts.findFirst({
+                where: eq(posts.id, postId),
+                columns: { id: true, authorId: true },
+            });
+
+            if (!post) {
+                throw new appError("Post not found.", 404);
+            }
+
+            // 2. Is there already a reaction from this user?
+            const existing = await trx.query.postReactions.findFirst({
+                where: and(
+                    eq(postReactions.postId, postId),
+                    eq(postReactions.accountId, accountId),
+                ),
+                columns: { id: true },
+            });
+
+            if (existing) {
+                // ── UNLIKE ─────────────────────────────────────────
+                await trx
+                    .delete(postReactions)
+                    .where(eq(postReactions.id, existing.id));
+
+                await notificationService.removeReaction(
+                    postId,
+                    accountId,
+                    trx,
+                );
+
+                return { liked: false };
+            }
+
+            // ── LIKE ───────────────────────────────────────────────
+            await trx
+                .insert(postReactions)
+                .values({ postId, accountId })
+                .onConflictDoNothing();
+
+            // create() silently skips self-notifications.
+            await notificationService.create(
+                {
+                    recipientId: post.authorId,
+                    actorId: accountId,
+                    type: "reaction",
+                    postId,
+                },
+                trx,
+            );
+
+            return { liked: true };
+        });
+    }
+}
+
+/* ============================================================
+   COMMENT SERVICE
+   ============================================================ */
+
+class CommentService {
+    /**
+     * Create a top-level comment or a reply.
+     *  - Top-level → notifies the post author with type "comment".
+     *  - Reply     → notifies the parent comment's author with type "reply".
+     * Self-notifications are filtered inside NotificationService.create().
+     */
+    public async create(input: CreateCommentInput) {
+        const { postId, accountId, content, parentId = null } = input;
+
+        return await db.transaction(async (trx) => {
+            // 1. Verify the post and capture its author.
+            const post = await trx.query.posts.findFirst({
+                where: eq(posts.id, postId),
+                columns: { id: true, authorId: true },
+            });
+
+            if (!post) {
+                throw new appError("Post not found.", 404);
+            }
+
+            // 2. If this is a reply, verify the parent belongs to the same post.
+            let parentAuthorId: string | null = null;
+
+            if (parentId) {
+                const parent = await trx.query.comments.findFirst({
+                    where: eq(comments.id, parentId),
+                    columns: { id: true, postId: true, authorId: true },
+                });
+
+                if (!parent || parent.postId !== postId) {
+                    throw new appError("Parent comment not found.", 404);
+                }
+
+                parentAuthorId = parent.authorId;
+            }
+
+            // 3. Insert the comment.
+            const [comment] = await trx
+                .insert(comments)
+                .values({
+                    postId,
+                    authorId: accountId,
+                    parentId,
+                    content,
+                })
+                .returning();
+
+            // 4. Fire the notification.
+            await notificationService.create(
+                {
+                    recipientId: parentId ? parentAuthorId! : post.authorId,
+                    actorId: accountId,
+                    type: parentId ? "reply" : "comment",
+                    postId,
+                    commentId: comment.id,
+                },
+                trx,
+            );
+
+            return comment;
+        });
+    }
+}
+
+/* ============================================================
+   FOLLOW SERVICE
+   ============================================================ */
+
+class FollowService {
+    public async follow(followerId: string, followingId: string) {
+        if (followerId === followingId) {
+            throw new appError("You cannot follow yourself.", 400);
+        }
+
+        return await db.transaction(async (trx) => {
+            const target = await trx.query.accounts.findFirst({
+                where: eq(accounts.id, followingId),
+                columns: { id: true },
+            });
+
+            if (!target) {
+                throw new appError("User not found.", 404);
+            }
+
+            const [row] = await trx
+                .insert(follows)
+                .values({ followerId, followingId })
+                .onConflictDoNothing()
+                .returning();
+
+            // Only notify on an *actual* new follow.
+            if (row) {
+                await notificationService.create(
+                    {
+                        recipientId: followingId,
+                        actorId: followerId,
+                        type: "follow",
+                    },
+                    trx,
+                );
+            }
+
+            return { following: true };
+        });
+    }
+
+    public async unfollow(followerId: string, followingId: string) {
+        return await db.transaction(async (trx) => {
+            const [deleted] = await trx
+                .delete(follows)
+                .where(
+                    and(
+                        eq(follows.followerId, followerId),
+                        eq(follows.followingId, followingId),
+                    ),
+                )
+                .returning();
+
+            if (deleted) {
+                await notificationService.removeFollow(
+                    followingId,
+                    followerId,
+                    trx,
+                );
+            }
+
+            return { following: false };
+        });
+    }
+}
+
+/* ============================================================
+   EXPORTS
+   ============================================================ */
+
+export const notificationService = new NotificationService();
+export const reactionService = new ReactionService();
+export const commentService = new CommentService();
+export const followService = new FollowService();
+
+// Keep a default export of the notification service for backwards
+// compatibility with any existing `import NotificationService from ...`.
+export default notificationService;

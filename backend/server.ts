@@ -10,7 +10,14 @@ import postRouter from "./src/anyblog/routes/post.routes.ts";
 import uploadRouter from "./src/anyblog/routes/upload.routes.ts";
 import profileRouter from "./src/anyblog/routes/profile.routes.ts";
 import userRouter from "./src/anyblog/routes/user.routes.ts";
-import notificationRoutes from "./src/anyblog/routes/notification.routes.ts";
+
+// default = notification router (existing behavior preserved)
+// named = reaction / comment / follow routers (new)
+import notificationRoutes, {
+  reactionRouter,
+  commentRouter,
+  followRouter,
+} from "./src/anyblog/routes/notification.routes.ts";
 
 import { connectDb } from "./src/anyblog/db/db.ts";
 import { errorHandler } from "./src/anyblog/middlewares/errorHandler.ts";
@@ -36,8 +43,13 @@ app.use("/anyblog/user", userRouter);
 app.use("/anyblog", authRouter);
 app.use("/anyblog/posts", postRouter);
 app.use("/anyblog/upload", uploadRouter);
-app.use("/anyblog/notifications", notificationRoutes);
 app.use("/anyblog/profile", profileRouter);
+
+// ── Notifications + reaction/comment/follow endpoints ─────────
+app.use("/anyblog/notifications", notificationRoutes);
+app.use("/anyblog/posts", reactionRouter);
+app.use("/anyblog/posts", commentRouter);
+app.use("/anyblog/users", followRouter);
 
 app.use((_req, res) =>
   res.status(404).json({ success: false, message: "Route not found" })

@@ -1,32 +1,62 @@
 // Copyright 2026 Foysal Alam Rohan
-
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-
-//     http://www.apache.org/licenses/LICENSE-2.0
-
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
 
 import { Router } from "express";
-import NotificationController from "../controllers/notification/notification.controller.ts";
 import VerifySession from "../controllers/auth/verifySession/verifySession.ts";
+import {
+    notificationController,
+    reactionController,
+    commentController,
+    followController,
+} from "../controllers/notification/notification.controller.ts";
 
-const router = Router();
+/* ============================================================
+   NOTIFICATION ROUTER — mount at /notifications
+   ============================================================ */
 
-// Every notification route is private to the signed-in account.
-router.use(VerifySession);
+const notificationRouter = Router();
+notificationRouter.use(VerifySession);
 
-router.get("/", NotificationController.getNotifications);
-router.get("/unread-count", NotificationController.getUnreadCount);
+// ── ORDER MATTERS ─────────────────────────────────────────────
+// Literal paths must come BEFORE /:id/read, otherwise Express
+// captures "read-all" as :id and Postgres throws
+// "invalid input syntax for type uuid".
+notificationRouter.get("/", notificationController.getNotifications);
+notificationRouter.get("/unread-count", notificationController.getUnreadCount);
+notificationRouter.patch("/read-all", notificationController.markAllAsRead);
+notificationRouter.patch("/:id/read", notificationController.markAsRead);
+notificationRouter.delete("/:id", notificationController.deleteNotification);
 
-// Static path must stay above "/:id/read".
-router.patch("/read-all", NotificationController.markAllAsRead);
-router.patch("/:id/read", NotificationController.markAsRead);
-router.delete("/:id", NotificationController.deleteNotification);
+/* ============================================================
+   REACTION ROUTER — mount at /posts
+   Resulting endpoint: POST /posts/:postId/reactions  (toggle)
+   Change the path if your frontend calls /like instead.
+   ============================================================ */
 
-export default router;
+export const reactionRouter = Router();
+reactionRouter.use(VerifySession);
+reactionRouter.post("/:postId/reactions", reactionController.toggle);
+
+/* ============================================================
+   COMMENT ROUTER — mount at /posts
+   Resulting endpoint: POST /posts/:postId/comments
+   ============================================================ */
+
+export const commentRouter = Router();
+commentRouter.use(VerifySession);
+commentRouter.post("/:postId/comments", commentController.create);
+
+/* ============================================================
+   FOLLOW ROUTER — mount at /users
+   Resulting endpoints:
+     POST   /users/:userId/follow
+     DELETE /users/:userId/follow
+   ============================================================ */
+
+export const followRouter = Router();
+followRouter.use(VerifySession);
+followRouter.post("/:userId/follow", followController.follow);
+followRouter.delete("/:userId/follow", followController.unfollow);
+
+export default notificationRouter;
