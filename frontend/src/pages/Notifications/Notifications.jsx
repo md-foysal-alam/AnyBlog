@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, CheckCheck, X } from "lucide-react";
-// import Header from "../../components/Header.jsx";
+import Header from "../../Components/Header.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { notificationApi } from "../../api/notifications.js";
 import {
@@ -11,6 +11,7 @@ import {
   getHref,
   timeAgo,
 } from "../../Components/NotificationBell.jsx";
+import "./Notifications.css";
 
 const PAGE_SIZE = 20;
 
@@ -102,6 +103,7 @@ export default function Notifications() {
 
   return (
     <>
+      <Header />
 
       <main className="container">
         <section className="card wide notif-page">

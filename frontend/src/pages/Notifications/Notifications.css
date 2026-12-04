@@ -331,3 +331,49 @@ p.notif-state {
     gap: 10px;
   }
 }
+
+/* ---------- Dropdown footer ---------- */
+.notif-see-all {
+  display: block;
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  border-top: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+
+/* ---------- Full page (/notifications) ---------- */
+.notif-page {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.notif-page-head {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notif-page-head h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.notif-page .notif-link {
+  padding-left: 24px;
+}
+
+.notif-page .notif-more {
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 480px) {
+  .notif-page-head {
+    padding: 16px;
+  }
+
+  .notif-page .notif-link {
+    padding-left: 16px;
+  }
+}
