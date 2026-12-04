@@ -15,9 +15,7 @@
 import { Router } from "express";
 import PostController from "../controllers/post/post.controller.ts";
 import CommentController from "../controllers/comment/comment.controller.ts";
-import VerifySession, {
-    
-} from "../controllers/auth/verifySession/verifySession.ts";
+import VerifySession from "../controllers/auth/verifySession/verifySession.ts";
 
 const router = Router();
 
