@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -61,10 +60,12 @@ app.get("/health", (_req, res) => {
 
 // ============================================================
 // ROUTES
+//
+// Routers mounted on /anyblog/posts must guard individual routes,
+// never the whole router. See notification.routes.ts.
 // ============================================================
 
 // 1. PUBLIC USER ROUTES
-// Keep before authRouter in case authRouter has a global auth guard.
 
 app.use("/anyblog/user", userRouter);
 
@@ -73,6 +74,7 @@ app.use("/anyblog/user", userRouter);
 app.use("/anyblog", authRouter);
 
 // 3. NOTIFICATION ROUTES
+// GET/PATCH/DELETE /anyblog/notifications
 
 app.use("/anyblog/notifications", notificationRoutes);
 
@@ -92,8 +94,7 @@ app.use("/anyblog/posts", commentRouter);
 
 app.use("/anyblog/users", followRouter);
 
-// 7. GENERAL POST ROUTES
-// Mount after reaction and comment routes.
+// 7. GENERAL POST ROUTES (public feed lives here)
 
 app.use("/anyblog/posts", postRouter);
 
@@ -140,4 +141,3 @@ async function startServer() {
 }
 
 startServer();
-

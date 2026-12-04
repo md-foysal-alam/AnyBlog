@@ -12,7 +12,19 @@ import {
 } from "../controllers/notification/notification.controller.ts";
 
 /* ============================================================
+   IMPORTANT: guard routes one by one in routers that share a
+   mount path (/posts) with public routes.
+
+   router.use(VerifySession) runs for EVERY request under the
+   mount path, even when the router has no matching route. On
+   /posts that returned 401 to guests for GET /posts (the feed)
+   before postRouter could answer. Per-route guards only run
+   when a route actually matches, so guests fall through.
+   ============================================================ */
+
+/* ============================================================
    NOTIFICATION ROUTER — mount at /notifications
+   Safe to guard the whole router: it owns its mount path.
    ============================================================ */
 
 const notificationRouter = Router();
@@ -30,33 +42,41 @@ notificationRouter.delete("/:id", notificationController.deleteNotification);
 
 /* ============================================================
    REACTION ROUTER — mount at /posts
-   Resulting endpoint: POST /posts/:postId/reactions  (toggle)
-   Change the path if your frontend calls /like instead.
+   POST /posts/:postId/reactions  (toggle)
    ============================================================ */
 
 export const reactionRouter = Router();
-reactionRouter.use(VerifySession);
-reactionRouter.post("/:postId/reactions", reactionController.toggle);
+reactionRouter.post(
+    "/:postId/reactions",
+    VerifySession,
+    reactionController.toggle,
+);
 
 /* ============================================================
    COMMENT ROUTER — mount at /posts
-   Resulting endpoint: POST /posts/:postId/comments
+   POST /posts/:postId/comments
+   (GET comments stays public in postRouter.)
    ============================================================ */
 
 export const commentRouter = Router();
-commentRouter.use(VerifySession);
-commentRouter.post("/:postId/comments", commentController.create);
+commentRouter.post(
+    "/:postId/comments",
+    VerifySession,
+    commentController.create,
+);
 
 /* ============================================================
    FOLLOW ROUTER — mount at /users
-   Resulting endpoints:
-     POST   /users/:userId/follow
-     DELETE /users/:userId/follow
+   POST   /users/:userId/follow
+   DELETE /users/:userId/follow
    ============================================================ */
 
 export const followRouter = Router();
-followRouter.use(VerifySession);
-followRouter.post("/:userId/follow", followController.follow);
-followRouter.delete("/:userId/follow", followController.unfollow);
+followRouter.post("/:userId/follow", VerifySession, followController.follow);
+followRouter.delete(
+    "/:userId/follow",
+    VerifySession,
+    followController.unfollow,
+);
 
 export default notificationRouter;
