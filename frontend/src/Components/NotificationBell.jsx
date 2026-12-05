@@ -163,6 +163,14 @@ export default function NotificationBell() {
     };
   }, [token, open, loadUnread, loadFirstPage]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeOnPageScroll = () => setOpen(false);
+    window.addEventListener("scroll", closeOnPageScroll, { passive: true });
+    return () => window.removeEventListener("scroll", closeOnPageScroll);
+  }, [open]);
+
   const loadMore = async () => {
     if (!token || !nextCursor || loadingMore) return;
 

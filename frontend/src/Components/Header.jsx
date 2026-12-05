@@ -16,6 +16,7 @@ export default function Header({
   children,
   showWrite = true,
   showSearch = true,
+  hideOnScroll = false,
 }) {
   const { account } = useAuth();
   const navigate = useNavigate();
@@ -27,10 +28,48 @@ export default function Header({
     locationKey: location.key,
     value: currentQuery,
   });
+  const [isHidden, setIsHidden] = useState(false);
   const query =
     queryDraft.locationKey === location.key
       ? queryDraft.value
       : currentQuery;
+
+  useEffect(() => {
+    if (!hideOnScroll) return undefined;
+
+    let previousY = window.scrollY;
+    let directionDistance = 0;
+
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - previousY;
+      previousY = currentY;
+
+      if (currentY <= 8) {
+        directionDistance = 0;
+        setIsHidden(false);
+        return;
+      }
+
+      if (delta === 0) return;
+      if (Math.sign(delta) !== Math.sign(directionDistance)) {
+        directionDistance = delta;
+      } else {
+        directionDistance += delta;
+      }
+
+      if (directionDistance >= 8) {
+        setIsHidden(true);
+        directionDistance = 0;
+      } else if (directionDistance <= -8) {
+        setIsHidden(false);
+        directionDistance = 0;
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [hideOnScroll]);
 
   // Pressing "/" focuses this search field, except while editing another field.
   useEffect(() => {
@@ -79,7 +118,10 @@ export default function Header({
     <header
       className={`topbar ${showSearch ? "" : "topbar-no-search"} ${
         children ? "topbar-has-context" : ""
+      } ${hideOnScroll ? "topbar-auto-hide" : ""} ${
+        hideOnScroll && isHidden ? "is-hidden" : ""
       }`}
+      onFocusCapture={() => setIsHidden(false)}
     >
       <Link to="/" className="brand" aria-label="anyBlog home">
         anyBlog

@@ -25,6 +25,15 @@
   -webkit-backdrop-filter: blur(14px);
 }
 
+.topbar-auto-hide {
+  transition: transform 180ms ease;
+}
+
+.topbar-auto-hide.is-hidden {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
 .brand {
   grid-area: brand;
   justify-self: start;
@@ -363,5 +372,11 @@
     width: 34px;
     height: 34px;
     flex-basis: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar-auto-hide {
+    transition: none;
   }
 }

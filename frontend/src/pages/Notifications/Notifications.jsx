@@ -116,7 +116,7 @@ export default function Notifications() {
 
   return (
     <>
-      <Header />
+      <Header hideOnScroll />
       <main className="container">
         <section className="card wide notif-page">
           <div className="split notif-page-head">
