@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../api/auth.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import Header from "../../Components/Header.jsx";
 import PasswordField from "./PasswordField.jsx";
 import "./Auth.css";
 
@@ -80,6 +81,7 @@ export default function Signin() {
 
   return (
     <>
+      <Header />
       <main className="center auth-page">
         <div className="card auth-card">
           <div className="auth-heading">

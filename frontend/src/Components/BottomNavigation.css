@@ -1,0 +1,81 @@
+:root {
+  --app-bottom-nav-height: 68px;
+}
+
+.bottom-navigation {
+  position: fixed;
+  z-index: 120;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  height: calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--topbar-bg);
+  box-shadow: 0 -8px 26px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.bottom-navigation-item {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font: 600 11px var(--font-sans);
+  transition:
+    background 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.bottom-navigation-item svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.9;
+}
+
+.bottom-navigation-item:hover {
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.bottom-navigation-item:active {
+  transform: scale(0.94);
+}
+
+.bottom-navigation-item.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+@media (max-width: 360px) {
+  .bottom-navigation {
+    padding-right: 6px;
+    padding-left: 6px;
+  }
+
+  .bottom-navigation-item {
+    padding-right: 4px;
+    padding-left: 4px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-navigation-item {
+    transition: none;
+  }
+}

@@ -175,7 +175,7 @@ export default function Profile() {
 
   return (
     <>
-      <Header showWrite={false}>
+      <Header>
         <span className="header-account-label">@{account?.username}</span>
         <button
           className="btn btn-ghost btn-sm"

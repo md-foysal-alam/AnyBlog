@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { SquarePen } from "lucide-react";
+import { SquarePen, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import "./Header.css";
 
-// ✅ FIX: import the bell component, NOT the notifications page.
 import NotificationBell from "../Components/NotificationBell.jsx";
 
 const getAvatarUrl = (user) =>
@@ -24,11 +23,14 @@ export default function Header({
   const inputRef = useRef(null);
 
   const currentQuery = new URLSearchParams(location.search).get("q") || "";
-  const [query, setQuery] = useState(currentQuery);
-
-  useEffect(() => {
-    setQuery(currentQuery);
-  }, [currentQuery]);
+  const [queryDraft, setQueryDraft] = useState({
+    locationKey: location.key,
+    value: currentQuery,
+  });
+  const query =
+    queryDraft.locationKey === location.key
+      ? queryDraft.value
+      : currentQuery;
 
   // Pressing "/" focuses this search field, except while editing another field.
   useEffect(() => {
@@ -68,13 +70,17 @@ export default function Header({
   };
 
   const clearSearch = () => {
-    setQuery("");
+    setQueryDraft({ locationKey: location.key, value: "" });
     navigate("/");
     inputRef.current?.focus();
   };
 
   return (
-    <header className={`topbar ${showSearch ? "" : "topbar-no-search"}`}>
+    <header
+      className={`topbar ${showSearch ? "" : "topbar-no-search"} ${
+        children ? "topbar-has-context" : ""
+      }`}
+    >
       <Link to="/" className="brand" aria-label="anyBlog home">
         anyBlog
       </Link>
@@ -90,7 +96,12 @@ export default function Header({
             className="search-input"
             type="search"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) =>
+              setQueryDraft({
+                locationKey: location.key,
+                value: event.target.value,
+              })
+            }
             onKeyDown={(event) => {
               if (event.key === "Escape") event.currentTarget.blur();
             }}
@@ -117,50 +128,58 @@ export default function Header({
         </form>
       )}
 
+      {children && <div className="topbar-context">{children}</div>}
+
       <div className="topbar-right">
-        {children ??
-          (account ? (
-            <>
-              {showWrite && (
-                <Link
-                  to="/write"
-                  className="btn btn-primary btn-sm topbar-write"
-                  aria-label="Write a post"
-                  title="Write a post"
-                >
-                  <SquarePen />
-                  <span className="topbar-write-label">Write</span>
-                </Link>
-              )}
+        <div className="topbar-tools">
+          {showWrite && (
+            <Link
+              to="/write"
+              className="btn btn-primary btn-sm topbar-write"
+              aria-label="Write a post"
+              title="Write a post"
+            >
+              <SquarePen />
+              <span className="topbar-write-label">Write Post</span>
+            </Link>
+          )}
 
-              {/* ✅ FIX: bell renders its own <button>; no wrapper needed. */}
-              <NotificationBell />
+          {account && <NotificationBell />}
 
-              <Link
-                to="/dashboard"
-                className="topbar-avatar"
-                aria-label={`Open ${
-                  account.displayName || account.username || "your"
-                } dashboard`}
-                title={account.displayName || account.username || "Dashboard"}
-              >
-                <img
-                  src={getAvatarUrl(account)}
-                  alt={account.username || "Your profile"}
-                  className="topbar-avatar-image"
-                />
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link to="/signin" className="btn btn-ghost btn-sm">
-                Sign in
-              </Link>
-              <Link to="/signup" className="btn btn-primary btn-sm">
-                Create account
-              </Link>
-            </>
-          ))}
+          <Link
+            to={account ? "/dashboard" : "/signin"}
+            state={
+              account
+                ? undefined
+                : {
+                    from: `${location.pathname}${location.search}${location.hash}`,
+                  }
+            }
+            className="topbar-avatar"
+            aria-label={
+              account
+                ? `Open ${
+                    account.displayName || account.username || "your"
+                  } dashboard`
+                : "Sign in to your profile"
+            }
+            title={
+              account?.displayName ||
+              account?.username ||
+              "Sign in to your profile"
+            }
+          >
+            {account ? (
+              <img
+                src={getAvatarUrl(account)}
+                alt={account.username || "Your profile"}
+                className="topbar-avatar-image"
+              />
+            ) : (
+              <UserRound className="topbar-profile-icon" aria-hidden="true" />
+            )}
+          </Link>
+        </div>
       </div>
     </header>
   );

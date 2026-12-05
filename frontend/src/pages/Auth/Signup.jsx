@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/auth.js";
+import Header from "../../Components/Header.jsx";
 import PasswordField from "./PasswordField.jsx";
 import "./Auth.css";
 
@@ -34,6 +35,7 @@ export default function Signup() {
   if (done) {
     return (
       <>
+        <Header />
         <main className="center auth-page">
           <div className="card auth-card auth-success-card">
             <div className="auth-success-icon" aria-hidden="true">✓</div>
@@ -51,6 +53,7 @@ export default function Signup() {
 
   return (
     <>
+      <Header />
       <main className="center auth-page">
         <form onSubmit={submit} className="card auth-card">
           <div className="auth-heading">

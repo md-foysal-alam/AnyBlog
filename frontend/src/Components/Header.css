@@ -3,13 +3,17 @@
    Requires global tokens and .btn styles from src/index.css.
    ===================================================================== */
 
+:root {
+  --app-topbar-height: 68px;
+}
+
 .topbar {
   position: sticky;
   top: 0;
   z-index: 100;
   display: grid;
-  grid-template-columns: 220px minmax(180px, 1fr) auto;
-  grid-template-areas: "brand search right";
+  grid-template-columns: 220px minmax(180px, 1fr) auto auto;
+  grid-template-areas: "brand search extra right";
   align-items: center;
   gap: 20px;
   width: 100%;
@@ -154,6 +158,24 @@
   gap: 8px;
 }
 
+.topbar-context,
+.topbar-tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-context {
+  grid-area: extra;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.topbar-tools {
+  flex: 0 0 auto;
+}
+
 .topbar-right .btn {
   flex: 0 0 auto;
 }
@@ -227,6 +249,14 @@
   object-fit: cover;
 }
 
+.topbar-profile-icon {
+  display: block;
+  width: 21px;
+  height: 21px;
+  margin: auto;
+  color: var(--text-soft);
+}
+
 .header-account-label {
   max-width: 180px;
   overflow: hidden;
@@ -238,17 +268,21 @@
 
 /* Pages can hide search without changing the shared component. */
 .topbar-no-search {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "brand right";
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "brand extra right";
 }
 
 @media (max-width: 1100px) {
   .topbar {
-    grid-template-columns: 200px minmax(180px, 1fr) auto;
+    grid-template-columns: 200px minmax(180px, 1fr) auto auto;
   }
 }
 
 @media (max-width: 860px) {
+  :root {
+    --app-topbar-height: 110px;
+  }
+
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -266,10 +300,29 @@
     max-width: none;
   }
 
-  .topbar-no-search {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "brand right";
+  .topbar-tools {
+    margin-left: auto;
   }
+
+  .topbar-no-search {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "brand extra right";
+  }
+
+  .topbar-has-context {
+    grid-template-areas:
+      "brand right"
+      "search search"
+      "extra extra";
+  }
+
+  .topbar-no-search.topbar-has-context {
+    grid-template-areas:
+      "brand right"
+      "extra extra";
+  }
+
+  .topbar-context { justify-content: flex-end; }
 }
 
 @media (max-width: 480px) {

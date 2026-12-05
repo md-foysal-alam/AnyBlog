@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../api/auth.js";
+import Header from "../../Components/Header.jsx";
 import PasswordField from "./PasswordField.jsx";
 import "./Auth.css";
 
@@ -50,6 +51,7 @@ export default function ForgotPassword() {
   return (
     <>
 
+      <Header />
       <main className="center auth-page">
         <div className="card auth-card">
           <div className="auth-heading">

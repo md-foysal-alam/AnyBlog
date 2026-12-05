@@ -37,6 +37,9 @@ export default function Feed() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get("q") || "").trim();
+  const sortParam = searchParams.get("sort");
+  const validSorts = ["hot", "new", "top", "rising", "best"];
+  const urlSort = validSorts.includes(sortParam) ? sortParam : null;
 
   /* ---------- state ---------- */
   const [filter, setFilter] = useState("all");
@@ -51,6 +54,7 @@ export default function Feed() {
   const prefs = useFeedPrefs();
   const { posts, loading, error, pending, reload, applyPending } =
     useFeedPosts(token);
+  const sortBy = urlSort || prefs.sortBy;
   const lists = useFeedLists({ showToast });
   const insights = useFeedInsights({
     posts,
@@ -61,7 +65,7 @@ export default function Feed() {
   const visiblePosts = useVisiblePosts({
     posts,
     searchQuery,
-    sortBy: prefs.sortBy,
+    sortBy,
     range: prefs.range,
     filter,
     activeTag,
@@ -77,7 +81,7 @@ export default function Feed() {
 
   const resetKey = [
     searchQuery,
-    prefs.sortBy,
+    sortBy,
     prefs.range,
     filter,
     activeTag,
@@ -105,8 +109,15 @@ export default function Feed() {
   const selectFeedSort = (value) => {
     setFilter("all");
     setActiveTag("");
-    if (searchQuery) clearSearch();
     prefs.setSortBy(value);
+    navigate(`/?sort=${encodeURIComponent(value)}`, { replace: true });
+  };
+
+  const handleToolbarSortChange = (value) => {
+    prefs.setSortBy(value);
+    const params = new URLSearchParams(searchParams);
+    params.set("sort", value);
+    navigate(`/?${params.toString()}`, { replace: true });
   };
 
   const copyLink = useCallback(
@@ -244,8 +255,6 @@ export default function Feed() {
         <FeedSidebar
           account={account}
           streak={lists.streak}
-          sortBy={prefs.sortBy}
-          onSortChange={selectFeedSort}
           filter={filter}
           onFilterChange={setFilter}
           savedCount={lists.savedIds.length}
@@ -268,8 +277,8 @@ export default function Feed() {
           </div>
 
           <FeedToolbar
-            sortBy={prefs.sortBy}
-            onSortChange={prefs.setSortBy}
+            sortBy={sortBy}
+            onSortChange={handleToolbarSortChange}
             loading={loading}
             onRefresh={reload}
             view={prefs.view}
@@ -304,7 +313,7 @@ export default function Feed() {
             onFilterChange={setFilter}
             canMarkRead={shownPosts.length > 0 && filter !== "read"}
             onMarkAllRead={markShownRead}
-            showRange={prefs.sortBy === "top" || prefs.sortBy === "best"}
+            showRange={sortBy === "top" || sortBy === "best"}
             range={prefs.range}
             onRangeChange={prefs.setRange}
             showTagChips={filter !== "hidden"}

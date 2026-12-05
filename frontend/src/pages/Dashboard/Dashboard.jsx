@@ -161,7 +161,7 @@ export default function Dashboard() {
   if (authLoading || loading) {
     return (
       <>
-        <Header showSearch={false} />
+        <Header />
         <main className="container dash-container">
           <PageLoader label="Loading profile…" />
         </main>
@@ -172,7 +172,7 @@ export default function Dashboard() {
   if (error || !profile) {
     return (
       <>
-        <Header showSearch={false} />
+        <Header />
         <main className="container dash-container">
           <div className="alert alert-error">
             {error || "Profile not found."}
@@ -223,7 +223,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <Header showSearch={false}>
+      <Header>
         <Link to="/" className="btn btn-ghost btn-sm">
           Back to feed
         </Link>

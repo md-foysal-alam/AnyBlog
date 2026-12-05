@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api/auth.js";
+import Header from "../../Components/Header.jsx";
 import "./Auth.css";
 
 export default function VerifyEmail() {
@@ -39,6 +40,7 @@ export default function VerifyEmail() {
 
   return (
     <>
+      <Header />
       <main className="center auth-page">
         <div className="card auth-card auth-result-card center-text">
           {status === "loading" && (

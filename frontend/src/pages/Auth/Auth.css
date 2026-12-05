@@ -2,8 +2,8 @@
    are provided by ../index.css. The common site search/header is in Header.css. */
 
 .auth-page {
-  min-height: calc(100vh - 68px);
-  padding: 48px 20px 64px;
+  min-height: calc(100vh - 68px - var(--app-bottom-nav-height));
+  padding: 42px 20px 64px;
   align-content: center;
 }
 
@@ -234,7 +234,7 @@
 
 @media (max-width: 640px) {
   .auth-page {
-    min-height: calc(100vh - 110px);
+    min-height: calc(100vh - 110px - var(--app-bottom-nav-height));
     padding: 28px 16px 42px;
   }
 
@@ -275,6 +275,10 @@
 
 @media (max-width: 480px) {
   .center { min-height: 100svh; padding: 14px; }
+  .center.auth-page {
+    min-height: calc(100svh - 110px - var(--app-bottom-nav-height));
+    padding: 20px 14px 28px;
+  }
   .center > .card,
   .center > form.card {
     width: 100%;

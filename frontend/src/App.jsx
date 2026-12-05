@@ -8,6 +8,8 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "./context/AuthContext.jsx";
+import BottomNavigation from "./Components/BottomNavigation.jsx";
+import Header from "./Components/Header.jsx";
 import PageLoader from "./Components/PageLoader.jsx";
 import "./App.css";
 
@@ -30,32 +32,45 @@ import Notifications from "./pages/Notifications/Notifications.jsx";
    ============================================================ */
 
 function Splash() {
-  return <PageLoader label="Loading your account…" fullScreen />;
+  return (
+    <>
+      <Header />
+      <main className="app-guard-loading">
+        <PageLoader label="Loading your account…" />
+      </main>
+    </>
+  );
 }
 
 function NotFound() {
   return (
-    <div className="center">
-      <div className="card center-text">
-        <h2>Page not found</h2>
-        <p className="muted">The page you're looking for doesn't exist.</p>
-        <Link to="/" className="btn btn-primary block">Go to Home</Link>
-      </div>
-    </div>
+    <>
+      <Header />
+      <main className="app-guard-error center">
+        <div className="card center-text">
+          <h2>Page not found</h2>
+          <p className="muted">The page you're looking for doesn't exist.</p>
+          <Link to="/" className="btn btn-primary block">Go to Home</Link>
+        </div>
+      </main>
+    </>
   );
 }
 
 function AccountLoadError({ message, onRetry }) {
   return (
-    <div className="center">
-      <div className="card center-text">
-        <h2>Couldn't load your account</h2>
-        <p className="muted">{message || "Please check your connection."}</p>
-        <button type="button" className="btn btn-primary block" onClick={onRetry}>
-          Retry
-        </button>
-      </div>
-    </div>
+    <>
+      <Header />
+      <main className="app-guard-error center">
+        <div className="card center-text">
+          <h2>Couldn't load your account</h2>
+          <p className="muted">{message || "Please check your connection."}</p>
+          <button type="button" className="btn btn-primary block" onClick={onRetry}>
+            Retry
+          </button>
+        </div>
+      </main>
+    </>
   );
 }
 
@@ -177,6 +192,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </div>
+      <BottomNavigation />
     </>
   );
 }

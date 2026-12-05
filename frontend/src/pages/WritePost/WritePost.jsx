@@ -283,7 +283,7 @@ export default function WritePost() {
           HEADER
       ====================================================== */}
 
-      <Header showWrite={false}>
+      <Header>
         <span className="editor-hint">
           ⌘ / Ctrl + Enter to{" "}
           {status === "published" ? "publish" : "save"}

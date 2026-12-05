@@ -806,7 +806,7 @@
     position: fixed;
     top: auto;
     right: 0;
-    bottom: 0;
+    bottom: calc(var(--app-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
     left: 0;
     z-index: 70;
     flex-direction: row;
@@ -828,7 +828,7 @@
 
   .reader-settings-floating {
     right: 12px;
-    bottom: 76px;
+    bottom: calc(var(--app-bottom-nav-height) + 72px + env(safe-area-inset-bottom, 0px));
   }
 
   .reader-settings-panel {
@@ -867,12 +867,12 @@
 @media (max-width: 720px) {
   /* Lift the settings button above the bottom bar, incl. iPhone home bar */
   .reader-settings-floating {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--app-bottom-nav-height) + 72px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Page needs room for the fixed bottom bar */
+  /* Keep article content clear of both fixed bars. */
   .container.reader-page {
-    margin-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    margin-bottom: calc(var(--app-bottom-nav-height) + 144px + env(safe-area-inset-bottom, 0px));
   }
 
   .post-card,
