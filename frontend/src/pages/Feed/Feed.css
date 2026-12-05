@@ -1058,19 +1058,41 @@ a.post-author-name:hover {
    PART 28 — POST MEDIA & IMAGES
    ===================================================================== */
 
+.post-media-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  max-width: 100%;
+  border-radius: 12px;
+}
+
+.post-media-gallery.single {
+  grid-template-columns: 1fr;
+}
+
 .post-media {
   display: block;
-  margin-top: 8px;
-  border-radius: 12px;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
+  border-radius: 8px;
   background: var(--bg-soft);
-  max-width: 100%;
+}
+
+.post-media-gallery.single .post-media {
+  aspect-ratio: 16 / 9;
+}
+
+.post-media-gallery.single .post-media-img {
+  height: clamp(180px, 30vw, 320px);
 }
 
 .post-media-img {
   display: block;
   width: 100%;
-  height: clamp(180px, 30vw, 320px);
+  height: 100%;
   object-fit: cover;
   transition: transform 0.35s ease;
 }
@@ -1662,6 +1684,7 @@ kbd {
 
 .feed-list.compact .post-excerpt,
 .feed-list.compact .post-media,
+.feed-list.compact .post-media-gallery,
 .feed-list.compact .post-tags,
 .feed-list.compact .post-see-more {
   display: none;
@@ -1985,7 +2008,7 @@ kbd {
   /* Images */
 
   .post-media-img {
-    height: 200px;
+    height: 100%;
   }
 
   /* Actions */

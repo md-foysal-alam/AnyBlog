@@ -67,7 +67,9 @@ export default function PostCard({
   const postUrl = getPublicPostUrl(post);
 
   const tags = getTags(post).slice(0, 4);
-  const cover = post.media?.[0]?.url;
+  const mediaItems = Array.isArray(post.media)
+    ? post.media.filter((item) => item?.url)
+    : [];
   const commentCount = Number(post.commentCount ?? 0);
   const award = getAwardTier(post);
   const minutes = readingTime(post.content);
@@ -296,20 +298,29 @@ export default function PostCard({
           )}
 
           {/* Cover image below text */}
-          {cover && (
-            <Link
-              to={postUrl || "/"}
-              className="post-media"
-              tabIndex={-1}
-              onClick={() => onMarkRead(id)}
+          {mediaItems.length > 0 && (
+            <div
+              className={`post-media-gallery ${
+                mediaItems.length === 1 ? "single" : ""
+              }`}
             >
-              <img
-                src={cover}
-                alt={post.title || "Story cover"}
-                className="post-media-img"
-                loading="lazy"
-              />
-            </Link>
+              {mediaItems.map((item, index) => (
+                <Link
+                  key={item.id || item.url}
+                  to={postUrl || "/"}
+                  className="post-media"
+                  onClick={() => onMarkRead(id)}
+                  aria-label={`Open ${post.title || "story"}, image ${index + 1}`}
+                >
+                  <img
+                    src={item.url}
+                    alt={`${post.title || "Story"} image ${index + 1}`}
+                    className="post-media-img"
+                    loading="lazy"
+                  />
+                </Link>
+              ))}
+            </div>
           )}
 
           {/* Action bar */}

@@ -2,24 +2,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { postApi } from "../../api/posts.js";
+import {
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_COUNT,
+  MAX_IMAGE_MB,
+  uploadPostImage,
+} from "../../api/media.js";
 import { getPostUrl } from "../../api/postUrl.js";
 
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
 
 import "./WritePost.css";
-
-/* ============================================================
-   Constants
-   ============================================================ */
-
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000/anyblog"
-).replace(/\/+$/, "");
-
-const MAX_IMAGE_MB = 5;
-const MAX_IMAGE_BYTES = MAX_IMAGE_MB * 1024 * 1024;
 
 /* ============================================================
    Write Post
@@ -35,8 +29,8 @@ export default function WritePost() {
 
   const [status, setStatus] = useState("published");
 
-  const [image, setImage] = useState(null);
-  const [imagePreview, setPreview] = useState(null);
+  const [images, setImages] = useState([]);
+  const [uploadProgress, setUploadProgress] = useState("");
 
   const [tab, setTab] = useState("write");
 
@@ -45,6 +39,16 @@ export default function WritePost() {
 
   const fileInputRef = useRef(null);
   const formRef = useRef(null);
+  const previewUrlsRef = useRef(new Set());
+  const imageIdRef = useRef(0);
+
+  useEffect(() => {
+    const previewUrls = previewUrlsRef.current;
+    return () => {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls.clear();
+    };
+  }, []);
 
   /* ============================================================
      Derived values
@@ -72,97 +76,61 @@ export default function WritePost() {
     !loading;
 
   /* ============================================================
-     Cover image preview
-     ============================================================ */
-
-  useEffect(() => {
-    if (!image) {
-      setPreview(null);
-      return undefined;
-    }
-
-    const url = URL.createObjectURL(image);
-
-    setPreview(url);
-
-    return () => {
-      URL.revokeObjectURL(url);
-    };
-  }, [image]);
-
-  /* ============================================================
      Image selection
      ============================================================ */
 
-  const onImagePick = (file) => {
-    if (!file) return;
+  const onImagesPick = (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file.");
+    if (images.length + files.length > MAX_IMAGE_COUNT) {
+      setError(`A post can have at most ${MAX_IMAGE_COUNT} images.`);
       return;
     }
 
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError(`Image must be under ${MAX_IMAGE_MB} MB.`);
+    const invalidFile = files.find(
+      (file) => !file.type.startsWith("image/") || file.size > MAX_IMAGE_BYTES
+    );
+    if (invalidFile) {
+      setError(
+        !invalidFile.type.startsWith("image/")
+          ? "Please choose image files only."
+          : `Each image must be ${MAX_IMAGE_MB} MB or smaller.`
+      );
       return;
     }
 
     setError("");
-    setImage(file);
+    const newImages = files.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrlsRef.current.add(previewUrl);
+      imageIdRef.current += 1;
+      return {
+        id: imageIdRef.current,
+        file,
+        previewUrl,
+      };
+    });
+    setImages((current) => [...current, ...newImages]);
   };
 
-  const removeImage = () => {
-    setImage(null);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+  const removeImage = (imageId) => {
+    const image = images.find((item) => item.id === imageId);
+    if (image) {
+      URL.revokeObjectURL(image.previewUrl);
+      previewUrlsRef.current.delete(image.previewUrl);
     }
+    setImages((current) => current.filter((item) => item.id !== imageId));
   };
 
-  /* ============================================================
-     Upload cover image
-     ============================================================ */
-
-  const uploadImage = async () => {
-    if (!image) return null;
-
-    const formData = new FormData();
-
-    formData.append("image", image);
-
-    let response;
-
-    try {
-      response = await fetch(`${API_BASE_URL}/upload`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
-    } catch {
-      throw new Error(
-        "Network error. Could not upload image."
-      );
+  const uploadImages = async () => {
+    const imageUrls = [];
+    for (let index = 0; index < images.length; index += 1) {
+      setUploadProgress(`Uploading image ${index + 1} of ${images.length}…`);
+      imageUrls.push(await uploadPostImage(images[index].file, token));
     }
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(
-        data?.message || "Image upload failed."
-      );
-    }
-
-    const imageUrl = data?.data?.url;
-
-    if (!imageUrl) {
-      throw new Error(
-        "Image uploaded, but the server did not return its URL."
-      );
-    }
-
-    return imageUrl;
+    setUploadProgress("");
+    return imageUrls;
   };
 
   /* ============================================================
@@ -183,8 +151,7 @@ export default function WritePost() {
     setLoading(true);
 
     try {
-      // 1. Upload image if selected.
-      const imageUrl = await uploadImage();
+      const imageUrls = await uploadImages();
 
       // 2. Create post.
       // Backend generates the unique SEO slug.
@@ -193,7 +160,7 @@ export default function WritePost() {
           title: title.trim(),
           content: content.trim(),
           status,
-          ...(imageUrl ? { imageUrl } : {}),
+          ...(imageUrls.length > 0 ? { imageUrls } : {}),
         },
         token
       );
@@ -255,6 +222,7 @@ export default function WritePost() {
       );
 
     } finally {
+      setUploadProgress("");
       setLoading(false);
     }
   };
@@ -264,7 +232,9 @@ export default function WritePost() {
      ============================================================ */
 
   useEffect(() => {
-    if (!title.trim() && !content.trim()) return undefined;
+    if (!title.trim() && !content.trim() && images.length === 0) {
+      return undefined;
+    }
 
     const handler = (event) => {
       event.preventDefault();
@@ -276,7 +246,7 @@ export default function WritePost() {
     return () => {
       window.removeEventListener("beforeunload", handler);
     };
-  }, [title, content]);
+  }, [title, content, images.length]);
 
   /* ============================================================
      Ctrl + Enter / Cmd + Enter
@@ -373,47 +343,49 @@ export default function WritePost() {
               COVER IMAGE
           ================================================== */}
 
-          {/* Keep the input mounted so Replace works too. */}
+          {/* Keep the input mounted so more images can be added later. */}
           <input
             id="cover-upload"
             ref={fileInputRef}
             type="file"
             accept="image/*"
+            multiple
             hidden
             onChange={(event) => {
-              onImagePick(event.target.files?.[0]);
-
-              // Allow selecting the same image again.
+              onImagesPick(event.target.files);
               event.target.value = "";
             }}
           />
 
-          {imagePreview ? (
-            <div className="editor-cover-preview">
-
-              <img
-                src={imagePreview}
-                alt="Cover preview"
-              />
-
-              <button
-                type="button"
-                className="editor-cover-remove"
-                onClick={removeImage}
-                disabled={loading}
-              >
-                ✕ Remove
-              </button>
-
-              <button
-                type="button"
-                className="edit-cover-replace"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={loading}
-              >
-                Replace image
-              </button>
-
+          {images.length > 0 ? (
+            <div className="editor-image-grid">
+              {images.map((image, index) => (
+                <div className="editor-image-preview" key={image.id}>
+                  <img
+                    src={image.previewUrl}
+                    alt={`Selected image ${index + 1}`}
+                  />
+                  <button
+                    type="button"
+                    className="editor-cover-remove"
+                    onClick={() => removeImage(image.id)}
+                    disabled={loading}
+                    aria-label={`Remove image ${index + 1}`}
+                  >
+                    ✕ Remove
+                  </button>
+                </div>
+              ))}
+              {images.length < MAX_IMAGE_COUNT && (
+                <button
+                  type="button"
+                  className="editor-image-add"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={loading}
+                >
+                  + Add images
+                </button>
+              )}
             </div>
           ) : (
             <button
@@ -427,11 +399,11 @@ export default function WritePost() {
               </span>
 
               <span className="editor-cover-label">
-                Add a cover image
+                Add images
               </span>
 
               <span className="editor-cover-hint">
-                Optional · click to browse
+                Optional · up to {MAX_IMAGE_COUNT} images · {MAX_IMAGE_MB} MB each
               </span>
             </button>
           )}
@@ -599,7 +571,7 @@ export default function WritePost() {
                 disabled={!canSubmit}
               >
                 {loading
-                  ? "Saving…"
+                  ? uploadProgress || "Saving…"
                   : status === "published"
                     ? "Publish Post"
                     : "Save Draft"}

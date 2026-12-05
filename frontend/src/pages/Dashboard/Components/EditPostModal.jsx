@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { postApi } from "../../../api/posts.js";
 import {
-  BASE_URL,
+  MAX_IMAGE_COUNT,
   MAX_IMAGE_BYTES,
   MAX_IMAGE_MB,
-} from "./constants.js";
+  uploadPostImage,
+} from "../../../api/media.js";
 import ModalShell from "./ModalShell.jsx";
 
 export default function EditPostModal({ postId, token, onClose, onSaved }) {
@@ -13,14 +14,16 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [status, setStatus] = useState("draft");
-  const [originalImage, setOriginalImage] = useState(null);
-  const [imageFile, setImageFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  const [removeImage, setRemoveImage] = useState(false);
+  const [existingImages, setExistingImages] = useState([]);
+  const [newImages, setNewImages] = useState([]);
+  const [imagesDirty, setImagesDirty] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const fileRef = useRef(null);
+  const previewUrlsRef = useRef(new Set());
+  const imageIdRef = useRef(0);
 
   // Editing continues to use the internal database ID. Public links use slugs.
   useEffect(() => {
@@ -31,12 +34,14 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
       .then((res) => {
         if (cancelled) return;
         const p = res.data;
-        const url = p.media?.[0]?.url ?? null;
         setTitle(p.title ?? "");
         setContent(p.content ?? "");
         setStatus(p.status ?? "draft");
-        setOriginalImage(url);
-        setPreview(url);
+        setExistingImages(
+          (p.media ?? [])
+            .filter((image) => image?.url)
+            .map((image) => ({ id: image.id, url: image.url }))
+        );
       })
       .catch((err) => !cancelled && setLoadErr(err.message))
       .finally(() => !cancelled && setLoading(false));
@@ -46,12 +51,14 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
     };
   }, [postId, token]);
 
-  // Revoke stale blob preview URLs.
+  // Revoke local previews when the modal unmounts.
   useEffect(() => {
+    const previewUrls = previewUrlsRef.current;
     return () => {
-      if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previewUrls.clear();
     };
-  }, [preview]);
+  }, []);
 
   // Close on Escape.
   useEffect(() => {
@@ -62,29 +69,53 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const handleFile = (file) => {
-    if (!file) return;
+  const handleFiles = (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
 
-    if (!file.type.startsWith("image/")) {
-      setError("Please pick an image file.");
+    if (existingImages.length + newImages.length + files.length > MAX_IMAGE_COUNT) {
+      setError(`A post can have at most ${MAX_IMAGE_COUNT} images.`);
       return;
     }
 
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError(`Image must be under ${MAX_IMAGE_MB} MB.`);
+    const invalidFile = files.find(
+      (file) => !file.type.startsWith("image/") || file.size > MAX_IMAGE_BYTES
+    );
+    if (invalidFile) {
+      setError(
+        !invalidFile.type.startsWith("image/")
+          ? "Please choose image files only."
+          : `Each image must be ${MAX_IMAGE_MB} MB or smaller.`
+      );
       return;
     }
 
     setError("");
-    setImageFile(file);
-    setPreview(URL.createObjectURL(file));
-    setRemoveImage(false);
+    setImagesDirty(true);
+    const selectedImages = files.map((file) => {
+      const previewUrl = URL.createObjectURL(file);
+      previewUrlsRef.current.add(previewUrl);
+      imageIdRef.current += 1;
+      return { id: imageIdRef.current, file, previewUrl };
+    });
+    setNewImages((current) => [...current, ...selectedImages]);
   };
 
-  const handleRemoveImage = () => {
-    setImageFile(null);
-    setPreview(null);
-    setRemoveImage(true);
+  const handleRemoveExistingImage = (imageId) => {
+    setExistingImages((current) =>
+      current.filter((image) => image.id !== imageId)
+    );
+    setImagesDirty(true);
+  };
+
+  const handleRemoveNewImage = (imageId) => {
+    const image = newImages.find((item) => item.id === imageId);
+    if (image) {
+      URL.revokeObjectURL(image.previewUrl);
+      previewUrlsRef.current.delete(image.previewUrl);
+    }
+    setNewImages((current) => current.filter((image) => image.id !== imageId));
+    setImagesDirty(true);
     if (fileRef.current) fileRef.current.value = "";
   };
 
@@ -106,21 +137,20 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
         status,
       };
 
-      if (imageFile) {
-        const fd = new FormData();
-        fd.append("image", imageFile);
-
-        const res = await fetch(`${BASE_URL}/upload`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: fd,
-        });
-
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.message || "Image upload failed");
-        payload.imageUrl = data.data.url;
-      } else if (removeImage && originalImage) {
-        payload.removeImage = true;
+      if (imagesDirty) {
+        const uploadedUrls = [];
+        for (let index = 0; index < newImages.length; index += 1) {
+          setUploadProgress(
+            `Uploading image ${index + 1} of ${newImages.length}…`
+          );
+          uploadedUrls.push(
+            await uploadPostImage(newImages[index].file, token)
+          );
+        }
+        payload.imageUrls = [
+          ...existingImages.map((image) => image.url),
+          ...uploadedUrls,
+        ];
       }
 
       await postApi.updatePost(postId, payload, token);
@@ -128,6 +158,7 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
     } catch (err) {
       setError(err.message || "Could not update post.");
     } finally {
+      setUploadProgress("");
       setSaving(false);
     }
   };
@@ -209,51 +240,69 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
         </div>
 
         <div className="profile-field">
-          <label>Cover image</label>
+          <label>Images</label>
 
           <input
             ref={fileRef}
             type="file"
             accept="image/*"
+            multiple
             hidden
             onChange={(e) => {
-              handleFile(e.target.files?.[0]);
+              handleFiles(e.target.files);
               e.target.value = "";
             }}
           />
 
-          {preview ? (
-            <>
-              <div className="edit-cover-preview">
-                <img src={preview} alt="Post cover" />
+          {uploadProgress && (
+            <p className="muted" aria-live="polite">
+              {uploadProgress}
+            </p>
+          )}
+
+          <div className="edit-image-grid">
+            {existingImages.map((image, index) => (
+              <div className="edit-image-preview" key={image.id}>
+                <img src={image.url} alt={`Post image ${index + 1}`} />
                 <button
                   type="button"
                   className="edit-cover-remove"
-                  onClick={handleRemoveImage}
+                  onClick={() => handleRemoveExistingImage(image.id)}
                   disabled={saving}
+                  aria-label={`Remove image ${index + 1}`}
                 >
                   ✕ Remove
                 </button>
               </div>
+            ))}
+            {newImages.map((image, index) => (
+              <div className="edit-image-preview" key={`new-${image.id}`}>
+                <img
+                  src={image.previewUrl}
+                  alt={`New image ${index + 1}`}
+                />
+                <button
+                  type="button"
+                  className="edit-cover-remove"
+                  onClick={() => handleRemoveNewImage(image.id)}
+                  disabled={saving}
+                  aria-label={`Remove new image ${index + 1}`}
+                >
+                  ✕ Remove
+                </button>
+              </div>
+            ))}
+            {existingImages.length + newImages.length < MAX_IMAGE_COUNT && (
               <button
                 type="button"
-                className="edit-cover-replace"
+                className="edit-image-add"
                 onClick={() => fileRef.current?.click()}
                 disabled={saving}
               >
-                Replace image
+                + Add images
               </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="edit-cover-drop"
-              onClick={() => fileRef.current?.click()}
-              disabled={saving}
-            >
-              🖼️ Choose an image
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </form>
 
@@ -272,7 +321,7 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
           className="btn btn-primary"
           disabled={saving}
         >
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? uploadProgress || "Saving…" : "Save changes"}
         </button>
       </div>
     </ModalShell>

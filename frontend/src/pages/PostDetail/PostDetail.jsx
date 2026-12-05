@@ -744,6 +744,9 @@ export default function PostDetail() {
 
   const authorLabel =
     post.author?.displayName || post.author?.username || "Anonymous";
+  const postImages = Array.isArray(post.media)
+    ? post.media.filter((image) => image?.url)
+    : [];
   const followers =
     post.author?.stats?.followersCount ?? post.author?.followersCount;
   const returnToPost = `${getPostUrl(post)}${location.hash || ""}`;
@@ -834,12 +837,22 @@ export default function PostDetail() {
           </Link>
 
           <article className="post-card">
-            {post.media?.[0]?.url && (
-              <img
-                src={post.media[0].url}
-                alt={post.title || "Post cover"}
-                className="post-cover"
-              />
+            {postImages.length > 0 && (
+              <div
+                className={`post-cover-gallery ${
+                  postImages.length === 1 ? "single" : ""
+                }`}
+                aria-label={`${postImages.length} post images`}
+              >
+                {postImages.map((image, index) => (
+                  <img
+                    key={image.id || image.url}
+                    src={image.url}
+                    alt={`${post.title || "Post"} image ${index + 1}`}
+                    className="post-cover"
+                  />
+                ))}
+              </div>
             )}
 
             <div className="post-body">

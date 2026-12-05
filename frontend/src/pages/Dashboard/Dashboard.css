@@ -128,6 +128,45 @@
   object-fit: contain;
 }
 
+.edit-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.edit-image-preview {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.edit-image-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.edit-image-add {
+  min-height: 120px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--text-soft);
+  cursor: pointer;
+  font: 600 13px var(--font-sans);
+}
+
+.edit-image-add:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
 .edit-cover-remove {
   position: absolute;
   top: 8px;
