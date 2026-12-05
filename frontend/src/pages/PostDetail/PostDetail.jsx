@@ -17,6 +17,7 @@ import { getPostUrl } from "../../api/postUrl.js";
 import ReactButton from "../Feed/components/ReactButton.jsx";
 import VoteRail from "../Feed/components/VoteRail.jsx";
 import FollowButton from "../../Components/FollowButton.jsx";
+import PageLoader from "../../Components/PageLoader.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
 import "./PostDetail.css";
@@ -718,7 +719,9 @@ export default function PostDetail() {
     return (
       <>
         <Header />
-        <div className="center">Loading…</div>
+        <div className="center">
+          <PageLoader label="Loading story…" />
+        </div>
       </>
     );
   }

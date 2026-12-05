@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   Routes,
   Route,
@@ -7,6 +8,8 @@ import {
 } from "react-router-dom";
 
 import { useAuth } from "./context/AuthContext.jsx";
+import PageLoader from "./Components/PageLoader.jsx";
+import "./App.css";
 
 // Auth pages
 import Signup from "./pages/Auth/Signup.jsx";
@@ -27,7 +30,7 @@ import Notifications from "./pages/Notifications/Notifications.jsx";
    ============================================================ */
 
 function Splash() {
-  return <div className="center">Loading…</div>;
+  return <PageLoader label="Loading your account…" fullScreen />;
 }
 
 function NotFound() {
@@ -113,39 +116,67 @@ const guestOnly = (element) => <GuestRoute>{element}</GuestRoute>;
    ============================================================ */
 
 export default function App() {
+  const location = useLocation();
+  const [completedPath, setCompletedPath] = useState(null);
+
+  useEffect(() => {
+    const navigationKey = location.key;
+    const timer = window.setTimeout(
+      () => setCompletedPath(navigationKey),
+      420
+    );
+    return () => window.clearTimeout(timer);
+  }, [location.key]);
+
+  const isNavigating = completedPath !== location.key;
+
   return (
-    <Routes>
-      {/* PUBLIC */}
-      <Route path="/" element={<Feed />} />
+    <>
+      {isNavigating && (
+        <div
+          className="app-route-progress"
+          role="progressbar"
+          aria-label="Loading page"
+        />
+      )}
+      <div className="app-route-content" key={location.pathname}>
+        <Routes>
+          {/* PUBLIC */}
+          <Route path="/" element={<Feed />} />
 
-      <Route path="/user/:username" element={<Dashboard />} />
-      <Route path="/u/:username" element={<Dashboard />} />
-      <Route path="/dashboard/:username" element={<Dashboard />} />
+          <Route path="/user/:username" element={<Dashboard />} />
+          <Route path="/u/:username" element={<Dashboard />} />
+          <Route path="/dashboard/:username" element={<Dashboard />} />
 
-      {/* POST DETAIL */}
-      <Route path="/:username/:slug" element={<PostDetail />} />
-      <Route path="/post/:id" element={<PostDetail />} />
+          {/* POST DETAIL */}
+          <Route path="/:username/:slug" element={<PostDetail />} />
+          <Route path="/post/:id" element={<PostDetail />} />
 
-      {/* NOTIFICATIONS */}
-      <Route path="/notifications" element={protect(<Notifications />)} />
+          {/* NOTIFICATIONS */}
+          <Route path="/notifications" element={protect(<Notifications />)} />
 
-      {/* GUEST-ONLY AUTH */}
-      <Route path="/signup" element={guestOnly(<Signup />)} />
-      <Route path="/signin" element={guestOnly(<Signin />)} />
-      <Route path="/forgot-password" element={guestOnly(<ForgotPassword />)} />
+          {/* GUEST-ONLY AUTH */}
+          <Route path="/signup" element={guestOnly(<Signup />)} />
+          <Route path="/signin" element={guestOnly(<Signin />)} />
+          <Route
+            path="/forgot-password"
+            element={guestOnly(<ForgotPassword />)}
+          />
 
-      {/* EMAIL VERIFICATION */}
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/verify-email/:token" element={<VerifyEmail />} />
-      <Route path="/verify/:token" element={<VerifyEmail />} />
+          {/* EMAIL VERIFICATION */}
+          <Route path="/verify-email" element={<VerifyEmail />} />
+          <Route path="/verify-email/:token" element={<VerifyEmail />} />
+          <Route path="/verify/:token" element={<VerifyEmail />} />
 
-      {/* PROTECTED */}
-      <Route path="/dashboard" element={protect(<MyProfileRedirect />)} />
-      <Route path="/profile" element={protect(<Profile />)} />
-      <Route path="/write" element={protect(<WritePost />)} />
+          {/* PROTECTED */}
+          <Route path="/dashboard" element={protect(<MyProfileRedirect />)} />
+          <Route path="/profile" element={protect(<Profile />)} />
+          <Route path="/write" element={protect(<WritePost />)} />
 
-      {/* 404 */}
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+          {/* 404 */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </div>
+    </>
   );
 }

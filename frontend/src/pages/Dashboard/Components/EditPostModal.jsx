@@ -6,6 +6,7 @@ import {
   MAX_IMAGE_MB,
   uploadPostImage,
 } from "../../../api/media.js";
+import PageLoader from "../../../Components/PageLoader.jsx";
 import ModalShell from "./ModalShell.jsx";
 
 export default function EditPostModal({ postId, token, onClose, onSaved }) {
@@ -167,7 +168,10 @@ export default function EditPostModal({ postId, token, onClose, onSaved }) {
     return (
       <ModalShell onClose={onClose}>
         <div className="modal-head">
-          <h3>Loading…</h3>
+          <h3>Edit post</h3>
+        </div>
+        <div className="modal-body">
+          <PageLoader label="Loading post…" />
         </div>
       </ModalShell>
     );

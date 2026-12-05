@@ -79,6 +79,7 @@ export default function FollowButton({
     Boolean(normalizedUsername && account && token && !hasInitialRelationship)
   );
   const [busy, setBusy] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   // Keep repeated cards for the same author in sync (for example, when an
   // author has more than one post in the feed).
@@ -117,6 +118,7 @@ export default function FollowButton({
           ? Number(initialFollowersCount)
           : null,
       };
+      setErrorMessage("");
       setIsFollowing(initialState.isFollowing);
       setFollowersCount(initialState.followersCount);
       if (account && token) storeRelationship(key, initialState);
@@ -141,6 +143,7 @@ export default function FollowButton({
     readProfileRelationship(normalizedUsername, token, key)
       .then((state) => {
         if (!active) return;
+        setErrorMessage("");
         setIsFollowing(state.isFollowing);
         setFollowersCount(state.followersCount);
       })
@@ -150,6 +153,7 @@ export default function FollowButton({
         if (active) {
           setIsFollowing(false);
           setFollowersCount(null);
+          setErrorMessage("Could not load follow status. Try again.");
         }
       })
       .finally(() => {
@@ -179,6 +183,7 @@ export default function FollowButton({
     }
     if (busy || loading || !userId) return;
 
+    setErrorMessage("");
     const previousFollowing = isFollowing;
     const previousCount = followersCount;
     const nextFollowing = !previousFollowing;
@@ -226,6 +231,9 @@ export default function FollowButton({
         isFollowing: previousFollowing,
         followersCount: previousCount,
       });
+      setErrorMessage(
+        error?.message || "Could not update follow. Please try again."
+      );
       console.error("Follow action failed:", error);
     } finally {
       setBusy(false);
@@ -236,25 +244,32 @@ export default function FollowButton({
   const label = loading ? "Loading…" : busy ? "Saving…" : isFollowing ? "Following" : "Follow";
 
   return (
-    <button
-      type="button"
-      className={`follow-btn ${isFollowing ? "following" : ""} ${className}`.trim()}
-      onClick={handleClick}
-      disabled={disabled}
-      aria-pressed={isFollowing}
-      aria-label={isFollowing ? `Unfollow ${username}` : `Follow ${username}`}
-      title={
-        followersCount == null
-          ? label
-          : `${label} · ${followersCount} followers`
-      }
-    >
-      {isFollowing ? (
-        <UserCheck size={14} className="follow-icon" aria-hidden="true" />
-      ) : (
-        <UserPlus size={14} className="follow-icon" aria-hidden="true" />
+    <span className="follow-control">
+      <button
+        type="button"
+        className={`follow-btn ${isFollowing ? "following" : ""} ${className}`.trim()}
+        onClick={handleClick}
+        disabled={disabled}
+        aria-pressed={isFollowing}
+        aria-label={isFollowing ? `Unfollow ${username}` : `Follow ${username}`}
+        title={
+          followersCount == null
+            ? label
+            : `${label} · ${followersCount} followers`
+        }
+      >
+        {isFollowing ? (
+          <UserCheck size={14} className="follow-icon" aria-hidden="true" />
+        ) : (
+          <UserPlus size={14} className="follow-icon" aria-hidden="true" />
+        )}
+        {label}
+      </button>
+      {errorMessage && (
+        <span className="follow-error" role="alert">
+          {errorMessage}
+        </span>
       )}
-      {label}
-    </button>
+    </span>
   );
 }

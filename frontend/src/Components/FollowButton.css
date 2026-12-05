@@ -1,4 +1,18 @@
 /* Shared follow control used in the feed and article reader. */
+.follow-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.follow-error {
+  max-width: 180px;
+  color: var(--danger);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
 .follow-btn {
   display: inline-flex;
   flex: 0 0 auto;

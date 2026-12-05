@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, CheckCheck, X } from "lucide-react";
 import Header from "../../Components/Header.jsx";
+import PageLoader from "../../Components/PageLoader.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { notificationApi } from "../../api/notifications.js";
 import {
@@ -131,7 +132,7 @@ export default function Notifications() {
             </button>
           </div>
 
-          {loading && <p className="notif-state muted">Loading…</p>}
+          {loading && <PageLoader label="Loading notifications…" />}
 
           {!loading && error && items.length === 0 && (
             <div className="notif-state">

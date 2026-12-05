@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../api/auth.js";
 import { useAuth } from "../../context/AuthContext.jsx";
+import PasswordField from "./PasswordField.jsx";
 import "./Auth.css";
 
 export default function Signin() {
@@ -120,9 +121,8 @@ export default function Signin() {
                 required
               />
               <label htmlFor="signin-password">Password</label>
-              <input
+              <PasswordField
                 id="signin-password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"

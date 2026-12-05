@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/auth.js";
+import PasswordField from "./PasswordField.jsx";
 import "./Auth.css";
 
 export default function Signup() {
@@ -97,9 +98,8 @@ export default function Signup() {
             />
 
             <label htmlFor="signup-password">Password</label>
-            <input
+            <PasswordField
               id="signup-password"
-              type="password"
               value={form.password}
               onChange={set("password")}
               autoComplete="new-password"

@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
 import { userApi } from "../../api/users.js";
 import Header from "../../Components/Header.jsx";
+import PageLoader from "../../Components/PageLoader.jsx";
 import EditPostModal from "./Components/EditPostModal.jsx";
 import ConfirmDeleteModal from "./Components/ConfirmDeleteModal.jsx";
 import PostRow from "./Components/PostRow.jsx";
@@ -162,7 +163,7 @@ export default function Dashboard() {
       <>
         <Header showSearch={false} />
         <main className="container dash-container">
-          <p className="muted">Loading profile…</p>
+          <PageLoader label="Loading profile…" />
         </main>
       </>
     );

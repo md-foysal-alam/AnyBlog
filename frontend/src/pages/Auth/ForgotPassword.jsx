@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../api/auth.js";
+import PasswordField from "./PasswordField.jsx";
 import "./Auth.css";
 
 export default function ForgotPassword() {
@@ -102,9 +103,8 @@ export default function ForgotPassword() {
                 required
               />
               <label htmlFor="new-password">New password</label>
-              <input
+              <PasswordField
                 id="new-password"
-                type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 8 characters"
