@@ -26,6 +26,7 @@ import WritePost from "./pages/WritePost/WritePost.jsx";
 import PostDetail from "./pages/PostDetail/PostDetail.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import Notifications from "./pages/Notifications/Notifications.jsx";
+import SearchResults from "./pages/Search/SearchResults.jsx";
 
 /* ============================================================
    Shared screens
@@ -158,6 +159,7 @@ export default function App() {
         <Routes>
           {/* PUBLIC */}
           <Route path="/" element={<Feed />} />
+          <Route path="/search" element={<SearchResults />} />
 
           <Route path="/user/:username" element={<Dashboard />} />
           <Route path="/u/:username" element={<Dashboard />} />

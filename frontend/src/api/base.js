@@ -1,7 +1,10 @@
 // src/api/base.js
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/anyblog";
 
-export async function request(path, { method = "GET", body, token, headers = {} } = {}) {
+export async function request(
+  path,
+  { method = "GET", body, token, headers = {}, signal } = {}
+) {
   const h = { ...headers };
   if (token) h.Authorization = `Bearer ${token}`;
 
@@ -12,6 +15,7 @@ export async function request(path, { method = "GET", body, token, headers = {} 
     method,
     headers: h,
     body: isFormData ? body : body ? JSON.stringify(body) : undefined,
+    signal,
   });
 
   const data = await res.json().catch(() => ({}));

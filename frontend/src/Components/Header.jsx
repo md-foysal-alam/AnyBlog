@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { SquarePen, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import GlobalSearch from "./GlobalSearch.jsx";
 import "./Header.css";
 
 import NotificationBell from "../Components/NotificationBell.jsx";
@@ -19,20 +20,8 @@ export default function Header({
   hideOnScroll = false,
 }) {
   const { account } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
-  const inputRef = useRef(null);
-
-  const currentQuery = new URLSearchParams(location.search).get("q") || "";
-  const [queryDraft, setQueryDraft] = useState({
-    locationKey: location.key,
-    value: currentQuery,
-  });
   const [isHidden, setIsHidden] = useState(false);
-  const query =
-    queryDraft.locationKey === location.key
-      ? queryDraft.value
-      : currentQuery;
 
   useEffect(() => {
     if (!hideOnScroll) return undefined;
@@ -71,49 +60,6 @@ export default function Header({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [hideOnScroll]);
 
-  // Pressing "/" focuses this search field, except while editing another field.
-  useEffect(() => {
-    if (!showSearch) return undefined;
-
-    const onKey = (event) => {
-      if (
-        event.key !== "/" ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-      ) {
-        return;
-      }
-
-      const target = event.target;
-      const isEditing =
-        typeof HTMLElement !== "undefined" &&
-        target instanceof HTMLElement &&
-        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
-          target.isContentEditable);
-
-      if (isEditing) return;
-
-      event.preventDefault();
-      inputRef.current?.focus();
-    };
-
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [showSearch]);
-
-  const submitSearch = (event) => {
-    event.preventDefault();
-    const value = query.trim();
-    navigate(value ? `/?q=${encodeURIComponent(value)}` : "/");
-  };
-
-  const clearSearch = () => {
-    setQueryDraft({ locationKey: location.key, value: "" });
-    navigate("/");
-    inputRef.current?.focus();
-  };
-
   return (
     <header
       className={`topbar ${showSearch ? "" : "topbar-no-search"} ${
@@ -127,48 +73,7 @@ export default function Header({
         anyBlog
       </Link>
 
-      {showSearch && (
-        <form className="search" role="search" onSubmit={submitSearch}>
-          <span className="search-icon" aria-hidden="true">
-            ⌕
-          </span>
-
-          <input
-            ref={inputRef}
-            className="search-input"
-            type="search"
-            value={query}
-            onChange={(event) =>
-              setQueryDraft({
-                locationKey: location.key,
-                value: event.target.value,
-              })
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Escape") event.currentTarget.blur();
-            }}
-            placeholder="Search stories, topics, or writers"
-            aria-label="Search stories, topics, or writers"
-            aria-keyshortcuts="/"
-          />
-
-          {query ? (
-            <button
-              className="search-clear"
-              type="button"
-              onClick={clearSearch}
-              aria-label="Clear search"
-              title="Clear search"
-            >
-              ✕
-            </button>
-          ) : (
-            <kbd className="search-kbd" aria-hidden="true">
-              /
-            </kbd>
-          )}
-        </form>
-      )}
+      {showSearch && <GlobalSearch />}
 
       {children && <div className="topbar-context">{children}</div>}
 
