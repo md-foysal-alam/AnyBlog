@@ -64,6 +64,11 @@ commentRouter.post(
     VerifySession,
     commentController.create,
 );
+commentRouter.delete(
+    "/:postId/comments/:commentId",
+    VerifySession,
+    commentController.delete,
+);
 
 /* ============================================================
    FOLLOW ROUTER — mount at /users

@@ -426,6 +426,41 @@ class CommentService {
             return comment;
         });
     }
+
+    public async delete(postId: string, commentId: string, accountId: string) {
+        const [comment] = await db
+            .select({
+                id: comments.id,
+                authorId: comments.authorId,
+            })
+            .from(comments)
+            .where(
+                and(
+                    eq(comments.id, commentId),
+                    eq(comments.postId, postId),
+                ),
+            )
+            .limit(1);
+
+        if (!comment) throw new appError("Comment not found.", 404);
+        if (comment.authorId !== accountId) {
+            throw new appError("Not authorized to delete this comment.", 403);
+        }
+
+        const [deleted] = await db
+            .delete(comments)
+            .where(
+                and(
+                    eq(comments.id, commentId),
+                    eq(comments.postId, postId),
+                    eq(comments.authorId, accountId),
+                ),
+            )
+            .returning({ id: comments.id });
+
+        if (!deleted) throw new appError("Comment not found.", 404);
+        return { id: deleted.id };
+    }
 }
 
 /* ============================================================

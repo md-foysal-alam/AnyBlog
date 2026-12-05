@@ -60,6 +60,7 @@ class UserPublicService {
             .select({
                 id: posts.id,
                 title: posts.title,
+                slug: posts.slug,
                 status: posts.status,
                 publishedAt: posts.publishedAt,
                 createdAt: posts.createdAt,

@@ -135,6 +135,20 @@ class CommentController {
             data: comment,
         });
     });
+
+    public delete = asyncHandler(async (req: Request, res: Response) => {
+        const result = await commentService.delete(
+            String(req.params.postId),
+            String(req.params.commentId),
+            getAccountId(req),
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Comment deleted",
+            data: result,
+        });
+    });
 }
 
 class FollowController {
