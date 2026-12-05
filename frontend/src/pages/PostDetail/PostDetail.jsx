@@ -117,6 +117,16 @@ const COMMENT_SORTS = [
 
 const getResponseData = (response) => response?.data ?? response;
 
+const attachCommentAuthor = (comment, account) => ({
+  ...comment,
+  author: comment.author || {
+    id: comment.authorId ?? account?.id,
+    username: account?.username,
+    displayName: account?.displayName,
+    avatarUrl: account?.avatarUrl,
+  },
+});
+
 /* ------------------------------------------------------------------ */
 /* Comment node                                                        */
 /* ------------------------------------------------------------------ */
@@ -633,7 +643,10 @@ export default function PostDetail() {
 
     try {
       const response = await postApi.addComment(internalPostId, text, null, token);
-      const savedComment = getResponseData(response);
+      const savedComment = attachCommentAuthor(
+        getResponseData(response),
+        account
+      );
 
       setComments((previous) =>
         previous.map((comment) => (comment.id === tempId ? savedComment : comment))
@@ -662,7 +675,10 @@ export default function PostDetail() {
         parentId,
         token
       );
-      const savedReply = getResponseData(response);
+      const savedReply = attachCommentAuthor(
+        getResponseData(response),
+        account
+      );
 
       const addReplyToTree = (nodes) =>
         nodes.map((node) => {
