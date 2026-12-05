@@ -48,10 +48,12 @@ const readProfileRelationship = async (username, token, key) => {
 };
 
 export default function FollowButton({
+  userId,
   username,
   account,
   token,
   onNeedAuth,
+  onFollowingChange,
   initialIsFollowing,
   initialFollowersCount,
   className = "",
@@ -175,7 +177,7 @@ export default function FollowButton({
       onNeedAuth?.();
       return;
     }
-    if (busy || loading) return;
+    if (busy || loading || !userId) return;
 
     const previousFollowing = isFollowing;
     const previousCount = followersCount;
@@ -196,13 +198,16 @@ export default function FollowButton({
 
     try {
       const response = nextFollowing
-        ? await userApi.follow(normalizedUsername, token)
-        : await userApi.unfollow(normalizedUsername, token);
+        ? await userApi.follow(userId, token)
+        : await userApi.unfollow(userId, token);
       const result = unwrapResponse(response);
       const nextState = {
-        isFollowing: typeof result?.isFollowing === "boolean"
-          ? result.isFollowing
-          : nextFollowing,
+        isFollowing:
+          typeof result?.isFollowing === "boolean"
+            ? result.isFollowing
+            : typeof result?.following === "boolean"
+              ? result.following
+              : nextFollowing,
         followersCount: Number.isFinite(Number(result?.followersCount))
           ? Number(result.followersCount)
           : previousCount == null
@@ -213,6 +218,7 @@ export default function FollowButton({
       setIsFollowing(nextState.isFollowing);
       setFollowersCount(nextState.followersCount);
       storeRelationship(key, nextState);
+      onFollowingChange?.(nextState.isFollowing);
     } catch (error) {
       setIsFollowing(previousFollowing);
       setFollowersCount(previousCount);
@@ -226,7 +232,7 @@ export default function FollowButton({
     }
   };
 
-  const disabled = loading || busy;
+  const disabled = loading || busy || !userId;
   const label = loading ? "Loading…" : busy ? "Saving…" : isFollowing ? "Following" : "Follow";
 
   return (

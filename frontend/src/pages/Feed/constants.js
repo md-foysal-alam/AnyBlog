@@ -1,14 +1,11 @@
 import {
   House,
-  Tags,
-  Info,
   Flame,
   Clock,
   Trophy,
   Rocket,
   Star,
   TrendingUp,
-  MessageCircleMore,
 } from "lucide-react";
 
 export const KEYS = {
@@ -67,10 +64,7 @@ export const MIN_READ_OPTIONS = [
 
 export const NAV_ITEMS = [
   { to: "/", label: "Home", Icon: House, active: true },
-  { to: "/tags", label: "Tags", Icon: Tags },
-  { to: "/trending", label: "Trending", Icon: TrendingUp },
-  { to: "/rising", label: "Rising", Icon: Rocket },
-  { to: "/top", label: "Top", Icon: Trophy },
-  { to: "/discuss", label: "Discuss", Icon: MessageCircleMore },
-  { to: "/about", label: "About", Icon: Info },
+  { sortBy: "hot", label: "Trending", Icon: TrendingUp },
+  { sortBy: "rising", label: "Rising", Icon: Rocket },
+  { sortBy: "top", label: "Top", Icon: Trophy },
 ];

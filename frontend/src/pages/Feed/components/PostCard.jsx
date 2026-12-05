@@ -58,6 +58,7 @@ export default function PostCard({
   onCopyLink,
   onShare,
   onTagClick,
+  onFollowingChange,
 }) {
   const id = String(post.id);
   const author = post.author;
@@ -193,10 +194,12 @@ export default function PostCard({
             <div className="post-head-right" onClick={stopCardClick}>
               {author?.username && (
                 <FollowButton
+                  userId={author.id}
                   username={author.username}
                   account={account}
                   token={token}
                   onNeedAuth={onNeedAuth}
+                  onFollowingChange={onFollowingChange}
                   initialIsFollowing={
                     author?.relationship?.isFollowing ??
                     author?.isFollowing

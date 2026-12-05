@@ -46,6 +46,8 @@ function TagList({ title, tags, activeTag, onTagChange }) {
 export default function FeedSidebar({
   account,
   streak,
+  sortBy,
+  onSortChange,
   filter,
   onFilterChange,
   savedCount,
@@ -103,18 +105,36 @@ export default function FeedSidebar({
       )}
 
       <nav className="side-nav" aria-label="Main navigation">
-        {NAV_ITEMS.map(({ to, label, Icon, active }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`side-nav-item ${active ? "active" : ""}`}
-            aria-label={label}
-            title={label}
-          >
-            <Icon />
-            <span>{label}</span>
-          </Link>
-        ))}
+        {NAV_ITEMS.map(({ to, sortBy: navSort, label, Icon, active }) => {
+          const isActive = to ? active : sortBy === navSort;
+          const className = `side-nav-item ${isActive ? "active" : ""}`;
+
+          return to ? (
+            <Link
+              key={label}
+              to={to}
+              className={className}
+              aria-label={label}
+              title={label}
+            >
+              <Icon />
+              <span>{label}</span>
+            </Link>
+          ) : (
+            <button
+              key={label}
+              type="button"
+              className={className}
+              onClick={() => onSortChange(navSort)}
+              aria-label={label}
+              aria-pressed={isActive}
+              title={label}
+            >
+              <Icon />
+              <span>{label}</span>
+            </button>
+          );
+        })}
       </nav>
 
       <div className="side-feeds">

@@ -36,17 +36,14 @@ export default function Profile() {
 
   const fileInputRef = useRef(null);
   const submitRef = useRef(null);
+  const previewUrlRef = useRef(null);
 
-  /* ---------------- avatar preview ---------------- */
-  useEffect(() => {
-    if (!avatar) {
-      setPreview(null);
-      return;
-    }
-    const url = URL.createObjectURL(avatar);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [avatar]);
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    },
+    []
+  );
 
   const previewAvatar =
     preview ||
@@ -94,11 +91,18 @@ export default function Profile() {
       setError("Avatar must be under 5 MB.");
       return;
     }
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    const url = URL.createObjectURL(file);
+    previewUrlRef.current = url;
     setError("");
     setAvatar(file);
+    setPreview(url);
   };
 
   const clearAvatar = () => {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+    setPreview(null);
     setAvatar(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -137,8 +141,9 @@ export default function Profile() {
     }
   };
 
-  // Keep the ref pointing at the latest submit handler.
-  submitRef.current = submit;
+  useEffect(() => {
+    submitRef.current = submit;
+  }, [submit]);
 
   /* ---------------- ⌘/Ctrl + S ---------------- */
   useEffect(() => {

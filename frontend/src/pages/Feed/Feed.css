@@ -96,16 +96,22 @@
 
 .side-nav-item {
   display: flex;
+  width: 100%;
   min-width: 0;
   min-height: 40px;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
+  border: 0;
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-soft);
   font-size: 15px;
   font-weight: 500;
+  font-family: inherit;
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -267,14 +273,24 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--text-soft);
   font-size: 12px;
   font-weight: 600;
+  font-family: inherit;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .rail-card-more:hover {
   color: var(--primary);
+}
+
+.rail-card-more:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 

@@ -23,7 +23,14 @@ export default function Dashboard() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [filterState, setFilterState] = useState({
+    username: effectiveUsername,
+    value: "all",
+  });
+  const filter =
+    filterState.username === effectiveUsername ? filterState.value : "all";
+  const setFilter = (value) =>
+    setFilterState({ username: effectiveUsername, value });
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -55,7 +62,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (authLoading) return;
-    setFilter("all");
     fetchProfile();
   }, [authLoading, fetchProfile]);
 
@@ -67,10 +73,11 @@ export default function Dashboard() {
   const handleToggleFollow = async () => {
     if (!profile) return;
 
-    const target = profile.account.username;
+    // Backend follow route is /users/:userId/follow — pass the UUID, not username.
+    const targetId = profile.account.id;
 
     if (!account) {
-      nav("/signin", { state: { from: `/user/${target}` } });
+      nav("/signin", { state: { from: `/user/${profile.account.username}` } });
       return;
     }
 
@@ -98,19 +105,29 @@ export default function Dashboard() {
 
     try {
       const res = wasFollowing
-        ? await userApi.unfollow(target, token)
-        : await userApi.follow(target, token);
+        ? await userApi.unfollow(targetId, token)
+        : await userApi.follow(targetId, token);
       const d = res?.data ?? res;
 
       setProfile((p) => ({
         ...p,
         relationship: {
-          isFollowing: Boolean(d.isFollowing),
-          followsYou: Boolean(d.followsYou),
+          isFollowing:
+            typeof d.isFollowing === "boolean"
+              ? d.isFollowing
+              : typeof d.following === "boolean"
+                ? d.following
+                : !wasFollowing,
+          followsYou:
+            typeof d.followsYou === "boolean"
+              ? d.followsYou
+              : Boolean(p.relationship?.followsYou),
         },
         stats: {
           ...p.stats,
-          followersCount: Number(d.followersCount ?? 0),
+          followersCount: Number(
+            d.followersCount ?? p.stats?.followersCount ?? 0
+          ),
         },
       }));
     } catch (err) {
@@ -169,7 +186,16 @@ export default function Dashboard() {
 
   const user = profile.account;
   const stats = profile.stats ?? {};
-  const isOwner = Boolean(profile.isOwner) && Boolean(account);
+
+  // Trust backend isOwner when present; fall back to username comparison so the
+  // owner UI still appears if the backend hasn't been patched yet.
+  const isOwner =
+    Boolean(account) &&
+    (profile.isOwner === true ||
+      (typeof account.username === "string" &&
+        typeof user.username === "string" &&
+        account.username.toLowerCase() === user.username.toLowerCase()));
+
   const allPosts = profile.posts ?? [];
 
   const isFollowing = Boolean(profile.relationship?.isFollowing);
@@ -197,7 +223,10 @@ export default function Dashboard() {
   return (
     <>
       <Header showSearch={false}>
-        {isOwner ? (
+        <Link to="/" className="btn btn-ghost btn-sm">
+          Back to feed
+        </Link>
+        {account ? (
           <>
             <span className="muted">
               {account.displayName || account.username}
@@ -211,20 +240,13 @@ export default function Dashboard() {
             </button>
           </>
         ) : (
-          <>
-            <Link to="/" className="btn btn-ghost btn-sm">
-              Back to feed
-            </Link>
-            {!account && (
-              <Link
-                to="/signin"
-                state={{ from: `/user/${user.username}` }}
-                className="btn btn-primary btn-sm"
-              >
-                Sign in
-              </Link>
-            )}
-          </>
+          <Link
+            to="/signin"
+            state={{ from: `/user/${user.username}` }}
+            className="btn btn-primary btn-sm"
+          >
+            Sign in
+          </Link>
         )}
       </Header>
 

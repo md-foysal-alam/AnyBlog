@@ -849,6 +849,7 @@ export default function PostDetail() {
                     <span className="author">{authorLabel}</span>
                     {post.author?.username && (
                       <FollowButton
+                        userId={post.author.id}
                         username={post.author.username}
                         account={account}
                         token={token}

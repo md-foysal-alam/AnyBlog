@@ -4,14 +4,15 @@ export const userApi = {
   getProfile: (username, token) =>
     request(`/user/${encodeURIComponent(username)}`, { token }),
 
-  follow: (username, token) =>
-    request(`/user/${encodeURIComponent(username)}/follow`, {
+  // Backend follow routes live at /users/:userId/follow (plural, UUID).
+  follow: (userId, token) =>
+    request(`/users/${encodeURIComponent(userId)}/follow`, {
       method: "POST",
       token,
     }),
 
-  unfollow: (username, token) =>
-    request(`/user/${encodeURIComponent(username)}/follow`, {
+  unfollow: (userId, token) =>
+    request(`/users/${encodeURIComponent(userId)}/follow`, {
       method: "DELETE",
       token,
     }),

@@ -7,12 +7,12 @@ import {
   getPublicPostUrl,
 } from "../utils.js";
 
-function SeeAll({ to }) {
+function SeeAll({ onClick }) {
   return (
-    <Link to={to} className="rail-card-more">
+    <button type="button" onClick={onClick} className="rail-card-more">
       See all
       <ChevronRight size={12} />
-    </Link>
+    </button>
   );
 }
 
@@ -43,13 +43,14 @@ export default function FeedRail({
   discussions,
   savedCount,
   onOpenSaved,
+  onSelectSort,
 }) {
   return (
     <aside className="feed-rail" aria-label="Discover">
       {trendingPosts.length > 0 && (
         <RailCard
           title="Trending now"
-          action={<SeeAll to="/trending" />}
+          action={<SeeAll onClick={() => onSelectSort("hot")} />}
         >
           <PostList
             posts={trendingPosts}
@@ -63,7 +64,10 @@ export default function FeedRail({
       )}
 
       {risingPosts.length > 0 && (
-        <RailCard title="Rising fast" action={<SeeAll to="/rising" />}>
+        <RailCard
+          title="Rising fast"
+          action={<SeeAll onClick={() => onSelectSort("rising")} />}
+        >
           <PostList
             posts={risingPosts}
             subtitle={(post, i) =>
@@ -76,7 +80,10 @@ export default function FeedRail({
       )}
 
       {bestPosts.length > 0 && (
-        <RailCard title="Best of the week" action={<SeeAll to="/top" />}>
+        <RailCard
+          title="Best of the week"
+          action={<SeeAll onClick={() => onSelectSort("top")} />}
+        >
           <PostList
             posts={bestPosts}
             subtitle={(post, i) =>

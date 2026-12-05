@@ -102,6 +102,13 @@ export default function Feed() {
 
   const clearSearch = () => navigate("/");
 
+  const selectFeedSort = (value) => {
+    setFilter("all");
+    setActiveTag("");
+    if (searchQuery) clearSearch();
+    prefs.setSortBy(value);
+  };
+
   const copyLink = useCallback(
     async (post) => {
       try {
@@ -237,6 +244,8 @@ export default function Feed() {
         <FeedSidebar
           account={account}
           streak={lists.streak}
+          sortBy={prefs.sortBy}
+          onSortChange={selectFeedSort}
           filter={filter}
           onFilterChange={setFilter}
           savedCount={lists.savedIds.length}
@@ -374,6 +383,7 @@ export default function Feed() {
                   onCopyLink={copyLink}
                   onShare={sharePost}
                   onTagClick={setActiveTag}
+                  onFollowingChange={reload}
                 />
               );
             })}
@@ -404,6 +414,7 @@ export default function Feed() {
           topWriters={insights.topWriters}
           savedCount={lists.savedIds.length}
           onOpenSaved={() => setShowSavedDrawer(true)}
+          onSelectSort={selectFeedSort}
         />
       </div>
 
