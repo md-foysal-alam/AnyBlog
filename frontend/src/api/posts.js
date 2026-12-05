@@ -149,6 +149,15 @@ export const postApi = {
       }
     ),
 
+  deleteComment: (postId, commentId, token) =>
+    request(
+      `/posts/${encodeId(postId)}/comments/${encodeId(commentId)}`,
+      {
+        method: "DELETE",
+        token,
+      }
+    ),
+
   // Like or unlike a post.
   reactToPost: (postId, token) =>
     request(

@@ -679,7 +679,8 @@
 }
 
 .reply-btn,
-.collapse-btn {
+.collapse-btn,
+.comment-delete-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -693,12 +694,18 @@
 }
 
 .reply-btn:hover:not(:disabled),
-.collapse-btn:hover {
+.collapse-btn:hover,
+.comment-delete-btn:hover:not(:disabled) {
   background: var(--card);
   color: var(--primary-hover);
 }
 
-.reply-btn:disabled {
+.comment-delete-btn:hover:not(:disabled) {
+  color: var(--danger-solid);
+}
+
+.reply-btn:disabled,
+.comment-delete-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

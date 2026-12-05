@@ -10,6 +10,7 @@ import {
   Link2,
   MessageCircleMore,
   Share2,
+  Trash2,
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
 import { getPostUrl } from "../../api/postUrl.js";
@@ -83,6 +84,14 @@ const errorMessage = (error) =>
 
 const countAll = (nodes = []) =>
   nodes.reduce((sum, node) => sum + 1 + countAll(node.replies || []), 0);
+
+const removeCommentFromTree = (nodes, commentId) =>
+  nodes
+    .filter((node) => String(node.id) !== String(commentId))
+    .map((node) => ({
+      ...node,
+      replies: removeCommentFromTree(node.replies || [], commentId),
+    }));
 
 const COMMENT_SORTS = [
   { value: "oldest", label: "Oldest" },
@@ -165,6 +174,9 @@ function CommentItem({
   replyingTo,
   setReplyingTo,
   submitReply,
+  account,
+  deletingCommentId,
+  onDeleteComment,
   isSubmitting,
   isNew = false,
   registerRef,
@@ -176,6 +188,22 @@ function CommentItem({
   const replyCount = countAll(comment.replies || []);
   const isPostAuthor =
     postAuthorUsername && comment.author?.username === postAuthorUsername;
+  const canDelete =
+    account?.id && account.id === comment.author?.id && !comment._optimistic;
+  const deleteAction = canDelete && (
+    <button
+      type="button"
+      className="comment-delete-btn"
+      onClick={() => onDeleteComment(comment)}
+      disabled={deletingCommentId === comment.id}
+      aria-label={`Delete comment by ${
+        comment.author?.displayName || comment.author?.username || "you"
+      }`}
+    >
+      <Trash2 size={14} />
+      {deletingCommentId === comment.id ? "Deleting…" : "Delete"}
+    </button>
+  );
 
   const handleReplySubmit = (event) => {
     event.preventDefault();
@@ -236,6 +264,7 @@ function CommentItem({
                   </span>
                 )}
               </button>
+              {deleteAction}
             </div>
           ) : (
             <>
@@ -249,6 +278,7 @@ function CommentItem({
                 >
                   {isReplying ? "Cancel" : "Reply"}
                 </button>
+                {deleteAction}
                 <button
                   type="button"
                   className="collapse-btn"
@@ -292,6 +322,9 @@ function CommentItem({
                 replyingTo={replyingTo}
                 setReplyingTo={setReplyingTo}
                 submitReply={submitReply}
+                account={account}
+                deletingCommentId={deletingCommentId}
+                onDeleteComment={onDeleteComment}
                 isSubmitting={isSubmitting}
                 depth={depth + 1}
               />
@@ -322,6 +355,7 @@ export default function PostDetail() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [deletingCommentId, setDeletingCommentId] = useState(null);
   const [newCommentId, setNewCommentId] = useState(null);
   const [commentSort, setCommentSort] = useState("oldest");
 
@@ -715,6 +749,24 @@ export default function PostDetail() {
     }
   };
 
+  const handleDeleteComment = async (comment) => {
+    if (!token || !internalPostId || deletingCommentId) return;
+    if (!window.confirm("Delete this comment and any replies to it?")) return;
+
+    setDeletingCommentId(comment.id);
+    try {
+      await postApi.deleteComment(internalPostId, comment.id, token);
+      setComments((previous) =>
+        removeCommentFromTree(previous, comment.id)
+      );
+      setReplyingTo(null);
+    } catch (error) {
+      window.alert(errorMessage(error));
+    } finally {
+      setDeletingCommentId(null);
+    }
+  };
+
   /* ------------------------- render ------------------------- */
 
   if (loading) {
@@ -970,6 +1022,9 @@ export default function PostDetail() {
                     replyingTo={replyingTo}
                     setReplyingTo={setReplyingTo}
                     submitReply={submitReply}
+                    account={account}
+                    deletingCommentId={deletingCommentId}
+                    onDeleteComment={handleDeleteComment}
                     isSubmitting={submitting}
                     isNew={comment.id === newCommentId}
                     registerRef={newCommentRef}
