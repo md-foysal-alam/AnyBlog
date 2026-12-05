@@ -30,6 +30,35 @@ type UpdatePostWithImage = UpdatePostInput & {
 };
 
 type VoteDirection = "upvote" | "downvote";
+const MAX_POST_IMAGES = 10;
+
+const isImageUrl = (value: unknown): value is string =>
+    typeof value === "string" && value.trim().length > 0;
+
+const resolveImageUrls = (
+    imageUrls: unknown,
+    legacyImageUrl?: unknown,
+): string[] => {
+    const value =
+        imageUrls !== undefined
+            ? imageUrls
+            : legacyImageUrl == null || legacyImageUrl === ""
+              ? []
+              : [legacyImageUrl];
+
+    if (!Array.isArray(value) || !value.every(isImageUrl)) {
+        throw new appError("Image URLs must be a list of non-empty strings.", 400);
+    }
+
+    if (value.length > MAX_POST_IMAGES) {
+        throw new appError(
+            `A post can have at most ${MAX_POST_IMAGES} images.`,
+            400,
+        );
+    }
+
+    return value.map((url) => url.trim());
+};
 
 const voteExtras = (accountId?: string) => ({
     voteCount: sql<number>`(
@@ -55,6 +84,7 @@ class PostService {
         const title = String(input.title ?? "").trim();
         const content = String(input.content ?? "").trim();
         const status = input.status === "published" ? "published" : "draft";
+        const imageUrls = resolveImageUrls(input.imageUrls, input.imageUrl);
 
         // if (!title || !content) {
         //   throw new appError("title and content are required.", 400);
@@ -79,12 +109,14 @@ class PostService {
                 })
                 .returning();
 
-            if (input.imageUrl) {
-                await tx.insert(media).values({
-                    postId: post.id,
-                    type: "photo",
-                    url: input.imageUrl,
-                });
+            if (imageUrls.length > 0) {
+                await tx.insert(media).values(
+                    imageUrls.map((url) => ({
+                        postId: post.id,
+                        type: "photo" as const,
+                        url,
+                    })),
+                );
             }
 
             return post;
@@ -110,6 +142,23 @@ class PostService {
             throw new appError("Not authorized to edit this post.", 403);
         }
 
+        if (
+            input.imageUrls !== undefined &&
+            (input.imageUrl !== undefined || input.removeImage)
+        ) {
+            throw new appError(
+                "Use either imageUrls or the legacy image fields, not both.",
+                400,
+            );
+        }
+        if (input.imageUrl !== undefined && input.removeImage) {
+            throw new appError(
+                "A post image cannot be replaced and removed at the same time.",
+                400,
+            );
+        }
+
+        const imageUrls = resolveImageUrls(input.imageUrls, input.imageUrl);
         const now = new Date();
         const patch: Record<string, unknown> = { updatedAt: now };
 
@@ -143,16 +192,21 @@ class PostService {
                 .where(eq(posts.id, postId))
                 .returning();
 
-            // Image handling: remove previous media and optionally add the new image.
-            if (input.removeImage || input.imageUrl) {
+            if (
+                input.imageUrls !== undefined ||
+                input.removeImage ||
+                input.imageUrl
+            ) {
                 await tx.delete(media).where(eq(media.postId, postId));
 
-                if (input.imageUrl) {
-                    await tx.insert(media).values({
-                        postId,
-                        type: "photo",
-                        url: input.imageUrl,
-                    });
+                if (imageUrls.length > 0) {
+                    await tx.insert(media).values(
+                        imageUrls.map((url) => ({
+                            postId,
+                            type: "photo" as const,
+                            url,
+                        })),
+                    );
                 }
             }
 

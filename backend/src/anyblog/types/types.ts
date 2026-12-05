@@ -93,6 +93,7 @@ export type CreatePostInput = {
     content: string;
     status: "draft" | "published";
     imageUrl?: string | null;
+    imageUrls?: string[];
 };
 
 /**
@@ -104,19 +105,18 @@ export type CreatePostInput = {
  *   title?       undefined = leave unchanged, string = set
  *   content?     undefined = leave unchanged, string = set
  *   status?      undefined = leave unchanged, "draft" | "published" = set
- *   imageUrl?    string    = replace cover image with this URL
- *   removeImage? true      = delete the current cover image
- *                            (mutually exclusive with imageUrl)
+ *   imageUrls?   string[]  = replace all post images (empty list clears them)
+ *   imageUrl?    string    = legacy single-image replacement
+ *   removeImage? true      = legacy way to clear all post images
  *
- * NOTE: `imageUrl: null` is NOT used to clear the image — use
- * `removeImage: true` instead. This keeps the two flows distinct:
- * uploading a new file → imageUrl; clearing → removeImage.
+ * NOTE: `imageUrl: null` is not a supported clear operation.
  */
 export type UpdatePostInput = {
     title?: string;
     content?: string;
     status?: "draft" | "published";
     imageUrl?: string;
+    imageUrls?: string[];
     removeImage?: boolean;
 };
 
