@@ -222,8 +222,8 @@
   max-width: 68ch;
   min-width: 0;
   color: var(--text-soft);
-  font-family: var(--user-font-family, var(--font-sans));
-  font-size: var(--user-font-size, 18px);
+  font-family: var(--user-font-family, var(--reader-font-family, var(--font-sans)));
+  font-size: var(--user-font-size, var(--reader-font-size, 18px));
   line-height: 1.8;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -837,7 +837,7 @@
   }
 
   .reader-page .prose {
-    font-size: max(16px, var(--user-font-size, 18px));
+    font-size: max(16px, var(--user-font-size, var(--reader-font-size, 18px)));
   }
 
   .comment-sort {

@@ -27,6 +27,7 @@ import PostDetail from "./pages/PostDetail/PostDetail.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import Notifications from "./pages/Notifications/Notifications.jsx";
 import SearchResults from "./pages/Search/SearchResults.jsx";
+import SettingsPage from "./pages/Settings/SettingsPage.jsx";
 
 /* ============================================================
    Shared screens
@@ -188,6 +189,7 @@ export default function App() {
           {/* PROTECTED */}
           <Route path="/dashboard" element={protect(<MyProfileRedirect />)} />
           <Route path="/profile" element={protect(<Profile />)} />
+          <Route path="/settings" element={protect(<SettingsPage />)} />
           <Route path="/write" element={protect(<WritePost />)} />
 
           {/* 404 */}

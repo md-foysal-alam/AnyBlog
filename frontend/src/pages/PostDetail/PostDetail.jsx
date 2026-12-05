@@ -19,6 +19,7 @@ import VoteRail from "../Feed/components/VoteRail.jsx";
 import FollowButton from "../../Components/FollowButton.jsx";
 import PageLoader from "../../Components/PageLoader.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
+import useGlobalSettings from "../../context/useGlobalSettings.js";
 import Header from "../../Components/Header.jsx";
 import "./PostDetail.css";
 
@@ -285,6 +286,7 @@ export default function PostDetail() {
   // Legacy route: /post/:id
   const { username: routeUsername, slug, id: legacyId } = useParams();
   const { account, token } = useAuth();
+  const { settings, updateSettings } = useGlobalSettings();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -307,13 +309,12 @@ export default function PostDetail() {
 
   // Reader customizer.
   const [showSettings, setShowSettings] = useState(false);
-  const [theme, setTheme] = useState(() => readStored("reader-theme", "dark"));
-  const [fontSize, setFontSize] = useState(() =>
-    readStored("reader-fontSize", "19px")
-  );
-  const [fontFamily, setFontFamily] = useState(() =>
-    readStored("reader-fontFamily", "var(--font-serif)")
-  );
+  const theme = settings.theme;
+  const fontSize = settings.readerFontSize;
+  const fontFamily =
+    settings.readerFontFamily === "sans"
+      ? "var(--font-sans)"
+      : "var(--font-serif)";
 
   const newCommentRef = useRef(null);
   const settingsRef = useRef(null);
@@ -364,25 +365,6 @@ export default function PostDetail() {
   const internalPostId = post?.id;
 
   /* ------------------------- effects ------------------------- */
-
-  // Reader theme is page-scoped and restored when leaving/changing the reader.
-  useEffect(() => {
-    const root = document.documentElement;
-    const previous = root.getAttribute("data-theme");
-
-    root.setAttribute("data-theme", theme);
-    writeStored("reader-theme", theme);
-
-    return () => {
-      if (previous === null) root.removeAttribute("data-theme");
-      else root.setAttribute("data-theme", previous);
-    };
-  }, [theme]);
-
-  useEffect(() => {
-    writeStored("reader-fontSize", fontSize);
-    writeStored("reader-fontFamily", fontFamily);
-  }, [fontSize, fontFamily]);
 
   // Fetch by public slug. UUID lookup is retained only for old /post/:id links.
   useEffect(() => {
@@ -895,13 +877,7 @@ export default function PostDetail() {
 
               <h1 className="post-hero-title">{post.title}</h1>
 
-              <div
-                className="prose"
-                style={{
-                  "--user-font-size": fontSize,
-                  "--user-font-family": fontFamily,
-                }}
-              >
+              <div className="prose">
                 {post.content}
               </div>
             </div>
@@ -1055,7 +1031,7 @@ export default function PostDetail() {
                   <button
                     type="button"
                     className={`reader-opt ${theme === "dark" ? "active" : ""}`}
-                    onClick={() => setTheme("dark")}
+                    onClick={() => updateSettings({ theme: "dark" })}
                     title="Dark mode"
                     aria-pressed={theme === "dark"}
                   >
@@ -1064,7 +1040,7 @@ export default function PostDetail() {
                   <button
                     type="button"
                     className={`reader-opt ${theme === "light" ? "active" : ""}`}
-                    onClick={() => setTheme("light")}
+                    onClick={() => updateSettings({ theme: "light" })}
                     title="Light mode"
                     aria-pressed={theme === "light"}
                   >
@@ -1085,7 +1061,9 @@ export default function PostDetail() {
                       key={value}
                       type="button"
                       className={`reader-opt ${fontSize === value ? "active" : ""}`}
-                      onClick={() => setFontSize(value)}
+                      onClick={() =>
+                        updateSettings({ readerFontSize: value })
+                      }
                       title={title}
                       aria-pressed={fontSize === value}
                     >
@@ -1103,7 +1081,9 @@ export default function PostDetail() {
                     className={`reader-opt ${
                       fontFamily === "var(--font-serif)" ? "active" : ""
                     }`}
-                    onClick={() => setFontFamily("var(--font-serif)")}
+                    onClick={() =>
+                      updateSettings({ readerFontFamily: "serif" })
+                    }
                     style={{ fontFamily: "var(--font-serif)" }}
                     aria-pressed={fontFamily === "var(--font-serif)"}
                   >
@@ -1114,7 +1094,9 @@ export default function PostDetail() {
                     className={`reader-opt ${
                       fontFamily === "var(--font-sans)" ? "active" : ""
                     }`}
-                    onClick={() => setFontFamily("var(--font-sans)")}
+                    onClick={() =>
+                      updateSettings({ readerFontFamily: "sans" })
+                    }
                     style={{ fontFamily: "var(--font-sans)" }}
                     aria-pressed={fontFamily === "var(--font-sans)"}
                   >

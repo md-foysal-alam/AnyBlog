@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { SquarePen, UserPlus, UserCheck } from "lucide-react";
+import { Settings, SquarePen, UserPlus, UserCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { postApi } from "../../api/posts.js";
 import { userApi } from "../../api/users.js";
@@ -16,7 +16,7 @@ import "./Dashboard.css";
 
 export default function Dashboard() {
   const { username: paramUsername } = useParams();
-  const { account, token, signOut, loading: authLoading } = useAuth();
+  const { account, token, loading: authLoading } = useAuth();
   const nav = useNavigate();
 
   const effectiveUsername = paramUsername || account?.username;
@@ -65,11 +65,6 @@ export default function Dashboard() {
     if (authLoading) return;
     fetchProfile();
   }, [authLoading, fetchProfile]);
-
-  const handleSignOut = async () => {
-    await signOut();
-    nav("/signin");
-  };
 
   const handleToggleFollow = async () => {
     if (!profile) return;
@@ -227,20 +222,12 @@ export default function Dashboard() {
         <Link to="/" className="btn btn-ghost btn-sm">
           Back to feed
         </Link>
-        {account ? (
-          <>
-            <span className="muted">
-              {account.displayName || account.username}
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={handleSignOut}
-            >
-              Sign out
-            </button>
-          </>
-        ) : (
+        {isOwner ? (
+          <Link to="/settings" className="btn btn-ghost btn-sm">
+            <Settings size={16} aria-hidden="true" />
+            Settings
+          </Link>
+        ) : !account ? (
           <Link
             to="/signin"
             state={{ from: `/user/${user.username}` }}
@@ -248,7 +235,7 @@ export default function Dashboard() {
           >
             Sign in
           </Link>
-        )}
+        ) : null}
       </Header>
 
       <main className="container dash-container">
