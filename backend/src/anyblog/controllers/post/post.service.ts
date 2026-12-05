@@ -12,11 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { createPostSlug } from "../../utils/postSlug.ts";
 import { db } from "../../db/db.ts";
-import { media, postReactions, posts } from "../../models/schema.ts";
+import { follows, media, postReactions, posts } from "../../models/schema.ts";
 import type { CreatePostInput, UpdatePostInput } from "../../types/types.ts";
 
 type UpdatePostWithImage = UpdatePostInput & {
@@ -154,7 +154,7 @@ class PostService {
     }
 
     public async getFeed(currentUserId?: string) {
-        return db.query.posts.findMany({
+        const feed = await db.query.posts.findMany({
             where: eq(posts.status, "published"),
             orderBy: [desc(posts.createdAt)],
             with: {
@@ -191,11 +191,42 @@ class PostService {
                     : sql<boolean>`false`.as("liked_by_me"),
             },
         });
+
+        if (!currentUserId) return feed;
+        const authorIds = [...new Set(feed.map((post) => post.author.id))];
+        if (authorIds.length === 0) return feed;
+
+        const following = await db
+            .select({ followingId: follows.followingId })
+            .from(follows)
+            .where(
+                and(
+                    eq(follows.followerId, currentUserId),
+                    inArray(follows.followingId, authorIds),
+                ),
+            );
+        const followingIds = new Set(following.map((row) => row.followingId));
+
+        return feed.map((post) => ({
+            ...post,
+            author: {
+                ...post.author,
+                isFollowing: followingIds.has(post.author.id),
+            },
+        }));
     }
 
     public async getPostById(postId: string, currentUserId?: string) {
         const post = await db.query.posts.findFirst({
-            where: eq(posts.id, postId),
+            where: and(
+                eq(posts.id, postId),
+                currentUserId
+                    ? or(
+                          eq(posts.status, "published"),
+                          eq(posts.authorId, currentUserId),
+                      )
+                    : eq(posts.status, "published"),
+            ),
             with: {
                 author: {
                     columns: {
@@ -241,7 +272,15 @@ class PostService {
     /** Loads a post by its public, UUID-free URL slug. */
     public async getPostBySlug(slug: string, currentUserId?: string) {
         const post = await db.query.posts.findFirst({
-            where: eq(posts.slug, slug),
+            where: and(
+                eq(posts.slug, slug),
+                currentUserId
+                    ? or(
+                          eq(posts.status, "published"),
+                          eq(posts.authorId, currentUserId),
+                      )
+                    : eq(posts.status, "published"),
+            ),
             with: {
                 author: {
                     columns: {

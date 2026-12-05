@@ -39,7 +39,11 @@ class CommentController {
 
     public getComments = asyncHandler(async (req: Request, res: Response) => {
         const postId = String(req.params.id);
-        const comments = await CommentService.getCommentsForPost(postId);
+        const currentUserId = (req as any).account?.id as string | undefined;
+        const comments = await CommentService.getCommentsForPost(
+            postId,
+            currentUserId,
+        );
 
         return res.status(200).json({
             success: true,

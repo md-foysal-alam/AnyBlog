@@ -27,8 +27,8 @@ const GENERIC_RESPONSE = {
     message: "If that email exists, a reset code has been sent.",
 };
 
-// Floor response time so an attacker can't time-side-channel account existence
-// (sending mail is much slower than a not-found lookup).
+// Keep reset requests from responding immediately while reset processing runs
+// independently of the response.
 const MIN_RESPONSE_MS = 300;
 const floorDelay = async (startedAt: number) => {
     const elapsed = Date.now() - startedAt;
@@ -37,6 +37,38 @@ const floorDelay = async (startedAt: number) => {
 };
 
 class AuthForgotPassword {
+    private async sendPasswordResetCode(email: string) {
+        const [account] = await db
+            .select({
+                id: accounts.id,
+                email: accounts.email,
+                username: accounts.username,
+                displayName: accounts.displayName,
+            })
+            .from(accounts)
+            .where(eq(accounts.email, email))
+            .limit(1);
+
+        if (!account) return;
+
+        const [cred] = await db
+            .select({ id: credentials.id })
+            .from(credentials)
+            .where(eq(credentials.accountId, account.id))
+            .limit(1);
+
+        if (!cred) return;
+
+        const issued = await AuthOtp.issue(account.id, "password_reset");
+        if (!issued) return;
+
+        await Mailer.sendPasswordReset(account.email, {
+            name: account.displayName || account.username,
+            otp: issued.otp,
+            expiresAt: issued.expiresAt,
+        });
+    }
+
     public ForgotPassword = asyncHandler(
         async (req: Request, res: Response) => {
             const startedAt = Date.now();
@@ -47,49 +79,9 @@ class AuthForgotPassword {
             if (!email || email.length > 254)
                 throw new appError("email is required.", 400);
 
-            const [account] = await db
-                .select({
-                    id: accounts.id,
-                    email: accounts.email,
-                    username: accounts.username,
-                    displayName: accounts.displayName,
-                })
-                .from(accounts)
-                .where(eq(accounts.email, email))
-                .limit(1);
-
-            // CHANGED: only issue + send if the account also has password credentials.
-            // OAuth-only accounts have nothing to reset — sending them a code is a
-            // dead end and gives them a confusing "invalid code" when they try to use it.
-            // Response stays identical either way.
-            if (account) {
-                try {
-                    const [cred] = await db
-                        .select({ id: credentials.id })
-                        .from(credentials)
-                        .where(eq(credentials.accountId, account.id))
-                        .limit(1);
-
-                    if (cred) {
-                        // CHANGED: await instead of fire-and-forget. On serverless
-                        // the function freezes at res.json and the mail never leaves.
-                        const issued = await AuthOtp.issue(
-                            account.id,
-                            "password_reset",
-                        );
-                        if (issued) {
-                            await Mailer.sendPasswordReset(account.email, {
-                                name: account.displayName || account.username,
-                                otp: issued.otp,
-                                expiresAt: issued.expiresAt,
-                            });
-                        }
-                        // issued === null → 60s cooldown, silently skip
-                    }
-                } catch (err) {
-                    console.error("Failed to send password reset OTP:", err);
-                }
-            }
+            void this.sendPasswordResetCode(email).catch((err) => {
+                console.error("Failed to send password reset OTP:", err);
+            });
 
             await floorDelay(startedAt);
             return res.status(200).json(GENERIC_RESPONSE);

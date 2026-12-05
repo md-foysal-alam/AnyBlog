@@ -78,7 +78,23 @@ class CommentService {
         return { ...comment, author, replies: [] };
     }
 
-    public async getCommentsForPost(postId: string) {
+    public async getCommentsForPost(postId: string, currentUserId?: string) {
+        const [post] = await db
+            .select({
+                authorId: posts.authorId,
+                status: posts.status,
+            })
+            .from(posts)
+            .where(eq(posts.id, postId))
+            .limit(1);
+
+        if (
+            !post ||
+            (post.status !== "published" && post.authorId !== currentUserId)
+        ) {
+            throw new appError("Post not found.", 404);
+        }
+
         // Fetch flat list — includes parentId so we can build the tree
         const flatComments = await db
             .select({

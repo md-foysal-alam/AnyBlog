@@ -10,7 +10,7 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "types": ["node", "multer"],
+    "types": ["node"],
   },
   "include": ["server.ts", "src/**/*.ts", "tests/**/*.ts", "drizzle.config.ts"],
 }
