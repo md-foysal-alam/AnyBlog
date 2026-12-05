@@ -23,6 +23,17 @@ type UpdatePostWithImage = UpdatePostInput & {
     removeImage?: boolean;
 };
 
+type PostVoteFields = {
+    likeCount: number;
+    likedByMe: boolean;
+};
+
+const withVoteFields = <T extends PostVoteFields>(post: T) => ({
+    ...post,
+    voteCount: post.likeCount,
+    upvotedByMe: post.likedByMe,
+});
+
 class PostService {
     public async createPost(authorId: string, input: CreatePostInput) {
         const title = String(input.title ?? "").trim();
@@ -192,9 +203,10 @@ class PostService {
             },
         });
 
-        if (!currentUserId) return feed;
+        const feedWithVotes = feed.map(withVoteFields);
+        if (!currentUserId) return feedWithVotes;
         const authorIds = [...new Set(feed.map((post) => post.author.id))];
-        if (authorIds.length === 0) return feed;
+        if (authorIds.length === 0) return feedWithVotes;
 
         const following = await db
             .select({ followingId: follows.followingId })
@@ -207,7 +219,7 @@ class PostService {
             );
         const followingIds = new Set(following.map((row) => row.followingId));
 
-        return feed.map((post) => ({
+        return feedWithVotes.map((post) => ({
             ...post,
             author: {
                 ...post.author,
@@ -266,7 +278,7 @@ class PostService {
             throw new appError("Post not found.", 404);
         }
 
-        return post;
+        return withVoteFields(post);
     }
 
     /** Loads a post by its public, UUID-free URL slug. */
@@ -320,7 +332,7 @@ class PostService {
             throw new appError("Post not found.", 404);
         }
 
-        return post;
+        return withVoteFields(post);
     }
 
     public async toggleReaction(postId: string, accountId: string) {
@@ -362,6 +374,8 @@ class PostService {
             return {
                 liked: !existing,
                 likeCount: count,
+                upvoted: !existing,
+                voteCount: count,
             };
         });
     }

@@ -114,6 +114,24 @@ class PostController {
             });
         },
     );
+
+    public toggleUpvote = asyncHandler(
+        async (req: Request, res: Response) => {
+            const accountId = (req as any).account?.id;
+            if (!accountId) throw new appError("Unauthorized", 401);
+
+            const result = await PostService.toggleReaction(
+                String(req.params.id),
+                accountId,
+            );
+
+            return res.status(200).json({
+                success: true,
+                message: result.upvoted ? "Post upvoted" : "Upvote removed",
+                data: result,
+            });
+        },
+    );
 }
 
 export default new PostController();

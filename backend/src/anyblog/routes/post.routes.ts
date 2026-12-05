@@ -18,6 +18,7 @@ router.post("/", VerifySession, PostController.createPost);
 router.patch("/:id", VerifySession, PostController.updatePost);
 router.delete("/:id", VerifySession, PostController.deletePost);
 router.post("/:id/comments", VerifySession, CommentController.createComment);
+router.post("/:id/upvote", VerifySession, PostController.toggleUpvote);
 router.post("/:id/react", VerifySession, PostController.toggleReaction);
 
 export default router;
