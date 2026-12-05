@@ -6,7 +6,6 @@ import {
   BookmarkCheck,
   Eye,
   EyeOff,
-  Heart,
   MessageCircle,
   Repeat2,
   Share,
@@ -15,13 +14,11 @@ import {
 import FollowButton from "../../../Components/FollowButton.jsx";
 import Highlight from "./Highlight.jsx";
 import MoreMenu from "./MoreMenu.jsx";
-import ReactButton from "./ReactButton.jsx";
 import VoteRail from "./VoteRail.jsx";
 
 import {
   authorKey,
   authorName,
-  excerpt,
   formatDate,
   getAvatarUrl,
   getAwardTier,
@@ -71,7 +68,6 @@ export default function PostCard({
   const tags = getTags(post).slice(0, 4);
   const cover = post.media?.[0]?.url;
   const commentCount = Number(post.commentCount ?? 0);
-  const voteCount = Number(post.voteCount ?? 0);
   const award = getAwardTier(post);
   const minutes = readingTime(post.content);
 
@@ -143,7 +139,12 @@ export default function PostCard({
               />
             )}
           </div>
-          <VoteRail post={post} />
+          <VoteRail
+            post={post}
+            account={account}
+            token={token}
+            onNeedAuth={onNeedAuth}
+          />
         </div>
 
         {/* ---------- Main content column ---------- */}
@@ -311,14 +312,6 @@ export default function PostCard({
 
           {/* Action bar */}
           <footer className="post-actions" onClick={stopCardClick}>
-            <ReactButton
-              post={post}
-              account={account}
-              token={token}
-              onNeedAuth={onNeedAuth}
-              variant="tweet"
-            />
-
             <Link
               to={postUrl ? `${postUrl}#comments` : "/"}
               className="post-action"
@@ -403,13 +396,6 @@ export default function PostCard({
             </button>
           </footer>
 
-          {/* Votes badge (kept for compact contexts, hidden when VoteRail shows) */}
-          {voteCount > 0 && (
-            <div className="post-votes" title={`${voteCount} votes`}>
-              <Heart size={12} />
-              {voteCount}
-            </div>
-          )}
         </div>
       </div>
     </article>

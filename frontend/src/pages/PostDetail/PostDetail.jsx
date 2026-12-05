@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
 import { getPostUrl } from "../../api/postUrl.js";
+import VoteRail from "../Feed/components/VoteRail.jsx";
 import FollowButton from "../../Components/FollowButton.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import Header from "../../Components/Header.jsx";
@@ -100,69 +101,6 @@ const COMMENT_SORTS = [
 ];
 
 const getResponseData = (response) => response?.data ?? response;
-
-/* ------------------------------------------------------------------ */
-/* Heart / reaction button                                             */
-/* ------------------------------------------------------------------ */
-
-function ReactButton({ post, account, token, onNeedAuth, onChange }) {
-  const [liked, setLiked] = useState(Boolean(post.likedByMe));
-  const [count, setCount] = useState(Number(post.likeCount ?? 0));
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    setLiked(Boolean(post.likedByMe));
-    setCount(Number(post.likeCount ?? 0));
-  }, [post.id, post.likedByMe, post.likeCount]);
-
-  const click = async () => {
-    if (!account) {
-      onNeedAuth();
-      return;
-    }
-    if (busy) return;
-
-    const wasLiked = liked;
-    const previousCount = count;
-
-    setLiked(!wasLiked);
-    setCount(Math.max(0, previousCount + (wasLiked ? -1 : 1)));
-    setBusy(true);
-
-    try {
-      const response = await postApi.reactToPost(post.id, token);
-      const data = getResponseData(response);
-      const serverLiked = Boolean(data?.liked);
-      const serverCount = Number(data?.likeCount ?? 0);
-
-      setLiked(serverLiked);
-      setCount(serverCount);
-      onChange?.(serverLiked, serverCount);
-    } catch {
-      setLiked(wasLiked);
-      setCount(previousCount);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      className={`post-react-btn ${liked ? "liked" : ""}`}
-      onClick={click}
-      disabled={busy}
-      aria-pressed={liked}
-      aria-label={liked ? "Unlike this post" : "Like this post"}
-      title={liked ? "You loved this" : "Love this post"}
-    >
-      <span className="post-react-icon" aria-hidden="true">
-        {liked ? "❤️" : "🤍"}
-      </span>
-      <span className="post-react-count">{count}</span>
-    </button>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Comment node                                                        */
@@ -615,9 +553,17 @@ export default function PostDetail() {
     navigate("/signin", { state: { from } });
   }, [navigate, canonicalPath, location.hash]);
 
-  const handleReactionChange = useCallback((liked, likeCount) => {
+  const handleVoteChange = useCallback((upvoted, voteCount) => {
     setPost((current) =>
-      current ? { ...current, likedByMe: liked, likeCount } : current
+      current
+        ? {
+            ...current,
+            upvotedByMe: upvoted,
+            voteCount,
+            likedByMe: upvoted,
+            likeCount: voteCount,
+          }
+        : current
     );
   }, []);
 
@@ -817,13 +763,13 @@ export default function PostDetail() {
       <main className="container reader reader-page">
         {/* Left: sticky action rail (bottom bar on phones) */}
         <div className="post-rail" role="toolbar" aria-label="Post actions">
-          <ReactButton
+          <VoteRail
             key={`${post.id}:${token ?? "anon"}`}
             post={post}
             account={account}
             token={token}
             onNeedAuth={needAuth}
-            onChange={handleReactionChange}
+            onChange={handleVoteChange}
           />
 
           <button

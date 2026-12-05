@@ -1185,99 +1185,6 @@ a.post-author-name:hover {
 
 
 /* =====================================================================
-   PART 31 — POST VOTES (legacy badge — hidden when VoteRail renders)
-   ===================================================================== */
-
-.post-votes {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  margin-top: -2px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--bg-soft);
-  color: var(--text-soft);
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-.post-votes svg {
-  color: var(--primary-hover);
-}
-
-/* Hide the legacy badge — VoteRail in the side column now owns vote display */
-.post-card .post-votes {
-  display: none;
-}
-
-
-/* =====================================================================
-   PART 31A — VOTE RAIL
-   Vertical upvote / count / downvote rail.
-   Buttons are disabled until backend voting lands.
-   ===================================================================== */
-
-.vote-rail {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 0;
-  user-select: none;
-}
-
-.vote-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  cursor: not-allowed;
-  opacity: 0.55;
-  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
-}
-
-.vote-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* Ready-to-use hover states for when voting is enabled */
-.vote-btn:not(:disabled):hover {
-  background: var(--bg-soft);
-  color: var(--ink);
-}
-
-.vote-btn.vote-up:not(:disabled):hover {
-  color: var(--primary-hover);
-}
-
-.vote-btn.vote-down:not(:disabled):hover {
-  color: #e0245e;
-}
-
-.vote-btn:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.vote-count {
-  min-height: 14px;
-  color: var(--text-soft);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-
-/* =====================================================================
    PART 32 — POST MORE MENU
    ===================================================================== */
 
@@ -1756,7 +1663,6 @@ kbd {
 .feed-list.compact .post-excerpt,
 .feed-list.compact .post-media,
 .feed-list.compact .post-tags,
-.feed-list.compact .post-votes,
 .feed-list.compact .post-see-more {
   display: none;
 }

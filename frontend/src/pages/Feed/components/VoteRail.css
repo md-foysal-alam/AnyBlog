@@ -1,0 +1,79 @@
+.vote-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  user-select: none;
+}
+
+.vote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.vote-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.vote-btn:not(:disabled):hover,
+.vote-btn.is-upvoted {
+  background: var(--bg-soft);
+  color: var(--primary-hover);
+}
+
+.vote-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.vote-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.vote-count {
+  min-height: 14px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-rail .vote-rail {
+  width: 52px;
+  min-height: 52px;
+}
+
+.post-rail .vote-btn {
+  width: 40px;
+  height: 34px;
+}
+
+@media (max-width: 760px) {
+  .post-rail .vote-rail {
+    width: auto;
+    min-width: 56px;
+    min-height: 48px;
+    flex: 1 1 0;
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .post-rail .vote-btn {
+    width: 32px;
+    height: 34px;
+  }
+}
