@@ -24,10 +24,41 @@ import Header from "../../Components/Header.jsx";
 import "./PostDetail.css";
 
 const SAVED_POSTS_KEY = "anyblog:saved-posts";
+const SITE_URL = "https://anyblog.cardostation.site";
+const DEFAULT_TITLE = "anyBlog: write, publish, and share your stories";
+const DEFAULT_DESCRIPTION =
+  "anyBlog is a simple place to write stories, publish them, and share your public profile with anyone.";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
+
+const setMetaContent = (attribute, name, content) => {
+  let meta = document.head.querySelector(`meta[${attribute}="${name}"]`);
+  if (!content) {
+    meta?.remove();
+    return;
+  }
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.setAttribute(attribute, name);
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute("content", content);
+};
+
+const setCanonicalUrl = (url) => {
+  let link = document.head.querySelector('link[rel="canonical"]');
+  if (!link) {
+    link = document.createElement("link");
+    link.rel = "canonical";
+    document.head.appendChild(link);
+  }
+  link.href = url;
+};
+
+const removeCanonicalUrl = () =>
+  document.head.querySelector('link[rel="canonical"]')?.remove();
 
 const avatarUrl = (user) =>
   user?.avatarUrl ||
@@ -358,6 +389,87 @@ export default function PostDetail() {
     if (typeof window === "undefined") return canonicalPath;
     return new URL(canonicalPath, window.location.origin).toString();
   }, [canonicalPath]);
+
+  useEffect(() => {
+    if (!post) return undefined;
+
+    const description = String(post.content || post.title || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 160);
+    const title = `${post.title || "Untitled story"} | anyBlog`;
+    const image = Array.isArray(post.media)
+      ? post.media.find((item) => item?.url)?.url
+      : undefined;
+    const authorName =
+      post.author?.displayName || post.author?.username || "anyBlog author";
+    const authorUrl = post.author?.username
+      ? new URL(
+          `/user/${encodeURIComponent(post.author.username)}`,
+          SITE_URL
+        ).toString()
+      : undefined;
+    const datePublished = post.publishedAt || post.createdAt;
+
+    document.title = title;
+    setMetaContent("name", "description", description);
+    setMetaContent("property", "og:type", "article");
+    setMetaContent("property", "og:title", title);
+    setMetaContent("property", "og:description", description);
+    setMetaContent("property", "og:url", shareUrl);
+    setMetaContent("property", "og:image", image);
+    setMetaContent(
+      "name",
+      "twitter:card",
+      image ? "summary_large_image" : "summary"
+    );
+    setMetaContent("name", "twitter:title", title);
+    setMetaContent("name", "twitter:description", description);
+    setMetaContent("name", "twitter:image", image);
+    setCanonicalUrl(shareUrl);
+
+    const structuredData = {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: post.title || "Untitled story",
+      description,
+      mainEntityOfPage: { "@type": "WebPage", "@id": shareUrl },
+      author: {
+        "@type": "Person",
+        name: authorName,
+        ...(authorUrl ? { url: authorUrl } : {}),
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "anyBlog",
+        url: SITE_URL,
+      },
+      ...(datePublished ? { datePublished } : {}),
+      ...(post.updatedAt ? { dateModified: post.updatedAt } : {}),
+      ...(image ? { image: [image] } : {}),
+    };
+    const jsonLd = document.createElement("script");
+    jsonLd.id = "post-structured-data";
+    jsonLd.type = "application/ld+json";
+    jsonLd.textContent = JSON.stringify(structuredData).replace(/</g, "\\u003c");
+    document.head.appendChild(jsonLd);
+
+    return () => {
+      document.title = DEFAULT_TITLE;
+      setMetaContent("name", "description", DEFAULT_DESCRIPTION);
+      setMetaContent("property", "og:type", "website");
+      setMetaContent("property", "og:title", DEFAULT_TITLE);
+      setMetaContent("property", "og:description", DEFAULT_DESCRIPTION);
+      setMetaContent("property", "og:url", null);
+      setMetaContent("property", "og:image", null);
+      setMetaContent("name", "twitter:card", "summary");
+      setMetaContent("name", "twitter:title", DEFAULT_TITLE);
+      setMetaContent("name", "twitter:description", DEFAULT_DESCRIPTION);
+      setMetaContent("name", "twitter:image", null);
+      removeCanonicalUrl();
+      jsonLd.remove();
+    };
+  }, [post, shareUrl]);
 
   const tweetUrl = useMemo(
     () =>

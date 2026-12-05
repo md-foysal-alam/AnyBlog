@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /settings
+Disallow: /notifications
+Disallow: /write
+Disallow: /signin
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /verify-email
+Disallow: /verify/
+
+Sitemap: https://anyblog.cardostation.site/sitemap.xml

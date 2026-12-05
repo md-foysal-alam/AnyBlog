@@ -266,7 +266,8 @@
   display: block;
   width: 21px;
   height: 21px;
-  margin: auto;
+  margin-left: 7.5px;
+  margin-top: 6px;
   color: var(--text-soft);
 }
 
