@@ -114,9 +114,10 @@ export function isTyping(target) {
 /* ---------- scoring ---------- */
 
 export function getEngagement(post) {
-  const votes = Number(post?.voteCount ?? post?.likeCount ?? 0);
+  const votes = Number(post?.voteCount ?? 0);
   const comments = Number(post?.commentCount ?? 0);
-  return votes + comments * 2;
+  const likes = Number(post?.likeCount ?? 0);
+  return votes + comments * 2 + likes * 1.5;
 }
 
 export function getHotScore(post, now = Date.now()) {

@@ -59,7 +59,8 @@
   gap: 6px;
 }
 
-.rail-btn {
+.rail-btn,
+.post-rail .post-react-btn {
   display: flex;
   width: 52px;
   min-height: 52px;
@@ -83,17 +84,34 @@
   height: 22px;
 }
 
-.rail-btn:hover {
+.rail-btn:hover,
+.post-rail .post-react-btn:hover:not(:disabled) {
   background: var(--primary-soft);
   color: var(--primary-hover);
 }
 
-.rail-btn.active {
+.rail-btn.active,
+.post-rail .post-react-btn.liked {
   background: var(--primary-soft);
   color: var(--primary-hover);
+}
+
+.post-react-icon {
+  font-size: 21px;
+  line-height: 1;
+}
+
+.post-react-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.post-react-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .rail-btn:focus-visible,
+.post-react-btn:focus-visible,
 .reader-opt:focus-visible,
 .settings-toggle-btn:focus-visible {
   outline: 2px solid var(--primary);
@@ -780,7 +798,8 @@
     box-shadow: 0 -1px 0 var(--border);
   }
 
-  .rail-btn {
+  .rail-btn,
+  .post-rail .post-react-btn {
     width: auto;
     min-width: 56px;
     min-height: 48px;
@@ -926,7 +945,8 @@
 }
 
 @media (max-width: 360px) {
-  .rail-btn {
+  .rail-btn,
+  .post-rail .post-react-btn {
     min-width: 0;
     font-size: 11.5px;
   }

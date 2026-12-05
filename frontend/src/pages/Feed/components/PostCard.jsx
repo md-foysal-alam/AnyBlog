@@ -14,6 +14,7 @@ import {
 import FollowButton from "../../../Components/FollowButton.jsx";
 import Highlight from "./Highlight.jsx";
 import MoreMenu from "./MoreMenu.jsx";
+import ReactButton from "./ReactButton.jsx";
 import VoteRail from "./VoteRail.jsx";
 
 import {
@@ -140,6 +141,7 @@ export default function PostCard({
             )}
           </div>
           <VoteRail
+            key={`${id}:${account?.id ?? "guest"}`}
             post={post}
             account={account}
             token={token}
@@ -312,6 +314,15 @@ export default function PostCard({
 
           {/* Action bar */}
           <footer className="post-actions" onClick={stopCardClick}>
+            <ReactButton
+              key={`${id}:${account?.id ?? "guest"}`}
+              post={post}
+              account={account}
+              token={token}
+              onNeedAuth={onNeedAuth}
+              variant="tweet"
+            />
+
             <Link
               to={postUrl ? `${postUrl}#comments` : "/"}
               className="post-action"

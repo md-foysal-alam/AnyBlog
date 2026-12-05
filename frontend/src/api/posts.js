@@ -158,22 +158,23 @@ export const postApi = {
       }
     ),
 
-  // Upvote or remove an upvote from a post.
-  upvotePost: (postId, token) =>
+  // Like or unlike a post.
+  reactToPost: (postId, token) =>
     request(
-      `/posts/${encodeId(postId)}/upvote`,
+      `/posts/${encodeId(postId)}/react`,
       {
         method: "POST",
         token,
       }
     ),
 
-  // Legacy reaction endpoint retained for existing clients.
-  reactToPost: (postId, token) =>
+  // Set, change, or clear a directional post vote.
+  votePost: (postId, direction, token) =>
     request(
-      `/posts/${encodeId(postId)}/react`,
+      `/posts/${encodeId(postId)}/vote`,
       {
         method: "POST",
+        body: { direction },
         token,
       }
     ),

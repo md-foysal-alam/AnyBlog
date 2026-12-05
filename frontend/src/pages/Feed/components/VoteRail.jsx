@@ -1,7 +1,13 @@
 import { useRef, useState } from "react";
-import { ArrowBigUp } from "lucide-react";
+import { ArrowBigDown, ArrowBigUp } from "lucide-react";
 import { postApi } from "../../../api/posts.js";
 import "./VoteRail.css";
+
+const voteValue = (direction) => {
+  if (direction === "upvote") return 1;
+  if (direction === "downvote") return -1;
+  return 0;
+};
 
 const getResponseData = (response) => response?.data ?? response;
 
@@ -12,41 +18,40 @@ export default function VoteRail({
   onNeedAuth,
   onChange,
 }) {
-  const [upvoted, setUpvoted] = useState(
-    Boolean(post.upvotedByMe ?? post.likedByMe)
-  );
-  const [count, setCount] = useState(
-    Number(post.voteCount ?? post.likeCount ?? 0)
-  );
+  const [myVote, setMyVote] = useState(post.myVote ?? null);
+  const count = Number(post.voteCount ?? 0);
+  const [voteCount, setVoteCount] = useState(count);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
 
-  const toggleUpvote = async () => {
+  const toggleVote = async (direction) => {
     if (!account) {
       onNeedAuth?.();
       return;
     }
     if (busyRef.current) return;
 
-    const previousUpvoted = upvoted;
-    const previousCount = count;
-    setUpvoted(!previousUpvoted);
-    setCount(Math.max(0, previousCount + (previousUpvoted ? -1 : 1)));
+    const previousVote = myVote;
+    const previousCount = voteCount;
+    const nextVote = previousVote === direction ? null : direction;
+    setMyVote(nextVote);
+    setVoteCount(
+      previousCount + voteValue(nextVote) - voteValue(previousVote)
+    );
     setBusy(true);
     busyRef.current = true;
 
     try {
-      const response = await postApi.upvotePost(post.id, token);
+      const response = await postApi.votePost(post.id, direction, token);
       const data = getResponseData(response);
-      const serverUpvoted = Boolean(data?.upvoted ?? data?.liked);
-      const serverCount = Number(data?.voteCount ?? data?.likeCount ?? 0);
-
-      setUpvoted(serverUpvoted);
-      setCount(serverCount);
-      onChange?.(serverUpvoted, serverCount);
+      const nextServerVote = data?.myVote ?? null;
+      const nextServerCount = Number(data?.voteCount ?? 0);
+      setMyVote(nextServerVote);
+      setVoteCount(nextServerCount);
+      onChange?.(nextServerVote, nextServerCount);
     } catch (error) {
-      setUpvoted(previousUpvoted);
-      setCount(previousCount);
+      setMyVote(previousVote);
+      setVoteCount(previousCount);
       window.alert(error?.message || "Could not update your vote.");
     } finally {
       setBusy(false);
@@ -58,22 +63,43 @@ export default function VoteRail({
     <div className="vote-rail" aria-label="Votes">
       <button
         type="button"
-        className={`vote-btn vote-up ${upvoted ? "is-upvoted" : ""}`}
+        className={`vote-btn vote-up ${
+          myVote === "upvote" ? "is-upvoted" : ""
+        }`}
         onClick={(event) => {
           event.stopPropagation();
-          toggleUpvote();
+          toggleVote("upvote");
         }}
         disabled={busy}
-        aria-pressed={upvoted}
-        aria-label={upvoted ? "Remove upvote" : "Upvote"}
-        title={upvoted ? "Remove your upvote" : "Upvote this post"}
+        aria-pressed={myVote === "upvote"}
+        aria-label={myVote === "upvote" ? "Remove upvote" : "Upvote"}
+        title={myVote === "upvote" ? "Remove your upvote" : "Upvote this post"}
       >
         <ArrowBigUp />
       </button>
 
-      <span className="vote-count" aria-label={`${count} votes`}>
-        {count}
+      <span className="vote-count" aria-label={`Vote score ${voteCount}`}>
+        {voteCount}
       </span>
+
+      <button
+        type="button"
+        className={`vote-btn vote-down ${
+          myVote === "downvote" ? "is-downvoted" : ""
+        }`}
+        onClick={(event) => {
+          event.stopPropagation();
+          toggleVote("downvote");
+        }}
+        disabled={busy}
+        aria-pressed={myVote === "downvote"}
+        aria-label={myVote === "downvote" ? "Remove downvote" : "Downvote"}
+        title={
+          myVote === "downvote" ? "Remove your downvote" : "Downvote this post"
+        }
+      >
+        <ArrowBigDown />
+      </button>
     </div>
   );
 }

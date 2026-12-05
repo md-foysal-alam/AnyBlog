@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { postApi } from "../../api/posts.js";
 import { getPostUrl } from "../../api/postUrl.js";
+import ReactButton from "../Feed/components/ReactButton.jsx";
 import VoteRail from "../Feed/components/VoteRail.jsx";
 import FollowButton from "../../Components/FollowButton.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -553,17 +554,15 @@ export default function PostDetail() {
     navigate("/signin", { state: { from } });
   }, [navigate, canonicalPath, location.hash]);
 
-  const handleVoteChange = useCallback((upvoted, voteCount) => {
+  const handleReactionChange = useCallback((liked, likeCount) => {
     setPost((current) =>
-      current
-        ? {
-            ...current,
-            upvotedByMe: upvoted,
-            voteCount,
-            likedByMe: upvoted,
-            likeCount: voteCount,
-          }
-        : current
+      current ? { ...current, likedByMe: liked, likeCount } : current
+    );
+  }, []);
+
+  const handleVoteChange = useCallback((myVote, voteCount) => {
+    setPost((current) =>
+      current ? { ...current, myVote, voteCount } : current
     );
   }, []);
 
@@ -770,6 +769,15 @@ export default function PostDetail() {
             token={token}
             onNeedAuth={needAuth}
             onChange={handleVoteChange}
+          />
+
+          <ReactButton
+            key={`${post.id}:${token ?? "anon"}`}
+            post={post}
+            account={account}
+            token={token}
+            onNeedAuth={needAuth}
+            onChange={handleReactionChange}
           />
 
           <button
