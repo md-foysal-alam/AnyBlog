@@ -444,7 +444,7 @@ textarea {
    These rules are shared by every page; page-specific breakpoints live
    in each feature stylesheet.
    ===================================================================== */
-html { scroll-padding-top: 76px; }
+html { scroll-padding-top: calc(var(--app-topbar-height, 68px) + 8px); }
 body { min-width: 320px; overflow-x: hidden; }
 #root { overflow-x: clip; }
 img, video, canvas, iframe { max-width: 100%; }
@@ -453,6 +453,8 @@ button, .btn { touch-action: manipulation; }
 .container, .card, main, section, aside, article { min-width: 0; }
 
 @media (max-width: 768px) {
+  body { background-attachment: scroll; }
+
   .container {
     width: min(100% - 36px, 820px);
     margin-top: 32px;

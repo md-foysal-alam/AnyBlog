@@ -119,7 +119,7 @@
 }
 
 /* ---------- Article ---------- */
-.post-card {
+.reader-page .post-card {
   overflow: hidden;
   background: var(--card);
   border-radius: var(--radius);
@@ -311,7 +311,7 @@
 }
 
 /* ---------- Follow button ---------- */
-.follow-btn {
+.reader-page .follow-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -325,18 +325,18 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.follow-btn:hover {
+.reader-page .follow-btn:hover {
   background: var(--primary);
   color: var(--bg);
 }
 
-.follow-btn.following {
+.reader-page .follow-btn.following {
   background: var(--bg-soft);
   color: var(--text-soft);
   box-shadow: 0 0 0 1px var(--border);
 }
 
-.follow-btn.following:hover {
+.reader-page .follow-btn.following:hover {
   background: var(--danger-bg);
   color: var(--danger);
 }

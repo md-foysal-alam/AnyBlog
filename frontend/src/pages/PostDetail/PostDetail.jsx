@@ -83,6 +83,18 @@ const writeStored = (key, value) => {
   }
 };
 
+const isPostSaved = (postId) => {
+  try {
+    const stored = JSON.parse(readStored(SAVED_POSTS_KEY, "[]"));
+    return (
+      Array.isArray(stored) &&
+      stored.map(String).includes(String(postId))
+    );
+  } catch {
+    return false;
+  }
+};
+
 const errorMessage = (error) =>
   error?.message || "Something went wrong. Please try again.";
 
@@ -292,6 +304,7 @@ export default function PostDetail() {
 
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(true);
   const [newComment, setNewComment] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -375,6 +388,7 @@ export default function PostDetail() {
       setLoadError("");
       setPost(null);
       setComments([]);
+      setCommentsLoading(true);
       setNewCommentId(null);
 
       try {
@@ -393,6 +407,7 @@ export default function PostDetail() {
 
         if (cancelled) return;
         setPost(fetchedPost);
+        setSaved(isPostSaved(fetchedPost.id));
 
         const words = String(fetchedPost.content || "")
           .trim()
@@ -402,16 +417,26 @@ export default function PostDetail() {
 
         // Comments, reactions and other related operations still use the
         // internal UUID. The UUID is never put in the canonical public URL.
-        try {
-          const commentsResponse = await postApi.getComments(fetchedPost.id, token);
-          const commentsData = getResponseData(commentsResponse);
-          if (!cancelled) {
-            setComments(Array.isArray(commentsData) ? commentsData : []);
+        const fetchComments = async () => {
+          try {
+            const commentsResponse = await postApi.getComments(
+              fetchedPost.id,
+              token
+            );
+            const commentsData = getResponseData(commentsResponse);
+            if (!cancelled) {
+              setComments(Array.isArray(commentsData) ? commentsData : []);
+              setCommentsLoading(false);
+            }
+          } catch (commentsError) {
+            console.error("Failed to load comments:", commentsError);
+            if (!cancelled) {
+              setComments([]);
+              setCommentsLoading(false);
+            }
           }
-        } catch (commentsError) {
-          console.error("Failed to load comments:", commentsError);
-          if (!cancelled) setComments([]);
-        }
+        };
+        void fetchComments();
       } catch (error) {
         if (!cancelled) {
           console.error("Failed to load post:", error);
@@ -442,26 +467,9 @@ export default function PostDetail() {
     }
   }, [post, location.pathname, location.search, location.hash, navigate]);
 
-  // Reading-list state continues to use the internal UUID in local storage.
-  useEffect(() => {
-    if (!internalPostId) {
-      setSaved(false);
-      return;
-    }
-
-    try {
-      const list = JSON.parse(readStored(SAVED_POSTS_KEY, "[]"));
-      setSaved(
-        Array.isArray(list) && list.map(String).includes(String(internalPostId))
-      );
-    } catch {
-      setSaved(false);
-    }
-  }, [internalPostId]);
-
   // Jump to discussion when the slug URL has #comments.
   useEffect(() => {
-    if (!post || location.hash !== "#comments") return undefined;
+    if (!post?.id || location.hash !== "#comments") return undefined;
 
     const timer = window.setTimeout(() => {
       document.getElementById("comments")?.scrollIntoView({ block: "start" });
@@ -751,7 +759,7 @@ export default function PostDetail() {
         {/* Left: sticky action rail (bottom bar on phones) */}
         <div className="post-rail" role="toolbar" aria-label="Post actions">
           <VoteRail
-            key={`${post.id}:${token ?? "anon"}`}
+            key={`${post.id}:${token ?? "anon"}:vote`}
             post={post}
             account={account}
             token={token}
@@ -760,7 +768,7 @@ export default function PostDetail() {
           />
 
           <ReactButton
-            key={`${post.id}:${token ?? "anon"}`}
+            key={`${post.id}:${token ?? "anon"}:reaction`}
             post={post}
             account={account}
             token={token}
@@ -835,6 +843,9 @@ export default function PostDetail() {
                     src={image.url}
                     alt={`${post.title || "Post"} image ${index + 1}`}
                     className="post-cover"
+                    loading={index === 0 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : "auto"}
+                    decoding="async"
                   />
                 ))}
               </div>
@@ -956,7 +967,9 @@ export default function PostDetail() {
               </div>
             )}
 
-            {comments.length === 0 ? (
+            {commentsLoading ? (
+              <p className="muted">Loading comments…</p>
+            ) : comments.length === 0 ? (
               <p className="muted">No comments yet. Start the conversation!</p>
             ) : (
               <div className="comment-list">

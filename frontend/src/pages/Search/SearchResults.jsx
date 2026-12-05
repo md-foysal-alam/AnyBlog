@@ -111,7 +111,12 @@ export default function SearchResults() {
                       className="search-person-card"
                       to={`/user/${encodeURIComponent(user.username)}`}
                     >
-                      <img src={avatarUrl(user)} alt="" />
+                      <img
+                        src={avatarUrl(user)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
                       <span>
                         <strong>{user.displayName || user.username}</strong>
                         <small>@{user.username}</small>
@@ -144,7 +149,12 @@ export default function SearchResults() {
                           post.author.username
                         )}`}
                       >
-                        <img src={avatarUrl(post.author)} alt="" />
+                        <img
+                          src={avatarUrl(post.author)}
+                          alt=""
+                          loading="lazy"
+                          decoding="async"
+                        />
                         {post.author.displayName || post.author.username}
                       </Link>
                     </article>
