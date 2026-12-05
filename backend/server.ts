@@ -11,6 +11,7 @@ import postRouter from "./src/anyblog/routes/post.routes.ts";
 import uploadRouter from "./src/anyblog/routes/upload.routes.ts";
 import profileRouter from "./src/anyblog/routes/profile.routes.ts";
 import userRouter from "./src/anyblog/routes/user.routes.ts";
+import searchRouter from "./src/anyblog/routes/search.routes.ts";
 
 import notificationRoutes, {
     reactionRouter,
@@ -68,6 +69,7 @@ app.get("/health", (_req, res) => {
 // 1. PUBLIC USER ROUTES
 
 app.use("/anyblog/user", userRouter);
+app.use("/anyblog/search", searchRouter);
 
 // 2. AUTH ROUTES
 
