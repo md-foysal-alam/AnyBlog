@@ -32,6 +32,10 @@ import {
 
 export const mediaTypeEnum = pgEnum("media_type", ["photo", "video"]);
 export const postStatusEnum = pgEnum("post_status", ["draft", "published"]);
+export const postVoteDirectionEnum = pgEnum("post_vote_direction", [
+    "upvote",
+    "downvote",
+]);
 export const otpPurposeEnum = pgEnum("otp_purpose", [
     "signin",
     "password_reset",
@@ -254,6 +258,38 @@ export const postReactions = pgTable(
 );
 
 /* ============================================
+ * POST VOTES
+ * One directional vote per (post, user).
+ * ============================================ */
+
+export const postVotes = pgTable(
+    "post_votes",
+    {
+        id: uuid("id").defaultRandom().primaryKey(),
+        postId: uuid("post_id")
+            .notNull()
+            .references(() => posts.id, { onDelete: "cascade" }),
+        accountId: uuid("account_id")
+            .notNull()
+            .references(() => accounts.id, { onDelete: "cascade" }),
+        direction: postVoteDirectionEnum("direction").notNull(),
+        createdAt: timestamp("created_at").defaultNow().notNull(),
+        updatedAt: timestamp("updated_at")
+            .defaultNow()
+            .notNull()
+            .$onUpdate(() => new Date()),
+    },
+    (table) => [
+        uniqueIndex("post_votes_post_account_unique").on(
+            table.postId,
+            table.accountId,
+        ),
+        index("post_votes_post_idx").on(table.postId),
+        index("post_votes_account_idx").on(table.accountId),
+    ],
+);
+
+/* ============================================
  * FOLLOWS
  * One row per (follower -> following). Unfollow deletes the row.
  * "Follow back" = the reverse row exists.
@@ -400,6 +436,7 @@ export const accountsRelations = relations(accounts, ({ one, many }) => ({
     posts: many(posts),
     comments: many(comments),
     reactions: many(postReactions),
+    votes: many(postVotes),
     following: many(follows, { relationName: "follower" }),
     followers: many(follows, { relationName: "following" }),
 
@@ -451,6 +488,7 @@ export const postsRelations = relations(posts, ({ one, many }) => ({
     media: many(media),
     comments: many(comments),
     reactions: many(postReactions),
+    votes: many(postVotes),
     notifications: many(notifications),
 }));
 
@@ -468,6 +506,17 @@ export const postReactionsRelations = relations(postReactions, ({ one }) => ({
     }),
     account: one(accounts, {
         fields: [postReactions.accountId],
+        references: [accounts.id],
+    }),
+}));
+
+export const postVotesRelations = relations(postVotes, ({ one }) => ({
+    post: one(posts, {
+        fields: [postVotes.postId],
+        references: [posts.id],
+    }),
+    account: one(accounts, {
+        fields: [postVotes.accountId],
         references: [accounts.id],
     }),
 }));

@@ -16,22 +16,38 @@ import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import appError from "../../utils/appError.ts";
 import { createPostSlug } from "../../utils/postSlug.ts";
 import { db } from "../../db/db.ts";
-import { follows, media, postReactions, posts } from "../../models/schema.ts";
+import {
+    follows,
+    media,
+    postReactions,
+    postVotes,
+    posts,
+} from "../../models/schema.ts";
 import type { CreatePostInput, UpdatePostInput } from "../../types/types.ts";
 
 type UpdatePostWithImage = UpdatePostInput & {
     removeImage?: boolean;
 };
 
-type PostVoteFields = {
-    likeCount: number;
-    likedByMe: boolean;
-};
+type VoteDirection = "upvote" | "downvote";
 
-const withVoteFields = <T extends PostVoteFields>(post: T) => ({
-    ...post,
-    voteCount: post.likeCount,
-    upvotedByMe: post.likedByMe,
+const voteExtras = (accountId?: string) => ({
+    voteCount: sql<number>`(
+      select coalesce(sum(
+        case when "post_votes"."direction" = 'upvote' then 1 else -1 end
+      ), 0)::int
+      from "post_votes"
+      where "post_votes"."post_id" = "posts"."id"
+    )`.as("vote_count"),
+    myVote: accountId
+        ? sql<VoteDirection | null>`(
+          select "post_votes"."direction"
+          from "post_votes"
+          where "post_votes"."post_id" = "posts"."id"
+            and "post_votes"."account_id" = ${accountId}
+          limit 1
+        )`.as("my_vote")
+        : sql<VoteDirection | null>`null`.as("my_vote"),
 });
 
 class PostService {
@@ -200,13 +216,13 @@ class PostService {
                 and "post_reactions"."account_id" = ${currentUserId}
             )`.as("liked_by_me")
                     : sql<boolean>`false`.as("liked_by_me"),
+                ...voteExtras(currentUserId),
             },
         });
 
-        const feedWithVotes = feed.map(withVoteFields);
-        if (!currentUserId) return feedWithVotes;
+        if (!currentUserId) return feed;
         const authorIds = [...new Set(feed.map((post) => post.author.id))];
-        if (authorIds.length === 0) return feedWithVotes;
+        if (authorIds.length === 0) return feed;
 
         const following = await db
             .select({ followingId: follows.followingId })
@@ -219,7 +235,7 @@ class PostService {
             );
         const followingIds = new Set(following.map((row) => row.followingId));
 
-        return feedWithVotes.map((post) => ({
+        return feed.map((post) => ({
             ...post,
             author: {
                 ...post.author,
@@ -271,6 +287,7 @@ class PostService {
                 and "post_reactions"."account_id" = ${currentUserId}
             )`.as("liked_by_me")
                     : sql<boolean>`false`.as("liked_by_me"),
+                ...voteExtras(currentUserId),
             },
         });
 
@@ -278,7 +295,7 @@ class PostService {
             throw new appError("Post not found.", 404);
         }
 
-        return withVoteFields(post);
+        return post;
     }
 
     /** Loads a post by its public, UUID-free URL slug. */
@@ -325,6 +342,7 @@ class PostService {
                 and "post_reactions"."account_id" = ${currentUserId}
             )`.as("liked_by_me")
                     : sql<boolean>`false`.as("liked_by_me"),
+                ...voteExtras(currentUserId),
             },
         });
 
@@ -332,7 +350,7 @@ class PostService {
             throw new appError("Post not found.", 404);
         }
 
-        return withVoteFields(post);
+        return post;
     }
 
     public async toggleReaction(postId: string, accountId: string) {
@@ -374,9 +392,67 @@ class PostService {
             return {
                 liked: !existing,
                 likeCount: count,
-                upvoted: !existing,
-                voteCount: count,
             };
+        });
+    }
+
+    public async votePost(
+        postId: string,
+        accountId: string,
+        direction: VoteDirection,
+    ) {
+        return db.transaction(async (tx) => {
+            const post = await tx.query.posts.findFirst({
+                where: eq(posts.id, postId),
+                columns: { id: true },
+            });
+
+            if (!post) throw new appError("Post not found.", 404);
+
+            const existing = await tx.query.postVotes.findFirst({
+                where: and(
+                    eq(postVotes.postId, postId),
+                    eq(postVotes.accountId, accountId),
+                ),
+                columns: { direction: true },
+            });
+
+            let myVote: VoteDirection | null;
+            if (existing?.direction === direction) {
+                await tx
+                    .delete(postVotes)
+                    .where(
+                        and(
+                            eq(postVotes.postId, postId),
+                            eq(postVotes.accountId, accountId),
+                            eq(postVotes.direction, direction),
+                        ),
+                    );
+                myVote = null;
+            } else {
+                await tx
+                    .insert(postVotes)
+                    .values({ postId, accountId, direction })
+                    .onConflictDoUpdate({
+                        target: [postVotes.postId, postVotes.accountId],
+                        set: { direction, updatedAt: new Date() },
+                    });
+                myVote = direction;
+            }
+
+            const [totals] = await tx
+                .select({
+                    voteCount: sql<number>`coalesce(sum(
+                      case
+                        when ${postVotes.direction} = 'upvote' then 1
+                        else -1
+                      end
+                    ), 0)::int`,
+                })
+                .from(postVotes)
+                .where(eq(postVotes.postId, postId));
+
+            return { myVote, voteCount: totals.voteCount };
         });
     }
 }

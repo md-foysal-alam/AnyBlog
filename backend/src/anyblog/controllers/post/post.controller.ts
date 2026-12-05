@@ -115,23 +115,27 @@ class PostController {
         },
     );
 
-    public toggleUpvote = asyncHandler(
-        async (req: Request, res: Response) => {
-            const accountId = (req as any).account?.id;
-            if (!accountId) throw new appError("Unauthorized", 401);
+    public vote = asyncHandler(async (req: Request, res: Response) => {
+        const accountId = (req as any).account?.id;
+        if (!accountId) throw new appError("Unauthorized", 401);
 
-            const result = await PostService.toggleReaction(
-                String(req.params.id),
-                accountId,
-            );
+        const direction = req.body?.direction;
+        if (direction !== "upvote" && direction !== "downvote") {
+            throw new appError("Vote direction must be upvote or downvote.", 400);
+        }
 
-            return res.status(200).json({
-                success: true,
-                message: result.upvoted ? "Post upvoted" : "Upvote removed",
-                data: result,
-            });
-        },
-    );
+        const result = await PostService.votePost(
+            String(req.params.id),
+            accountId,
+            direction,
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: result.myVote ? "Vote saved" : "Vote removed",
+            data: result,
+        });
+    });
 }
 
 export default new PostController();
